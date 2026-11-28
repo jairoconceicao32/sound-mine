@@ -205,11 +205,42 @@ class SubstitutionFlowTests(ScreenFlowCase):
         self.assertIs(self.player.data, data)
         self.assertEqual(self.player.effects, {"eco": "eco"})
 
-    def test_same_effect_also_offers_substitution(self):
+    def assert_refused(self, key: str, label: str) -> None:
+        data = self.player.data
+        effects = self.player.effects
+        self.log.clear()
+        self.letter(key)
+        self.assertIn(f"fala: {effects_menu.already_applied_message(label)}", self.log)
+        self.assertIs(self.manager.current, self.menu_screen)
+        self.assertIs(self.player.data, data)
+        self.assertEqual(self.player.effects, effects)
+
+    def test_same_effect_is_refused(self):
+        for key, label in (("E", "Eco"), ("R", "Reverberação")):
+            self.letter(key)
+            self.apply_preview()
+            self.assert_refused(key, label)
+
+    def test_same_effect_is_refused_after_another_change(self):
         self.letter("E")
         self.apply_preview()
+        self.letter("R")
+        self.apply_preview()
+        self.assert_refused("E", "Eco")
+
+    def test_same_effect_is_refused_without_substitution_data(self):
         self.letter("E")
-        self.assertIsInstance(self.manager.current, ConfirmScreen)
+        self.apply_preview()
+        save(self.player)
+        self.player.undo()
+        self.assert_refused("E", "Eco")
+
+    def test_same_effect_can_be_applied_after_undo(self):
+        self.letter("E")
+        self.apply_preview()
+        self.player.undo()
+        self.letter("E")
+        self.assertIsInstance(self.manager.current, PreviewScreen)
 
     def test_other_family_is_combined_without_question(self):
         self.letter("E")
@@ -235,6 +266,26 @@ class SubstitutionFlowTests(ScreenFlowCase):
         self.letter("S")
         error = effects_menu.no_data_error("Eco")
         self.assertIn(f"erro [aplicar efeito]: {error.reason} {error.hint}", self.log)
+
+    def test_every_family_effect_of_the_catalog_is_refused_when_repeated(self):
+        settings = self.manager.settings
+        settings.echo_delay, settings.echo_percent = 300, 50
+        settings.reverb_delay, settings.reverb_percent = 1200, 50
+        menu = effects_menu.build_effects_menu(self.manager, self.player)
+        for key, label in (("E", "Eco"), ("S", "Super eco"), ("R", "Reverberação"), ("X", "Super reverberação")):
+            with self.subTest(label=label):
+                self.player.undo()
+                screen = EditorScreen(self.manager.parent, self.manager, menu, self.player)
+                self.manager.push(screen)
+                flush()
+                self.letter(key)
+                self.apply_preview()
+                self.log.clear()
+                self.letter(key)
+                self.assertIn(f"fala: {effects_menu.already_applied_message(label)}", self.log)
+                self.assertIs(self.manager.current, screen)
+                self.manager.pop()
+                flush()
 
     def test_unavailable_placeholders_are_replaced_by_real_effects(self):
         labels = [item.label for item in self.menu_screen._navigator.menu.items]

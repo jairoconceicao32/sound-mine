@@ -150,7 +150,7 @@ O eco continua soando depois do fim do som que o originou (cauda). Sem seleção
 - Permitir que a cauda do eco termine, estendendo o áudio quando necessário.
 - Respeitar os valores previamente definidos pelo usuário nas configurações do Sound Mine.
 - Permitir a aplicação do efeito ao áudio em edição, somente no trecho selecionado, quando houver seleção (RN19), ou no áudio inteiro, quando não houver.
-- Oferecer a substituição, conforme a RN15, quando o áudio já possuir um efeito da família Eco, inclusive o próprio Eco.
+- Oferecer a substituição, conforme a RN15, quando o áudio já possuir o Super eco. Recusar a aplicação do Eco quando ele já estiver aplicado, conforme a RN15.
 - Preservar a qualidade do áudio durante o processamento.
 
 **Critérios de não aceitabilidade:**
@@ -173,7 +173,7 @@ O Super eco usa os mesmos valores das configurações do Eco, com a mesma equiva
 - Usar os valores das configurações do Eco, com o percentual multiplicado por 1,5, limitado a 100%, e cada repetição com 70% do volume da anterior.
 - Respeitar os parâmetros definidos para a modalidade Super eco.
 - Permitir a aplicação do efeito somente no trecho selecionado, quando houver seleção (RN19), ou no áudio inteiro, quando não houver.
-- Oferecer a substituição, conforme a RN15, quando o áudio já possuir um efeito da família Eco, inclusive o próprio Super eco.
+- Oferecer a substituição, conforme a RN15, quando o áudio já possuir o Eco. Recusar a aplicação do Super eco quando ele já estiver aplicado, conforme a RN15.
 - Garantir que o processamento mantenha a estabilidade do áudio.
 
 **Critérios de não aceitabilidade:**
@@ -204,7 +204,7 @@ A cauda segue a mesma regra do Eco (RN05): sem seleção, o áudio fica mais lon
 - Usar os valores das configurações com a duração multiplicada por 3 e o percentual multiplicado por 1,2, limitado a 100%.
 - Respeitar os valores previamente definidos pelo usuário nas configurações do Sound Mine.
 - Permitir a aplicação do efeito ao áudio em edição, somente no trecho selecionado, quando houver seleção (RN19), ou no áudio inteiro, quando não houver.
-- Oferecer a substituição, conforme a RN15, quando o áudio já possuir um efeito da família Reverberação, inclusive a própria Reverberação.
+- Oferecer a substituição, conforme a RN15, quando o áudio já possuir a Super reverberação. Recusar a aplicação da Reverberação quando ela já estiver aplicada, conforme a RN15.
 - Preservar a qualidade do áudio durante o processamento.
 
 **Critérios de não aceitabilidade:**
@@ -226,7 +226,7 @@ A Super reverberação usa diretamente os valores das configurações, sem refor
 - Produzir uma reverberação de ambiente menor, mais curta que a Reverberação.
 - Usar a duração e o percentual definidos nas configurações, sem reforço.
 - Permitir a aplicação do efeito somente no trecho selecionado, quando houver seleção (RN19), ou no áudio inteiro, quando não houver.
-- Oferecer a substituição, conforme a RN15, quando o áudio já possuir um efeito da família Reverberação, inclusive a própria Super reverberação.
+- Oferecer a substituição, conforme a RN15, quando o áudio já possuir a Reverberação. Recusar a aplicação da Super reverberação quando ela já estiver aplicada, conforme a RN15.
 - Garantir a estabilidade do processamento do áudio.
 
 **Critérios de não aceitabilidade:**
@@ -378,7 +378,7 @@ O limite da escala e a proteção contra clipping são controles diferentes. O l
 
 Os efeitos são organizados em famílias para controlar a compatibilidade entre eles. O Eco e o Super eco pertencem à família Eco. A Reverberação e a Super reverberação pertencem à família Reverberação.
 
-Efeitos da mesma família não podem ser acumulados sem a remoção ou a substituição do efeito anterior, conforme a RN15. Essa regra também se aplica quando o usuário tenta aplicar novamente o mesmo efeito.
+Efeitos da mesma família não podem ser acumulados sem a remoção ou a substituição do efeito anterior, conforme a RN15. Quando o usuário tenta aplicar novamente o mesmo efeito, a aplicação é recusada, conforme a RN15.
 
 Efeitos de famílias diferentes podem ser combinados, desde que o processamento seja tecnicamente seguro.
 
@@ -400,9 +400,9 @@ A presença de um efeito da família é controlada no áudio inteiro, mesmo que 
 
 ### RN15 — Substituição de efeitos da mesma família
 
-Quando o usuário tentar aplicar um efeito que pertença à mesma família de outro efeito já aplicado, inclusive o mesmo efeito, o sistema deverá informar qual efeito está presente e oferecer a possibilidade de substituí-lo, desde que as condições desta regra sejam atendidas.
+Quando o usuário tentar aplicar um efeito que pertença à mesma família de outro efeito já aplicado, o sistema deverá informar qual efeito está presente e oferecer a possibilidade de substituí-lo, desde que as condições desta regra sejam atendidas. Quando o efeito presente for o mesmo que o usuário escolheu, a aplicação é recusada, conforme a seção Aplicação repetida do mesmo efeito.
 
-A reaplicação permite que o usuário aplique novamente um efeito utilizando parâmetros diferentes, inclusive depois de alterar suas configurações. Ela não empilha o novo processamento sobre o resultado anterior: o efeito da mesma família é substituído, e os demais efeitos e alterações compatíveis são preservados. Essa regra vale para o Eco, o Super eco, a Reverberação e a Super reverberação.
+A substituição não empilha o novo processamento sobre o resultado anterior: o efeito da mesma família é substituído, e os demais efeitos e alterações compatíveis são preservados. Essa regra vale para o Eco, o Super eco, a Reverberação e a Super reverberação.
 
 #### Condições para a substituição
 
@@ -413,6 +413,10 @@ A substituição depende também da disponibilidade do estado anterior do áudio
 Se o efeito já estiver incorporado permanentemente ao arquivo salvo e não existir uma versão anterior recuperável, a substituição não deverá ser oferecida como se fosse tecnicamente possível. Nessa situação, o sistema informa claramente que não possui os dados necessários para substituir o efeito, com a mensagem "Não há dados suficientes para substituir o efeito *anterior*. O áudio foi mantido como está.", preserva integralmente o áudio atual, não executa um novo processamento que resulte no acúmulo indesejado do efeito e não compromete as demais alterações já confirmadas.
 
 Uma solução baseada em histórico não destrutivo ou em armazenamento de versões poderá ser avaliada futuramente na documentação técnica. Esta regra não define um mecanismo de persistência.
+
+#### Aplicação repetida do mesmo efeito
+
+Quando o efeito presente for o mesmo que o usuário escolheu, o sistema não abre a substituição nem a prévia. Ele fala "O efeito *efeito* já foi aplicado neste áudio e não pode ser aplicado novamente. Para aplicá-lo outra vez, desfaça a modificação.", preserva o áudio como está e permanece no menu de efeitos. Os efeitos não são acumulados. Para aplicar o efeito novamente, o usuário precisa desfazer a modificação.
 
 #### Etapa 1 — Identificação do conflito
 
@@ -439,6 +443,7 @@ Todas as mensagens, opções, mudanças de foco e confirmações da substituiç�
 - Informar o motivo quando a substituição for recusada por existirem alterações posteriores ao efeito.
 - Informar claramente quando o sistema não possuir os dados necessários para substituir o efeito.
 - Apresentar as opções Continuar e Cancelar, com Cancelar selecionada por padrão.
+- Recusar, com a mensagem falada, a aplicação de um efeito que já esteja aplicado.
 - Apresentar a prévia do novo efeito ao escolher Continuar.
 - Confirmar a substituição pela opção Aplicar efeito e cancelá-la pela opção Não aplicar, nas opções do efeito da prévia.
 - Preservar integralmente o estado anterior do áudio quando o usuário cancelar em qualquer uma das etapas.
@@ -457,7 +462,7 @@ Todas as mensagens, opções, mudanças de foco e confirmações da substituiç�
 
 O sistema mantém um registro dos efeitos confirmados durante a sessão atual de edição, utilizado no controle de compatibilidade entre efeitos da mesma família (RN14 e RN15).
 
-O registro permanece válido durante toda a sessão de edição, inclusive depois que o usuário salvar o arquivo. Salvar o áudio não zera o registro. Por exemplo, se o usuário aplicar o Eco e salvar o arquivo, o registro do Eco continua ativo, e uma nova tentativa de aplicar o Eco deverá oferecer a substituição. Essa regra evita que o usuário acumule acidentalmente o mesmo efeito apenas porque salvou o arquivo.
+O registro permanece válido durante toda a sessão de edição, inclusive depois que o usuário salvar o arquivo. Salvar o áudio não zera o registro. Por exemplo, se o usuário aplicar o Eco e salvar o arquivo, o registro do Eco continua ativo, e uma nova tentativa de aplicar o Eco deverá ser recusada, conforme a RN15. Essa regra evita que o usuário acumule acidentalmente o mesmo efeito apenas porque salvou o arquivo.
 
 O registro dos efeitos não é atualizado isoladamente do estado do áudio. Uma mudança no registro sempre acompanha a alteração correspondente do áudio.
 

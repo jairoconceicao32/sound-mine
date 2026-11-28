@@ -40,6 +40,11 @@ def unavailable_message(label: str) -> str:
     return f"O efeito {label} ainda não está disponível."
 
 
+def already_applied_message(label: str) -> str:
+    return (f"O efeito {label} já foi aplicado neste áudio e não pode ser aplicado novamente. "
+            "Para aplicá-lo outra vez, desfaça a modificação.")
+
+
 def conflict_question(previous: str, new: str) -> str:
     return (f"Este áudio já possui o efeito {previous} aplicado. "
             f"Para utilizar {new}, será necessário substituir o efeito existente.")
@@ -156,7 +161,11 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS)
         if state == SUBSTITUTION_NONE:
             run_effect(effect, replacing=False)
             return
-        previous = label_of(player.effects[effect.family])
+        previous_id = player.effects[effect.family]
+        if previous_id == effect.effect_id:
+            manager.speaker.speak(already_applied_message(effect.label))
+            return
+        previous = label_of(previous_id)
         if state == SUBSTITUTION_NOT_LAST:
             with log_operation(APPLY_EFFECT):
                 fail(not_last_error(previous, effect.label))
