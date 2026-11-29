@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from src.models.effects import progress
 from src.models.effects.contract import CHANNELS, SOURCE_SETTINGS, EffectParameter, EffectSpec
 from src.models.settings import RANGES, Settings
 
@@ -86,18 +87,26 @@ def _tail_response(rate: int, milliseconds: float) -> np.ndarray:
     return response
 
 
-def convolve(signal: np.ndarray, response: np.ndarray) -> np.ndarray:
+def convolve(signal: np.ndarray, response: np.ndarray, out: np.ndarray | None = None,
+             scale: float = 1.0) -> np.ndarray:
     length = len(signal) + len(response) - 1
     size = 1 << math.ceil(math.log2(BLOCK_FRAMES + len(response) - 1))
     block = size - len(response) + 1
     spectrum = np.fft.rfft(response, size)
-    output = np.zeros(length)
+    if out is None:
+        out = np.zeros(length)
+    pending = np.zeros(len(response) - 1)
     for start in range(0, len(signal), block):
-        segment = signal[start:start + block]
-        result = np.fft.irfft(np.fft.rfft(segment, size) * spectrum, size)
+        segment = signal[start:start + block].astype(np.float64)
+        full = np.fft.irfft(np.fft.rfft(segment, size) * spectrum, size)
         used = len(segment) + len(response) - 1
-        output[start:start + used] += result[:used]
-    return output
+        full[:len(pending)] += pending
+        last = start + len(segment) >= len(signal)
+        done = used if last else len(segment)
+        out[start:start + done] += (full[:done] * scale).astype(out.dtype)
+        pending = full[len(segment):used]
+        progress.report((start + len(segment)) / len(signal))
+    return out
 
 
 def _reverb(data: np.ndarray, rate: int, parameters: Mapping[str, int],
@@ -106,11 +115,13 @@ def _reverb(data: np.ndarray, rate: int, parameters: Mapping[str, int],
     if mix <= 0:
         return data.copy()
     response = impulse_response(rate, parameters[DURATION] * duration_factor)
+    if data.shape[1] == 1:
+        data = np.broadcast_to(data, (len(data), CHANNELS))
     result = np.zeros((len(data) + len(response) - 1, CHANNELS), dtype=np.float32)
     result[:len(data)] = data
     for channel in range(CHANNELS):
-        wet = convolve(data[:, channel].astype(np.float64), response[:, channel])
-        result[:, channel] += (wet * mix).astype(np.float32)
+        with progress.stage(channel / CHANNELS, (channel + 1) / CHANNELS):
+            convolve(data[:, channel], response[:, channel], result[:, channel], mix)
     return result
 
 

@@ -1,4 +1,6 @@
 import logging
+from collections.abc import Callable
+from dataclasses import dataclass
 
 import wx
 
@@ -14,21 +16,47 @@ SAVING_TEXT = "Salvando o arquivo."
 CANCELING_TEXT = "Cancelando o salvamento."
 CLOSE_REFUSED_TEXT = "Salvamento em andamento. Aguarde o término ou pressione Esc para cancelar."
 SAVE_KEYS_TEXT = "Espaço: progresso   Esc: cancelar o salvamento   F1: ajuda"
+SAVE_HELP = (
+    "Espaço: informa o andamento do salvamento.",
+    "Esc: cancela o salvamento. O arquivo de destino não é alterado.",
+    "F1: exibe esta ajuda.",
+    "",
+    "O andamento em porcentagem é informado apenas quando o salvamento é demorado.",
+    "O Sound Mine não pode ser fechado enquanto o arquivo está sendo salvo.",
+)
+
+
+@dataclass(frozen=True)
+class TaskTexts:
+    title: str
+    working: str
+    canceling: str
+    close_refused: str
+    keys: str
+    help: tuple[str, ...]
+    progress: Callable[[float], str]
+
+
+SAVE_TEXTS = TaskTexts(SAVE_TITLE, SAVING_TEXT, CANCELING_TEXT, CLOSE_REFUSED_TEXT, SAVE_KEYS_TEXT,
+                       SAVE_HELP, progress_text)
 
 
 class SaveScreen(Screen):
-    def __init__(self, parent: wx.Window, manager, task, file_name: str) -> None:
+    def __init__(self, parent: wx.Window, manager, task, file_name: str,
+                 texts: TaskTexts = SAVE_TEXTS) -> None:
         super().__init__(parent, manager)
         self._task = task
+        self._texts = texts
         self._file_name = file_name
         self._opened = False
         self._feedback = SaveFeedback(
             beep=lambda factor: manager.sounds.play_pitched("navigation", factor),
             announce=lambda text: manager.speaker.speak(text, interrupt=False),
             confirm=lambda: manager.sounds.play("confirme", always=True),
+            describe=texts.progress,
         )
-        self._status = wx.StaticText(self, label=f"{SAVE_TITLE}: {file_name}")
-        self._keys = wx.StaticText(self, label=SAVE_KEYS_TEXT)
+        self._status = wx.StaticText(self, label=f"{texts.title}: {file_name}".rstrip(": "))
+        self._keys = wx.StaticText(self, label=texts.keys)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(self._status, 0, wx.ALL, 10)
         sizer.Add(self._keys, 0, wx.ALL, 10)
@@ -39,12 +67,12 @@ class SaveScreen(Screen):
 
     @property
     def title(self) -> str:
-        return SAVE_TITLE
+        return self._texts.title
 
     def on_activate(self) -> None:
         if not self._opened:
             self._opened = True
-            self.manager.speaker.speak(SAVING_TEXT)
+            self.manager.speaker.speak(self._texts.working)
         self._timer.Start(REFRESH_MS)
 
     def on_deactivate(self) -> None:
@@ -53,10 +81,10 @@ class SaveScreen(Screen):
 
     def status_text(self) -> str:
         if self._task.canceling:
-            return CANCELING_TEXT
+            return self._texts.canceling
         if self._task.shows_progress:
-            return progress_text(self._task.progress)
-        return SAVING_TEXT
+            return self._texts.progress(self._task.progress)
+        return self._texts.working
 
     def finish(self, saved: bool) -> None:
         self._timer.Stop()
@@ -65,7 +93,7 @@ class SaveScreen(Screen):
     def refuses_close(self) -> bool:
         if not self._task.running:
             return False
-        self.manager.speaker.speak(CLOSE_REFUSED_TEXT)
+        self.manager.speaker.speak(self._texts.close_refused)
         return True
 
     def handle_command(self, command: KeyCommand) -> bool:
@@ -77,20 +105,12 @@ class SaveScreen(Screen):
             case Command.BACK:
                 if self._task.running and not self._task.canceling:
                     self._task.cancel()
-                    self.manager.speaker.speak(CANCELING_TEXT)
+                    self.manager.speaker.speak(self._texts.canceling)
         self._sync()
         return True
 
     def help_lines(self) -> list[str]:
-        return [
-            f"{SAVE_TITLE}:",
-            "Espaço: informa o andamento do salvamento.",
-            "Esc: cancela o salvamento. O arquivo de destino não é alterado.",
-            "F1: exibe esta ajuda.",
-            "",
-            "O andamento em porcentagem é informado apenas quando o salvamento é demorado.",
-            "O Sound Mine não pode ser fechado enquanto o arquivo está sendo salvo.",
-        ]
+        return [f"{self._texts.title}:", *self._texts.help]
 
     def _on_timer(self, event: wx.TimerEvent) -> None:
         task = self._task
@@ -103,10 +123,10 @@ class SaveScreen(Screen):
         try:
             action(*args)
         except Exception:
-            logger.exception("Falha no retorno sonoro do salvamento.")
+            logger.exception("Falha no retorno sonoro da tarefa em andamento.")
 
     def _sync(self) -> None:
-        text = f"{self.status_text()} {self._file_name}"
+        text = f"{self.status_text()} {self._file_name}".rstrip()
         if self._status.GetLabel() != text:
             self._status.SetLabel(text)
             self.Layout()

@@ -1,6 +1,7 @@
 import threading
 import time
 from collections.abc import Callable
+from functools import partial
 
 from src.models.audio_save import SaveCanceled
 
@@ -63,13 +64,12 @@ class SaveTask:
             self._progress = min(max(value, 0.0), 1.0)
 
     def _run(self) -> None:
-        result = None
-        error = None
         try:
             result = self._work(self._report)
         except BaseException as caught:
-            error = caught
-        self._schedule(lambda: self._finish(result, error))
+            self._schedule(partial(self._finish, None, caught))
+            return
+        self._schedule(partial(self._finish, result, None))
 
     def _finish(self, result: object, error: BaseException | None) -> None:
         self._running = False

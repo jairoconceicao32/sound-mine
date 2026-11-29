@@ -1,3 +1,4 @@
+import weakref
 from collections.abc import Callable
 
 from src.controllers.settings import ButtonField, NumberField, SettingsForm, SettingsTab
@@ -9,7 +10,11 @@ BACKGROUND_VOLUME_DEFAULT = 30
 def build_background_form(title: str, apply: Callable[[int, int], None],
                           cancel: Callable[[], None]) -> SettingsForm:
     def confirm() -> None:
-        apply(form.values["main_volume"], form.values["background_volume"])
+        current = form_ref()
+        if current is None:
+            return
+        values = current.values
+        apply(values["main_volume"], values["background_volume"])
 
     form = SettingsForm(
         title=title,
@@ -29,4 +34,5 @@ def build_background_form(title: str, apply: Callable[[int, int], None],
         },
         show_tab_selector=False,
     )
+    form_ref = weakref.ref(form)
     return form

@@ -12,7 +12,7 @@ import numpy as np
 from src.models.audio_edit import INTERNAL_ERROR, EditError
 from src.models.audio_output import OutputStatus
 from src.models.audio_save import Progress, save_audio
-from src.models.effects.volume import original_levels
+from src.models.effects.volume import level_bytes, original_levels
 from src.models.errors import MEMORY_HINT, SoundMineError
 
 logger = logging.getLogger(__name__)
@@ -127,7 +127,7 @@ class AudioLoading:
         with _reading_errors(self._extension):
             container = self._av.open(str(path), mode="r")
             try:
-                self._stream, self.rate, self.estimated_frames = _prepare(
+                self._stream, self.rate, self.estimated_frames, self.channels = _prepare(
                     container, ACCEPTED_FORMATS[self._extension], self._limit, rate, self._av)
             except BaseException:
                 container.close()
@@ -152,9 +152,9 @@ class AudioLoading:
     def run(self) -> tuple[np.ndarray, int]:
         try:
             with _reading_errors(self._extension):
-                self._samples = _Samples(self.estimated_frames, self.rate, self._limit)
+                self._samples = _Samples(self.estimated_frames, self.rate, self._limit, self.channels)
                 data = _decode(self._container, self._stream, self.rate, self._samples,
-                               self._limit, self._time_limit, self._av, self._cancel)
+                               self._limit, self._time_limit, self._av, self._cancel, self.channels)
         finally:
             self._container.close()
         return data, int(self.rate)
@@ -212,20 +212,20 @@ class AudioLoading:
 
 def _resized(data: np.ndarray, frames: int) -> np.ndarray:
     try:
-        data.resize((frames, CHANNELS))
+        data.resize((frames, data.shape[1]))
         return data
     except ValueError:
-        resized = np.empty((frames, CHANNELS), dtype=np.float32)
+        resized = np.empty((frames, data.shape[1]), dtype=np.float32)
         kept = min(frames, len(data))
         resized[:kept] = data[:kept]
         return resized
 
 
 class _Samples:
-    def __init__(self, estimated_frames: float | None, rate: int, limit: int) -> None:
+    def __init__(self, estimated_frames: float | None, rate: int, limit: int, channels: int = CHANNELS) -> None:
         self.frames = 0
         self._lock = threading.Lock()
-        self._limit_frames = limit // (CHANNELS * BYTES_PER_SAMPLE)
+        self._limit_frames = limit // (channels * BYTES_PER_SAMPLE)
         self._blocks: list[np.ndarray] | None = None
         self._data: np.ndarray | None = None
         if estimated_frames is None:
@@ -233,7 +233,7 @@ class _Samples:
             return
         margin = math.ceil(rate * CAPACITY_MARGIN_SECONDS)
         capacity = min(math.ceil(estimated_frames) + margin, self._limit_frames)
-        self._data = np.empty((capacity, CHANNELS), dtype=np.float32)
+        self._data = np.empty((capacity, channels), dtype=np.float32)
 
     def add(self, block: np.ndarray) -> None:
         end = self.frames + len(block)
@@ -276,7 +276,7 @@ def _frame_samples(frame) -> np.ndarray:
 
 
 def _prepare(container, expected_format: str, limit: int, target_rate: int | None,
-             av) -> tuple[object, int, float | None]:
+             av) -> tuple[object, int, float | None, int]:
     if expected_format not in container.format.name.split(","):
         raise AudioLoadError("O conteúdo do arquivo não corresponde à extensão.",
                              "Ele pode ter sido renomeado com outra extensão.")
@@ -288,17 +288,18 @@ def _prepare(container, expected_format: str, limit: int, target_rate: int | Non
     if not source_rate or source_rate <= 0:
         raise AudioLoadError(CORRUPTED_MESSAGE)
     rate = target_rate or source_rate
+    channels = 1 if stream.codec_context.layout.nb_channels == 1 else CHANNELS
 
     estimated_frames = None
     if container.duration and container.duration > 0:
         estimated_frames = container.duration / av.time_base * rate
-        if estimated_frames * CHANNELS * BYTES_PER_SAMPLE > limit:
+        if estimated_frames * channels * BYTES_PER_SAMPLE > limit:
             raise AudioLoadError(MEMORY_MESSAGE, MEMORY_HINT)
-    return stream, rate, estimated_frames
+    return stream, rate, estimated_frames, channels
 
 
 def _decode(container, stream, rate: int, samples: _Samples, limit: int,
-            time_limit: float, av, cancel: threading.Event) -> np.ndarray:
+            time_limit: float, av, cancel: threading.Event, channels: int = CHANNELS) -> np.ndarray:
     resampler = av.AudioResampler(format="flt", layout="stereo", rate=rate)
     deadline = time.monotonic() + time_limit
     total_bytes = 0
@@ -306,7 +307,7 @@ def _decode(container, stream, rate: int, samples: _Samples, limit: int,
     def collect(frames) -> None:
         nonlocal total_bytes
         for frame in frames:
-            block = _frame_samples(frame)
+            block = _frame_samples(frame)[:, :channels]
             samples.add(block)
             total_bytes += block.nbytes
         if total_bytes > limit:
@@ -492,7 +493,7 @@ class AudioPlayer:
                 levels = levels_operation(self._levels, self._frame, self._marked)
             if not isinstance(levels, np.ndarray) or levels.shape != (len(data),):
                 raise EditError(*INTERNAL_ERROR)
-            used = self._saved.nbytes + levels.nbytes
+            used = self._saved.nbytes + level_bytes(levels)
             if not np.may_share_memory(data, self._saved):
                 used += data.nbytes
             if used > memory_limit_bytes(self._memory_mb):
@@ -516,7 +517,7 @@ class AudioPlayer:
             levels = self._levels if levels is None else levels
             if not isinstance(levels, np.ndarray) or levels.shape != (len(candidate),):
                 raise EditError(*INTERNAL_ERROR)
-            used = self._saved.nbytes + levels.nbytes
+            used = self._saved.nbytes + level_bytes(levels)
             if not np.may_share_memory(candidate, self._saved):
                 used += candidate.nbytes
             limit = memory_limit_bytes(self._memory_mb)
@@ -524,7 +525,7 @@ class AudioPlayer:
                 raise EditError("O resultado ficaria grande demais para o limite de memória.", MEMORY_HINT)
             before = self._before_effect if replacing else None
             if family is not None and not replacing:
-                kept = self._data.nbytes + self._levels.nbytes
+                kept = self._data.nbytes + level_bytes(self._levels)
                 if used + kept <= limit:
                     before = (self._data, self._levels, dict(self._effects))
             self._playing = False

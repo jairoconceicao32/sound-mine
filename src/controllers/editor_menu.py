@@ -1,4 +1,5 @@
 import logging
+import weakref
 from collections.abc import Callable
 
 import wx
@@ -14,7 +15,8 @@ from src.models.audio_edit import AT_CURSOR, AT_END, AT_START, EditError
 from src.models.audio_player import AudioLoadError
 from src.models.audio_save import SAVE_FAILED_HINT, SAVE_FAILED_MESSAGE, AudioSaveError, SaveCanceled
 from src.models.effects.volume import original_levels
-from src.models.errors import ADD_AUDIO, ADD_BACKGROUND, OPEN_FILE, REMOVE, SAVE, UNDO, user_message
+from src.models.errors import (ADD_AUDIO, ADD_BACKGROUND, OPEN_FILE, REMOVE, RUN_OPTION, SAVE, UNDO,
+                               unexpected_option_message, user_message)
 from src.models.save_task import SaveTask
 from src.view.confirm_screen import ConfirmScreen
 from src.view.editor_screen import EditorScreen
@@ -28,6 +30,7 @@ logger = logging.getLogger(__name__)
 QUESTION = "Qual sua opção?"
 SAVED_SUFFIX = "_editado"
 SAVE_CANCELED_MESSAGE = "Salvamento cancelado. Nenhum arquivo foi alterado."
+LOADING_MESSAGE = "Carregando o arquivo. A opção será executada quando o carregamento terminar."
 
 
 def _editor_menu(title: str, items: list[MenuItem], intro: str | None = None) -> Menu:
@@ -48,18 +51,43 @@ def _position_items(action: Callable[[str, str], None]) -> list[MenuItem]:
     ]
 
 
-def build_editor_menu(manager, player,
-                      on_load_error: Callable[[AudioLoadError], None] | None = None) -> Menu:
-    def after_loading(action: Callable[[], None]) -> Callable[[], None]:
+def build_editor_menu(manager, player) -> Menu:
+    pending: tuple[Callable[[], None], str, weakref.ref] | None = None
+    listening = False
+
+    def when_ready(action: Callable[[], None], label: str) -> Callable[[], None]:
         def run() -> None:
-            try:
-                player.wait_loaded()
-            except AudioLoadError as error:
-                if on_load_error is not None:
-                    wx.CallAfter(on_load_error, error)
+            nonlocal pending, listening
+            if not player.loading:
+                action()
                 return
-            action()
+            pending = (action, label, weakref.ref(manager.current))
+            manager.speaker.speak(LOADING_MESSAGE)
+            if not listening:
+                listening = True
+                player.when_loaded(lambda error: wx.CallAfter(resume, error))
         return run
+
+    def resume(error: AudioLoadError | None) -> None:
+        nonlocal pending, listening
+        waiting, pending, listening = pending, None, False
+        if waiting is None or error is not None:
+            return
+        action, label, screen_ref = waiting
+        screen = screen_ref()
+        if screen is None or not screen or manager.current is not screen:
+            return
+        with log_operation(RUN_OPTION):
+            try:
+                action()
+            except Exception:
+                logger.exception("Erro ao executar a opção %r", label)
+                manager.announcer.error(unexpected_option_message(label), RUN_OPTION)
+        manager.focus_window()
+
+    def ready_items(items: list[MenuItem]) -> list[MenuItem]:
+        return [MenuItem(item.key, item.label, when_ready(item.action, item.label), item.available)
+                for item in items]
 
     def open_menu(menu: Menu) -> Callable[[], None]:
         return lambda: manager.push(EditorScreen(manager.parent, manager, menu, player))
@@ -154,14 +182,14 @@ def build_editor_menu(manager, player,
         done("Última versão salva recuperada.")
         wx.CallAfter(manager.pop)
 
-    remove_menu = _editor_menu("Remover", [
+    remove_menu = _editor_menu("Remover", ready_items([
         MenuItem("A", "Antes do cursor", remove_before),
         MenuItem("D", "Depois do cursor", remove_after),
         MenuItem("E", "Entre o cursor e o ponto memorizado", remove_between),
-    ])
-    add_menu = _editor_menu("Adição de áudio", _position_items(add_audio))
-    background_menu = _editor_menu("Fundo sonoro", _position_items(add_background))
-    efeitos_menu = build_effects_menu(manager, player)
+    ]))
+    add_menu = _editor_menu("Adição de áudio", ready_items(_position_items(add_audio)))
+    background_menu = _editor_menu("Fundo sonoro", ready_items(_position_items(add_background)))
+    efeitos_menu = build_effects_menu(manager, player, ready=when_ready, background=True)
     mix_menu = _editor_menu("Misturar", [
         MenuItem("A", "Adição de áudio", open_menu(add_menu)),
         MenuItem("F", "Fundo sonoro", open_menu(background_menu)),
@@ -170,11 +198,11 @@ def build_editor_menu(manager, player,
         "Menu de edição",
         [
             MenuItem("T", "Tocar arquivo", play),
-            MenuItem("e", "efeitos", after_loading(open_menu(efeitos_menu))),
-            MenuItem("R", "Remover", after_loading(open_menu(remove_menu))),
-            MenuItem("M", "Misturar", after_loading(open_menu(mix_menu))),
-            MenuItem("D", "Desfazer", after_loading(open_undo)),
-            MenuItem("S", "Salvar", after_loading(save)),
+            MenuItem("e", "efeitos", open_menu(efeitos_menu)),
+            MenuItem("R", "Remover", open_menu(remove_menu)),
+            MenuItem("M", "Misturar", open_menu(mix_menu)),
+            MenuItem("D", "Desfazer", open_undo),
+            MenuItem("S", "Salvar", save),
         ],
         intro=QUESTION,
     )
@@ -208,7 +236,8 @@ def save_audio_file(manager, player, on_done: Callable[[bool], None] | None = No
                 raise AudioSaveError(SAVE_FAILED_MESSAGE, SAVE_FAILED_HINT) from None
 
     def finished(saved_rate: int | None, error: BaseException | None) -> None:
-        if not screen:
+        screen = screen_ref()
+        if screen is None or not screen:
             return
         screen.finish(error is None)
         manager.pop_through(screen)
@@ -232,6 +261,7 @@ def save_audio_file(manager, player, on_done: Callable[[bool], None] | None = No
 
     task = SaveTask(work, finished, wx.CallAfter)
     screen = SaveScreen(manager.parent, manager, task, path.name)
+    screen_ref = weakref.ref(screen)
     manager.push(screen)
     task.start()
 
@@ -258,22 +288,29 @@ def open_editor(manager, player, replace: bool = False) -> None:
         schedule=wx.CallAfter,
     )
 
+    def live_screen() -> EditorScreen | None:
+        current = screen_ref()
+        return current if current is not None and current else None
+
     def back_to_menu() -> None:
-        manager.pop_through(screen)
+        current = live_screen()
+        if current is not None:
+            manager.pop_through(current)
 
     load_failure_shown = False
 
     def load_failed(error: AudioLoadError) -> None:
         nonlocal load_failure_shown
-        if load_failure_shown or not screen:
+        current = live_screen()
+        if load_failure_shown or current is None:
             return
         load_failure_shown = True
         with log_operation(OPEN_FILE, player.path):
             manager.announcer.error(user_message(error), OPEN_FILE, error)
-        manager.pop_through(screen)
+        manager.pop_through(current)
 
     def load_finished(error: AudioLoadError | None) -> None:
-        if not screen:
+        if live_screen() is None:
             return
         if error is not None:
             load_failed(error)
@@ -283,13 +320,14 @@ def open_editor(manager, player, replace: bool = False) -> None:
         except AudioLoadError as failure:
             load_failed(failure)
 
-    screen = EditorScreen(manager.parent, manager, build_editor_menu(manager, player, load_failed), player,
+    screen = EditorScreen(manager.parent, manager, build_editor_menu(manager, player), player,
                           on_back=lambda: editor_exit.request(back_to_menu))
+    screen_ref = weakref.ref(screen)
     close_guard = editor_exit.request
     manager.set_close_guard(close_guard)
 
     def on_destroy(event: wx.WindowDestroyEvent) -> None:
-        if event.GetEventObject() is screen:
+        if event.GetEventObject() is screen_ref():
             manager.clear_close_guard(close_guard)
             player.close()
         event.Skip()

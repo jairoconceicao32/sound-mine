@@ -352,7 +352,8 @@ O player usa o **PyAV** (FFmpeg) para ler o arquivo e a **sounddevice** para toc
 **Motivo da escolha:**
 
 - O FFmpeg lê todos os formatos previstos e é instalado pelo pip, sem programas externos.
-- O arquivo inteiro é decodificado para a memória como amostras (`numpy`, float32, estéreo, na taxa da placa de som). Ir para o começo, para o fim ou avançar 5 segundos é só mudar a posição, com precisão, em qualquer formato.
+- O arquivo inteiro é decodificado para a memória como amostras (`numpy`, float32, na taxa da placa de som). Ir para o começo, para o fim ou avançar 5 segundos é só mudar a posição, com precisão, em qualquer formato.
+- Arquivos mono ficam com um canal na memória, metade do espaço de um estéreo. A decodificação continua passando pela mesma conversão para estéreo do PyAV, que coloca o mono nos dois canais com −3 dB e com os dois canais iguais, e guarda só um deles. As amostras são as mesmas de antes. Na reprodução e no salvamento, o canal é duplicado por blocos, e o resultado é o mesmo estéreo de antes. Eco, fades e volume mantêm o mono. A reverberação devolve estéreo, porque usa respostas diferentes para cada lado. Inserir ou misturar um arquivo estéreo num mono, ou o contrário, produz estéreo, duplicando o lado mono.
 - As mesmas amostras servirão às operações de edição (remover e misturar).
 - O FFmpeg do pacote também grava AAC (M4A) e MP3, usados pelo Salvar (DT07).
 - A saída de áudio é controlada pelo coordenador de saídas (DT10): WASAPI na taxa da própria placa de som, com DirectSound e a saída padrão do Windows como alternativas. O PyAV converte o arquivo para essa taxa ao carregar. A primeira versão deixava a conversão para o WASAPI (`auto_convert`), e o som não saía no headset de teste (48000 Hz) com arquivos de 44100 Hz.

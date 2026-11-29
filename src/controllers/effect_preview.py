@@ -1,3 +1,4 @@
+import weakref
 from collections.abc import Callable
 
 import numpy as np
@@ -52,7 +53,9 @@ def open_preview(manager, player, label: str, candidate: np.ndarray, start: int,
 
     def finish(message: str | None = None) -> None:
         def back() -> None:
-            manager.pop_through(screen)
+            screen = screen_ref()
+            if screen is not None:
+                manager.pop_through(screen)
             if message:
                 manager.speaker.speak(message)
             if on_finish is not None:
@@ -84,5 +87,6 @@ def open_preview(manager, player, label: str, candidate: np.ndarray, start: int,
         manager.push(ConfirmScreen(manager.parent, manager, options))
 
     screen = PreviewScreen(manager.parent, manager, player, label, show_options)
+    screen_ref = weakref.ref(screen)
     manager.push(screen)
     return True

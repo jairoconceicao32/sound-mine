@@ -1,3 +1,4 @@
+import weakref
 from collections.abc import Callable, Mapping, Sequence
 
 from src.controllers.settings import ButtonField, NumberField, SettingsForm, SettingsTab
@@ -11,7 +12,10 @@ def build_effect_form(effect: EffectSpec, parameters: Sequence[EffectParameter],
                       confirm: Callable[[Mapping[str, int]], None],
                       cancel: Callable[[], None]) -> SettingsForm:
     def on_confirm() -> None:
-        values = form.values
+        current = form_ref()
+        if current is None:
+            return
+        values = current.values
         confirm({parameter.name: values[parameter.name] for parameter in parameters})
 
     form = SettingsForm(
@@ -30,4 +34,5 @@ def build_effect_form(effect: EffectSpec, parameters: Sequence[EffectParameter],
         values={parameter.name: parameter.default for parameter in parameters},
         show_tab_selector=False,
     )
+    form_ref = weakref.ref(form)
     return form

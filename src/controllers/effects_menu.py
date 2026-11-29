@@ -1,3 +1,5 @@
+import logging
+import weakref
 from collections.abc import Callable, Iterable, Mapping
 
 import numpy as np
@@ -11,13 +13,19 @@ from src.controllers.menu_model import LetterMode, Menu, MenuItem
 from src.models.app_log import operation as log_operation
 from src.models.audio_edit import EditError
 from src.models.audio_player import SUBSTITUTION_NO_DATA, SUBSTITUTION_NONE, SUBSTITUTION_NOT_LAST
-from src.models.effects import engine, volume
+from src.models.audio_save import SaveCanceled
+from src.models.effects import engine, progress, volume
 from src.models.effects.catalog import EFFECTS, find_effect
 from src.models.effects.contract import SOURCE_ASKED, SOURCE_SETTINGS, EffectSpec
-from src.models.effects.errors import EffectError
+from src.models.effects.errors import INTERNAL_ERROR, EffectError
 from src.models.errors import APPLY_EFFECT, user_message
+from src.models.save_feedback import percent
+from src.models.save_task import SaveTask
 from src.view.confirm_screen import ConfirmScreen
+from src.view.save_screen import SaveScreen, TaskTexts
 from src.view.settings_screen import SettingsScreen
+
+logger = logging.getLogger(__name__)
 
 TITLE = "Qual efeito"
 QUESTION = "Qual sua opção?"
@@ -28,12 +36,38 @@ VOLUME_ITEMS = (
     ("A", "Aumentar o volume", volume.UP),
     ("D", "Diminuir o volume", volume.DOWN),
 )
+EFFECT_TASK_TITLE = "Processando o efeito"
+EFFECT_CANCELING_TEXT = "Cancelando o efeito."
+EFFECT_CLOSE_REFUSED_TEXT = "Efeito em processamento. Aguarde o término ou pressione Esc para cancelar."
+EFFECT_KEYS_TEXT = "Espaço: progresso   Esc: cancelar o efeito   F1: ajuda"
+EFFECT_CANCELED_MESSAGE = "Efeito cancelado. O áudio não foi alterado."
+EFFECT_HELP = (
+    "Espaço: informa o andamento do processamento.",
+    "Esc: cancela o efeito. O áudio não é alterado.",
+    "F1: exibe esta ajuda.",
+    "",
+    "O andamento em porcentagem é informado apenas quando o processamento é demorado.",
+    "O Sound Mine não pode ser fechado enquanto o efeito é processado.",
+)
 UNAVAILABLE_ITEMS = (
     ("E", "Eco"),
     ("S", "Super eco"),
     ("R", "Reverberação"),
     ("X", "Super reverberação"),
 )
+
+
+def processing_text(label: str) -> str:
+    return f"Processando o efeito {label}."
+
+
+def processing_progress_text(fraction: float) -> str:
+    return f"Processando: {percent(fraction)} por cento."
+
+
+def effect_texts(label: str) -> TaskTexts:
+    return TaskTexts(EFFECT_TASK_TITLE, processing_text(label), EFFECT_CANCELING_TEXT,
+                     EFFECT_CLOSE_REFUSED_TEXT, EFFECT_KEYS_TEXT, EFFECT_HELP, processing_progress_text)
 
 
 def unavailable_message(label: str) -> str:
@@ -60,11 +94,62 @@ def no_data_error(previous: str) -> EffectError:
                        "O áudio foi mantido como está.")
 
 
-def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS) -> Menu:
+def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
+                       ready: Callable[[Callable[[], None], str], Callable[[], None]] | None = None,
+                       background: bool = False) -> Menu:
     effects = tuple(effects)
 
     def fail(error: Exception) -> None:
         manager.announcer.error(user_message(error), APPLY_EFFECT, error)
+
+    def run_inline(label: str, compute: Callable[[], object], on_result: Callable[[object], None]) -> None:
+        with log_operation(APPLY_EFFECT):
+            try:
+                result = compute()
+            except EffectError as error:
+                fail(error)
+                return
+        on_result(result)
+
+    def run_in_background(label: str, compute: Callable[[], object],
+                          on_result: Callable[[object], None]) -> None:
+        def work(report: Callable[[float], None]) -> object:
+            def relay(fraction: float) -> None:
+                try:
+                    report(fraction)
+                except SaveCanceled:
+                    raise progress.Canceled() from None
+
+            with log_operation(APPLY_EFFECT), progress.reporting(relay):
+                result = compute()
+            report(1.0)
+            return result
+
+        def finished(result: object, error: BaseException | None) -> None:
+            screen = screen_ref()
+            if screen is None or not screen:
+                return
+            screen.finish(error is None)
+            manager.pop_through(screen)
+            if isinstance(error, (SaveCanceled, progress.Canceled)):
+                manager.speaker.speak(EFFECT_CANCELED_MESSAGE)
+                return
+            if error is not None:
+                if not isinstance(error, EffectError):
+                    logger.error("Falha inesperada ao processar o efeito %s.", label, exc_info=error)
+                    error = EffectError(*INTERNAL_ERROR)
+                with log_operation(APPLY_EFFECT):
+                    fail(error)
+                return
+            on_result(result)
+
+        task = SaveTask(work, finished, wx.CallAfter)
+        screen = SaveScreen(manager.parent, manager, task, "", effect_texts(label))
+        screen_ref = weakref.ref(screen)
+        manager.push(screen)
+        task.start()
+
+    run = run_in_background if background else run_inline
 
     def label_of(effect_id: str) -> str:
         effect = find_effect(effect_id, effects)
@@ -80,21 +165,35 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS)
         with log_operation(APPLY_EFFECT):
             try:
                 start, end = selection()
-                candidate, levels = volume.adjust(player.data, player.levels, player.rate, start, end, direction)
             except EffectError as error:
                 fail(error)
                 return
-        open_preview(manager, player, label, candidate, start, end, levels=levels)
+        data, levels, rate = player.data, player.levels, player.rate
 
-    def process(effect: EffectSpec, values: Mapping[str, int], base: np.ndarray):
+        def compute():
+            return volume.adjust(data, levels, rate, start, end, direction)
+
+        def show(result) -> None:
+            candidate, new_levels = result
+            open_preview(manager, player, label, candidate, start, end, levels=new_levels)
+
+        run(label, compute, show)
+
+    def process(effect: EffectSpec, values: Mapping[str, int], base: np.ndarray,
+                on_result: Callable[[object], None]) -> None:
         with log_operation(APPLY_EFFECT):
             try:
                 start, end = selection(len(base))
-                candidate, effect_end = engine.apply(effect, base, player.rate, start, end, values)
             except EffectError as error:
                 fail(error)
-                return None
-        return candidate, start, effect_end
+                return
+        rate = player.rate
+
+        def compute():
+            candidate, effect_end = engine.apply(effect, base, rate, start, end, values)
+            return candidate, start, effect_end
+
+        run(effect.label, compute, on_result)
 
     def run_effect(effect: EffectSpec, replacing: bool) -> None:
         base, base_levels = player.data, player.levels
@@ -117,17 +216,15 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS)
                   for parameter in effect.parameters if parameter.source == SOURCE_SETTINGS}
         asked = [parameter for parameter in effect.parameters if parameter.source == SOURCE_ASKED]
         if not asked:
-            result = process(effect, values, base)
-            if result is not None:
-                preview(result)
+            process(effect, values, base, preview)
             return
 
         def confirm(answers: Mapping[str, int]) -> None:
-            result = process(effect, {**values, **answers}, base)
-            if result is None:
-                return
-            manager.pop()
-            preview(result)
+            def leave_form_then_preview(result) -> None:
+                manager.pop()
+                preview(result)
+
+            process(effect, {**values, **answers}, base, leave_form_then_preview)
 
         form = build_effect_form(effect, asked, confirm, manager.pop)
         manager.push(SettingsScreen(manager.parent, manager, form))
@@ -185,8 +282,12 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS)
         return lambda: manager.speaker.speak(unavailable_message(label))
 
     keys = {effect.key for effect in effects}
-    items = [MenuItem(key, label, volume_action(label, direction)) for key, label, direction in VOLUME_ITEMS]
-    items += [MenuItem(effect.key, effect.label, effect_action(effect)) for effect in effects]
+    def gated(action: Callable[[], None], label: str) -> Callable[[], None]:
+        return action if ready is None else ready(action, label)
+
+    items = [MenuItem(key, label, gated(volume_action(label, direction), label))
+             for key, label, direction in VOLUME_ITEMS]
+    items += [MenuItem(effect.key, effect.label, gated(effect_action(effect), effect.label)) for effect in effects]
     items += [MenuItem(key, label, unavailable_action(label))
               for key, label in UNAVAILABLE_ITEMS if key not in keys]
     return Menu(

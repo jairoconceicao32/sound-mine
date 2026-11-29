@@ -20,8 +20,9 @@ def pitch(fraction: float) -> float:
 
 class SaveFeedback:
     def __init__(self, beep: Callable[[float], None], announce: Callable[[str], None],
-                 confirm: Callable[[], None]) -> None:
+                 confirm: Callable[[], None], describe: Callable[[float], str] = progress_text) -> None:
         self._beep = beep
+        self._describe = describe
         self._announce = announce
         self._confirm = confirm
         self._started = False
@@ -45,7 +46,7 @@ class SaveFeedback:
         step = percent(fraction) // ANNOUNCE_STEP * ANNOUNCE_STEP
         if self._announced < step < 100:
             self._announced = step
-            self._announce(progress_text(step / 100))
+            self._announce(self._describe(step / 100))
 
     def finish(self, saved: bool) -> None:
         if self._finished:

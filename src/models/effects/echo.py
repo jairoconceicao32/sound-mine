@@ -3,6 +3,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
+from src.models.effects import progress
 from src.models.effects.contract import CHANNELS, SOURCE_SETTINGS, EffectParameter, EffectSpec
 from src.models.settings import RANGES, Settings
 
@@ -13,6 +14,7 @@ FEEDBACK = 0.5
 SUPER_FEEDBACK = 0.7
 SUPER_MIX_FACTOR = 1.5
 SILENCE = 0.001
+BLOCK_FRAMES = 1 << 18
 
 _DEFAULTS = Settings()
 
@@ -35,11 +37,15 @@ def _echo(data: np.ndarray, rate: int, parameters: Mapping[str, int],
     delay = max(1, round(parameters[DELAY] * rate / 1000))
     mix = min(1.0, parameters[MIX] / 100 * mix_factor)
     count = repetitions(mix, feedback)
-    result = np.zeros((len(data) + count * delay, CHANNELS), dtype=np.float32)
+    result = np.zeros((len(data) + count * delay, data.shape[1]), dtype=np.float32)
     result[:len(data)] = data
     for index in range(count):
         offset = (index + 1) * delay
-        result[offset:offset + len(data)] += data * np.float32(mix * feedback ** index)
+        gain = np.float32(mix * feedback ** index)
+        for start in range(0, len(data), BLOCK_FRAMES):
+            stop = min(start + BLOCK_FRAMES, len(data))
+            result[offset + start:offset + stop] += data[start:stop] * gain
+        progress.report((index + 1) / count)
     return result
 
 

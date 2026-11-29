@@ -15,6 +15,28 @@ VOLUME_MAX = 100
 AT_START = "start"
 AT_CURSOR = "cursor"
 AT_END = "end"
+BLOCK_FRAMES = 1 << 18
+
+
+def _constant(part: np.ndarray) -> bool:
+    return part.ndim >= 1 and part.strides[0] == 0
+
+
+def _joined(parts: tuple[np.ndarray, ...]) -> np.ndarray:
+    filled = [part for part in parts if len(part)]
+    if filled and all(_constant(part) for part in filled):
+        first = filled[0][0]
+        if all(np.array_equal(part[0], first) for part in filled[1:]):
+            return np.broadcast_to(first, (sum(len(part) for part in parts), *first.shape))
+    return np.concatenate(parts)
+
+
+def _same_channels(first: np.ndarray, second: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    if first.ndim != 2 or second.ndim != 2 or first.shape[1] == second.shape[1]:
+        return first, second
+    channels = max(first.shape[1], second.shape[1])
+    return (np.broadcast_to(first, (len(first), channels)),
+            np.broadcast_to(second, (len(second), channels)))
 
 
 def _check_cursor(data: np.ndarray, cursor: int) -> None:
@@ -53,14 +75,15 @@ def remove_between(data: np.ndarray, cursor: int, marked: int | None) -> tuple[n
     start, end = sorted((cursor, marked))
     if start == 0 and end == len(data):
         raise EditError(*EMPTY_RESULT)
-    return np.concatenate((data[:start], data[end:])), start
+    return _joined((data[:start], data[end:])), start
 
 
 def insert(data: np.ndarray, other: np.ndarray, position: int) -> tuple[np.ndarray, int]:
     _check_cursor(data, position)
     if len(other) == 0:
         raise EditError(*NO_AUDIO)
-    return np.concatenate((data[:position], other, data[position:])), position
+    data, other = _same_channels(data, other)
+    return _joined((data[:position], other, data[position:])), position
 
 
 def overlay(data: np.ndarray, other: np.ndarray, start: int,
@@ -74,9 +97,19 @@ def overlay(data: np.ndarray, other: np.ndarray, start: int,
         raise EditError("O cursor está no final do áudio, então não há onde colocar o fundo sonoro.",
                         'Escolha "No início" ou mova o cursor no player.')
     end = min(len(data), start + len(other))
-    result = data.copy()
-    mixed = data[start:end] * (main_volume / VOLUME_MAX) + other[:end - start] * (background_volume / VOLUME_MAX)
-    result[start:end] = np.clip(mixed, -1.0, 1.0)
+    main_gain = main_volume / VOLUME_MAX
+    background_gain = background_volume / VOLUME_MAX
+    if data.shape[1] < other.shape[1]:
+        result = np.empty((len(data), other.shape[1]), dtype=np.float32)
+        result[:] = data
+    else:
+        result = data.copy()
+    for offset in range(start, end, BLOCK_FRAMES):
+        stop = min(offset + BLOCK_FRAMES, end)
+        block = result[offset:stop]
+        block *= main_gain
+        block += other[offset - start:stop - start] * background_gain
+        np.clip(block, -1.0, 1.0, out=block)
     return result, start
 
 

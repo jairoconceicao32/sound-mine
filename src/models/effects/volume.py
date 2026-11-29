@@ -1,7 +1,7 @@
 import numpy as np
 
 from src.models.effects.contract import CHANNELS
-from src.models.effects.engine import PEAK_LIMIT
+from src.models.effects.engine import PEAK_LIMIT, SCAN_FRAMES, all_finite, peak
 from src.models.effects.errors import INTERNAL_ERROR, EffectError
 
 SCALE = (25, 50, 75, 100, 125, 150, 175, 200)
@@ -17,12 +17,23 @@ DISTORTION_MESSAGE = "O volume não pode ser aumentado sem causar distorção."
 
 
 def original_levels(length: int) -> np.ndarray:
-    return np.full(length, ORIGINAL_LEVEL, dtype=np.float32)
+    return np.broadcast_to(np.float32(ORIGINAL_LEVEL), (length,))
+
+
+def is_original(levels: object) -> bool:
+    return (isinstance(levels, np.ndarray) and levels.ndim == 1 and levels.strides == (0,)
+            and (len(levels) == 0 or float(levels[0]) == ORIGINAL_LEVEL))
+
+
+def level_bytes(levels: np.ndarray) -> int:
+    return 0 if is_original(levels) else levels.nbytes
 
 
 def extend_levels(levels: np.ndarray, length: int) -> np.ndarray:
     if length <= len(levels):
         return levels
+    if is_original(levels):
+        return original_levels(length)
     last = levels[-1] if len(levels) else ORIGINAL_LEVEL
     return np.concatenate((levels, np.full(length - len(levels), last, dtype=np.float32)))
 
@@ -46,23 +57,23 @@ def transition_frames(rate: int, length: int) -> int:
 
 
 def new_levels(levels: np.ndarray, start: int, end: int, target: int, rate: int) -> np.ndarray:
-    section = np.full(end - start, target, dtype=np.float32)
+    updated = levels.copy()
+    section = updated[start:end]
+    section[:] = target
     size = transition_frames(rate, end - start)
     if size > 0 and start > 0:
         section[:size] = np.linspace(levels[start - 1], target, size + 2, dtype=np.float32)[1:-1]
     if size > 0 and end < len(levels):
         section[-size:] = np.linspace(target, levels[end], size + 2, dtype=np.float32)[1:-1]
-    updated = levels.copy()
-    updated[start:end] = section
     return updated
 
 
 def _valid_input(data: object, levels: object, rate: object, start: int, end: int, direction: str) -> bool:
     if not (isinstance(data, np.ndarray) and data.dtype == np.float32
-            and data.ndim == 2 and data.shape[1] == CHANNELS):
+            and data.ndim == 2 and data.shape[1] in (1, CHANNELS)):
         return False
     if not (isinstance(levels, np.ndarray) and levels.dtype == np.float32
-            and levels.shape == (len(data),) and bool(np.isfinite(levels).all())):
+            and levels.shape == (len(data),) and all_finite(levels)):
         return False
     if len(levels) and (levels.min() < SCALE[0] - TOLERANCE or levels.max() > SCALE[-1] + TOLERANCE):
         return False
@@ -76,12 +87,14 @@ def adjust(data: np.ndarray, levels: np.ndarray, rate: int, start: int, end: int
         raise EffectError(*INTERNAL_ERROR)
     target = target_level(levels[start:end], direction)
     updated = new_levels(levels, start, end, target, rate)
-    ratio = updated[start:end] / levels[start:end]
-    section = data[start:end] * ratio[:, np.newaxis]
-    if not np.isfinite(section).all():
-        raise EffectError(*INTERNAL_ERROR)
-    if direction == UP and float(np.abs(section).max()) > CLIP_LIMIT:
-        raise EffectError(DISTORTION_MESSAGE)
     candidate = data.copy()
-    candidate[start:end] = section
+    section = candidate[start:end]
+    for offset in range(0, end - start, SCAN_FRAMES):
+        stop = min(offset + SCAN_FRAMES, end - start)
+        ratio = updated[start + offset:start + stop] / levels[start + offset:start + stop]
+        section[offset:stop] *= ratio[:, np.newaxis]
+    if not all_finite(section):
+        raise EffectError(*INTERNAL_ERROR)
+    if direction == UP and peak(section) > CLIP_LIMIT:
+        raise EffectError(DISTORTION_MESSAGE)
     return candidate, updated

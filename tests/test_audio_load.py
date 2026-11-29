@@ -70,12 +70,25 @@ class ValidFormatTests(unittest.TestCase):
         self.assertEqual(loaded_rate, expected_rate)
         self.assertEqual(data.dtype, np.float32)
         self.assertEqual(data.ndim, 2)
-        self.assertEqual(data.shape[1], 2)
+        self.assertEqual(data.shape[1], 1 if "mono" in name or name == "maiusculo.WAV" else 2)
         self.assertTrue(data.flags["C_CONTIGUOUS"])
         self.assertAlmostEqual(len(data) / loaded_rate, DURATION_SECONDS, delta=DURATION_TOLERANCE)
 
-    def test_ct01_wav_mono_is_loaded_as_stereo(self):
+    def test_ct01_wav_mono_is_loaded_as_mono(self):
         self.assert_loaded("wav_mono.wav", 44100)
+
+    def test_ct01_mono_keeps_the_samples_of_the_stereo_conversion(self):
+        import av
+        mono, _ = load_audio(self.folder / "wav_mono.wav", rate=48000)
+        container = av.open(str(self.folder / "wav_mono.wav"))
+        resampler = av.AudioResampler(format="flt", layout="stereo", rate=48000)
+        frames = [out for frame in container.decode(container.streams.audio[0]) for out in resampler.resample(frame)]
+        frames += resampler.resample(None)
+        container.close()
+        stereo = np.concatenate([np.frombuffer(frame.planes[0], dtype=np.float32, count=frame.samples * 2)
+                                 .reshape(-1, 2) for frame in frames])
+        np.testing.assert_array_equal(stereo[:, 0], stereo[:, 1])
+        np.testing.assert_array_equal(mono[:, 0], stereo[:, 0])
 
     def test_ct01_wav_stereo_is_loaded(self):
         self.assert_loaded("wav_estereo.wav", 48000)

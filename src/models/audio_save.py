@@ -45,6 +45,8 @@ def converted_blocks(data: np.ndarray, rate: int, target_rate: int, mono: bool) 
     step = rate * BLOCK_SECONDS
     for start in range(0, len(data), step):
         chunk = np.ascontiguousarray(data[start:start + step], dtype=np.float32)
+        if chunk.shape[1] == 1:
+            chunk = np.repeat(chunk, 2, axis=1)
         frame = av.AudioFrame.from_ndarray(chunk.reshape(1, -1), format="flt", layout="stereo")
         frame.sample_rate = rate
         for out in resampler.resample(frame):

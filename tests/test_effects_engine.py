@@ -156,7 +156,7 @@ class RunTests(unittest.TestCase):
         data = frames(10)
         cases = [
             (data.astype(np.float64), RATE, 0, 10),
-            (data[:, :1].copy(), RATE, 0, 10),
+            (np.repeat(data[:, :1], 3, axis=1), RATE, 0, 10),
             (data, 0, 0, 10),
             (data, 48000.0, 0, 10),
             (data, RATE, 5, 5),
