@@ -1,7 +1,7 @@
 import logging
 import os
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 import numpy as np
@@ -37,22 +37,36 @@ def output_rate(file_format: str, requested_rate: int) -> int:
     return min(requested_rate, MAX_RATES.get(file_format, requested_rate))
 
 
-def convert(data: np.ndarray, rate: int, target_rate: int, mono: bool) -> np.ndarray:
+def converted_blocks(data: np.ndarray, rate: int, target_rate: int, mono: bool) -> Iterator[np.ndarray]:
     import av
     layout = "mono" if mono else "stereo"
+    channels = 1 if mono else 2
     resampler = av.AudioResampler(format="flt", layout=layout, rate=target_rate)
-    source = np.ascontiguousarray(data, dtype=np.float32)
-    blocks = []
     step = rate * BLOCK_SECONDS
-    for start in range(0, len(source), step):
-        chunk = source[start:start + step]
+    for start in range(0, len(data), step):
+        chunk = np.ascontiguousarray(data[start:start + step], dtype=np.float32)
         frame = av.AudioFrame.from_ndarray(chunk.reshape(1, -1), format="flt", layout="stereo")
         frame.sample_rate = rate
-        blocks.extend(out.to_ndarray().reshape(-1, 1 if mono else 2) for out in resampler.resample(frame))
-    blocks.extend(out.to_ndarray().reshape(-1, 1 if mono else 2) for out in resampler.resample(None))
-    if not blocks:
-        raise AudioSaveError("Não há áudio para salvar.")
-    return np.clip(np.concatenate(blocks), -1.0, 1.0)
+        for out in resampler.resample(frame):
+            yield np.clip(out.to_ndarray().reshape(-1, channels), -1.0, 1.0)
+    for out in resampler.resample(None):
+        yield np.clip(out.to_ndarray().reshape(-1, channels), -1.0, 1.0)
+
+
+def rechunked(blocks: Iterable[np.ndarray], size: int) -> Iterator[np.ndarray]:
+    pending: np.ndarray | None = None
+    for block in blocks:
+        pending = block if pending is None or len(pending) == 0 else np.concatenate((pending, block))
+        usable = len(pending) - len(pending) % size
+        for start in range(0, usable, size):
+            yield pending[start:start + size]
+        pending = pending[usable:]
+    if pending is not None and len(pending):
+        yield pending
+
+
+def expected_frames(length: int, rate: int, target_rate: int) -> int:
+    return max(1, round(length * target_rate / rate))
 
 
 Progress = Callable[[float], None] | None
@@ -87,11 +101,16 @@ def save_audio(data: np.ndarray, rate: int, path: Path, file_format: str,
     os.close(handle)
     temporary = Path(temporary)
     try:
-        samples = convert(data, rate, target_rate, mono)
+        blocks = converted_blocks(data, rate, target_rate, mono)
+        expected = expected_frames(len(data), rate, target_rate)
         if file_format in CODECS:
-            _encode(samples, target_rate, temporary, file_format, mono, progress)
+            written = _encode(blocks, expected, target_rate, temporary, file_format, mono, progress)
         else:
-            _write_soundfile(samples, target_rate, temporary, file_format, progress)
+            written = _write_soundfile(blocks, expected, target_rate, temporary, file_format, mono, progress)
+        if written == 0:
+            raise AudioSaveError("Não há áudio para salvar.")
+        if progress is not None:
+            progress(1.0)
         os.replace(temporary, path)
     except (AudioSaveError, SaveCanceled):
         temporary.unlink(missing_ok=True)
@@ -106,39 +125,41 @@ def save_audio(data: np.ndarray, rate: int, path: Path, file_format: str,
     return target_rate
 
 
-def _encode(samples: np.ndarray, rate: int, path: Path, file_format: str, mono: bool,
-            progress: Progress = None) -> None:
+def _encode(blocks: Iterable[np.ndarray], expected: int, rate: int, path: Path, file_format: str,
+            mono: bool, progress: Progress = None) -> int:
     import av
     container_format, codec, frame_size = CODECS[file_format]
     layout = "mono" if mono else "stereo"
-    planar = np.ascontiguousarray(samples.T)
-    total = planar.shape[1]
+    written = 0
     with av.open(str(path), mode="w", format=container_format) as container:
         stream = container.add_stream(codec, rate=rate, layout=layout)
         stream.bit_rate = BIT_RATE
-        for start in range(0, total, frame_size):
-            chunk = np.ascontiguousarray(planar[:, start:start + frame_size])
-            frame = av.AudioFrame.from_ndarray(chunk, format="fltp", layout=layout)
+        for chunk in rechunked(blocks, frame_size):
+            frame = av.AudioFrame.from_ndarray(np.ascontiguousarray(chunk.T), format="fltp", layout=layout)
             frame.sample_rate = rate
-            frame.pts = start
+            frame.pts = written
             for packet in stream.encode(frame):
                 container.mux(packet)
-            _report(progress, start + frame_size, total)
+            written += len(chunk)
+            _report(progress, written, expected)
         for packet in stream.encode(None):
             container.mux(packet)
+    return written
 
 
-def _write_soundfile(samples: np.ndarray, rate: int, path: Path, file_format: str,
-                     progress: Progress = None) -> None:
+def _write_soundfile(blocks: Iterable[np.ndarray], expected: int, rate: int, path: Path, file_format: str,
+                     mono: bool, progress: Progress = None) -> int:
     import soundfile
     options = {"format": "WAV", "subtype": "PCM_16"}
     if file_format == "ogg":
         options = {"format": "OGG", "subtype": "VORBIS"}
-    step = rate * BLOCK_SECONDS
-    with soundfile.SoundFile(str(path), "w", rate, samples.shape[1], **options) as file:
-        for start in range(0, len(samples), step):
-            file.write(samples[start:start + step])
-            _report(progress, start + step, len(samples))
+    written = 0
+    with soundfile.SoundFile(str(path), "w", rate, 1 if mono else 2, **options) as file:
+        for chunk in rechunked(blocks, rate * BLOCK_SECONDS):
+            file.write(chunk)
+            written += len(chunk)
+            _report(progress, written, expected)
+    return written
 
 
 def _report(progress: Progress, done: int, total: int) -> None:

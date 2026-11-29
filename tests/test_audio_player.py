@@ -30,6 +30,36 @@ def fake_load(path, memory_mb, rate):
     return np.zeros((rate * 10, 2), dtype=np.float32), rate
 
 
+def loading_from(load):
+    class FakeLoading:
+        done = True
+        progressive = True
+
+        def __init__(self, path, memory_mb, rate):
+            self._data, self.rate = load(path, memory_mb, rate)
+            self.estimated_frames = len(self._data)
+
+        def available(self):
+            return self._data
+
+        def wait_frames(self, frames):
+            pass
+
+        def start(self):
+            pass
+
+        def cancel(self):
+            pass
+
+        def when_done(self, listener):
+            listener(None)
+
+        def result(self):
+            return self._data, self.rate
+
+    return FakeLoading
+
+
 class PlayerCase(unittest.TestCase):
     def setUp(self) -> None:
         self.backend = FakeBackend([HEADSET, SPEAKERS], HEADSET)
@@ -39,7 +69,7 @@ class PlayerCase(unittest.TestCase):
         self.outputs.set_listener(self.messages.append)
         self.sounds = FakeClient()
         self.outputs.register(self.sounds)
-        patcher = mock.patch.object(audio_player, "load_audio", side_effect=fake_load)
+        patcher = mock.patch.object(audio_player, "AudioLoading", loading_from(fake_load))
         patcher.start()
         self.addCleanup(patcher.stop)
         self.player = AudioPlayer(Path("musica.wav"), 0, self.outputs)

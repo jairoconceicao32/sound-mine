@@ -13,6 +13,7 @@ from src.models.audio_player import AudioPlayer
 from src.view.confirm_screen import ConfirmScreen
 from src.view.preview_screen import PREVIEW_END_TEXT, PreviewScreen
 from tests.test_audio_output import HEADSET, SPEAKERS, Clock, FakeBackend
+from tests.test_audio_player import loading_from
 from tests.test_exit_flow import ScreenFlowCase, flush
 
 RATE = 48000
@@ -33,7 +34,7 @@ def fake_load(path, memory_mb, rate):
 
 def make_player(case: unittest.TestCase) -> AudioPlayer:
     outputs = OutputCoordinator(FakeBackend([HEADSET, SPEAKERS], HEADSET), Clock())
-    patcher = mock.patch.object(audio_player, "load_audio", side_effect=fake_load)
+    patcher = mock.patch.object(audio_player, "AudioLoading", loading_from(fake_load))
     patcher.start()
     case.addCleanup(patcher.stop)
     return AudioPlayer(Path("musica.wav"), 0, outputs)

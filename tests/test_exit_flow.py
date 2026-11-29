@@ -63,11 +63,18 @@ class FakePlayer:
     path = Path("musica.wav")
     file_name = "musica.wav"
     duration = 10.0
+    loading = False
 
     def __init__(self, changes: bool) -> None:
         self.has_changes = changes
         self.closed = False
         self.paused = 0
+
+    def when_loaded(self, listener) -> None:
+        listener(None)
+
+    def wait_loaded(self) -> None:
+        pass
 
     def position(self) -> float:
         return 0.0

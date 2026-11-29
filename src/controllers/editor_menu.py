@@ -14,7 +14,7 @@ from src.models.audio_edit import AT_CURSOR, AT_END, AT_START, EditError
 from src.models.audio_player import AudioLoadError
 from src.models.audio_save import SAVE_FAILED_HINT, SAVE_FAILED_MESSAGE, AudioSaveError, SaveCanceled
 from src.models.effects.volume import original_levels
-from src.models.errors import ADD_AUDIO, ADD_BACKGROUND, REMOVE, SAVE, UNDO, user_message
+from src.models.errors import ADD_AUDIO, ADD_BACKGROUND, OPEN_FILE, REMOVE, SAVE, UNDO, user_message
 from src.models.save_task import SaveTask
 from src.view.confirm_screen import ConfirmScreen
 from src.view.editor_screen import EditorScreen
@@ -48,7 +48,19 @@ def _position_items(action: Callable[[str, str], None]) -> list[MenuItem]:
     ]
 
 
-def build_editor_menu(manager, player) -> Menu:
+def build_editor_menu(manager, player,
+                      on_load_error: Callable[[AudioLoadError], None] | None = None) -> Menu:
+    def after_loading(action: Callable[[], None]) -> Callable[[], None]:
+        def run() -> None:
+            try:
+                player.wait_loaded()
+            except AudioLoadError as error:
+                if on_load_error is not None:
+                    wx.CallAfter(on_load_error, error)
+                return
+            action()
+        return run
+
     def open_menu(menu: Menu) -> Callable[[], None]:
         return lambda: manager.push(EditorScreen(manager.parent, manager, menu, player))
 
@@ -158,11 +170,11 @@ def build_editor_menu(manager, player) -> Menu:
         "Menu de edição",
         [
             MenuItem("T", "Tocar arquivo", play),
-            MenuItem("e", "efeitos", open_menu(efeitos_menu)),
-            MenuItem("R", "Remover", open_menu(remove_menu)),
-            MenuItem("M", "Misturar", open_menu(mix_menu)),
-            MenuItem("D", "Desfazer", open_undo),
-            MenuItem("S", "Salvar", save),
+            MenuItem("e", "efeitos", after_loading(open_menu(efeitos_menu))),
+            MenuItem("R", "Remover", after_loading(open_menu(remove_menu))),
+            MenuItem("M", "Misturar", after_loading(open_menu(mix_menu))),
+            MenuItem("D", "Desfazer", after_loading(open_undo)),
+            MenuItem("S", "Salvar", after_loading(save)),
         ],
         intro=QUESTION,
     )
@@ -249,7 +261,29 @@ def open_editor(manager, player, replace: bool = False) -> None:
     def back_to_menu() -> None:
         manager.pop_through(screen)
 
-    screen = EditorScreen(manager.parent, manager, build_editor_menu(manager, player), player,
+    load_failure_shown = False
+
+    def load_failed(error: AudioLoadError) -> None:
+        nonlocal load_failure_shown
+        if load_failure_shown or not screen:
+            return
+        load_failure_shown = True
+        with log_operation(OPEN_FILE, player.path):
+            manager.announcer.error(user_message(error), OPEN_FILE, error)
+        manager.pop_through(screen)
+
+    def load_finished(error: AudioLoadError | None) -> None:
+        if not screen:
+            return
+        if error is not None:
+            load_failed(error)
+            return
+        try:
+            player.wait_loaded()
+        except AudioLoadError as failure:
+            load_failed(failure)
+
+    screen = EditorScreen(manager.parent, manager, build_editor_menu(manager, player, load_failed), player,
                           on_back=lambda: editor_exit.request(back_to_menu))
     close_guard = editor_exit.request
     manager.set_close_guard(close_guard)
@@ -265,3 +299,4 @@ def open_editor(manager, player, replace: bool = False) -> None:
         manager.replace(screen)
     else:
         manager.push(screen)
+    player.when_loaded(lambda error: wx.CallAfter(load_finished, error))
