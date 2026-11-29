@@ -68,7 +68,10 @@ class SanitizeTests(unittest.TestCase):
         self.assertNotIn("Outra", result)
         user = os.environ.get("USERNAME")
         if user:
-            self.assertNotIn(user, result)
+            # Compara trechos inteiros do caminho: um usuário chamado "User"
+            # não pode ser confundido com a pasta "C:\Users".
+            parts = [part.casefold() for part in re.split(r"[\\/\s]+", result)]
+            self.assertNotIn(user.casefold(), parts)
 
 
 class LogCase(unittest.TestCase):
