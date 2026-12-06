@@ -6,6 +6,7 @@ import numpy as np
 from src.models.effects import progress
 from src.models.effects.contract import CHANNELS, SOURCE_SETTINGS, EffectParameter, EffectSpec
 from src.models.settings import RANGES, Settings
+from src.translator.language import N_
 
 FAMILY = "eco"
 DELAY = "echo_delay"
@@ -59,7 +60,7 @@ def super_echo(data: np.ndarray, rate: int, parameters: Mapping[str, int]) -> np
 
 ECHO = EffectSpec(
     effect_id="eco",
-    label="Eco",
+    label=N_("Eco"),
     key="E",
     family=FAMILY,
     uses_selection=True,
@@ -72,7 +73,7 @@ ECHO = EffectSpec(
 
 SUPER_ECHO = EffectSpec(
     effect_id="super_eco",
-    label="Super eco",
+    label=N_("Super eco"),
     key="S",
     family=FAMILY,
     uses_selection=True,

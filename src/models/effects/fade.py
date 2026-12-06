@@ -4,16 +4,17 @@ import numpy as np
 
 from src.models.effects.contract import SOURCE_ASKED, EffectParameter, EffectSpec
 from src.models.effects.errors import EffectError
+from src.translator.language import N_
 
 DURATION = "duracao"
 DURATION_MIN = 1
 DURATION_MAX = 60
 DURATION_DEFAULT = 5
-TOO_LONG = ("A duração informada é maior que o trecho disponível.", "Informe uma duração menor.")
+TOO_LONG = (N_("A duração informada é maior que o trecho disponível."), N_("Informe uma duração menor."))
 
 DURATION_PARAMETER = EffectParameter(
     name=DURATION,
-    label="Duração em segundos",
+    label=N_("Duração em segundos"),
     minimum=DURATION_MIN,
     maximum=DURATION_MAX,
     default=DURATION_DEFAULT,
@@ -45,7 +46,7 @@ def fade_out(data: np.ndarray, rate: int, parameters: Mapping[str, int]) -> np.n
 
 FADE_IN = EffectSpec(
     effect_id="fade_in",
-    label="Fade in",
+    label=N_("Fade in"),
     key="I",
     family=None,
     uses_selection=True,
@@ -56,7 +57,7 @@ FADE_IN = EffectSpec(
 
 FADE_OUT = EffectSpec(
     effect_id="fade_out",
-    label="Fade out",
+    label=N_("Fade out"),
     key="O",
     family=None,
     uses_selection=True,

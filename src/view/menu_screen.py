@@ -6,6 +6,7 @@ from src.controllers.menu_model import LetterMode, Menu, MenuItem
 from src.controllers.menu_navigator import MenuNavigator
 from src.models.app_log import operation as log_operation
 from src.models.errors import RUN_OPTION, unexpected_option_message
+from src.translator.language import _
 from src.view.keys import Command, KeyCommand
 from src.view.menu_view import MenuView
 from src.view.screen import Screen
@@ -28,13 +29,13 @@ class MenuScreen(Screen):
 
     @property
     def title(self) -> str:
-        return self._navigator.menu.title
+        return self._navigator.menu.display_title
 
     def on_activate(self) -> None:
         self._refresh()
         self._stop_message()
         menu = self._navigator.menu
-        message = menu.title if self.manager.settings.disable_tips else menu.opening_message
+        message = menu.display_title if self.manager.settings.disable_tips else menu.opening_message
         self._view.show_message(message)
         self.manager.speaker.speak(message)
         self._message_timer = wx.CallLater(MESSAGE_TIME_MS, self._end_message)
@@ -79,18 +80,18 @@ class MenuScreen(Screen):
         if not self._navigator.menu.has_help:
             return []
         if self._navigator.menu.letter_mode is LetterMode.ACTIVATE:
-            letter_help = "Letra: executa a opção correspondente."
+            letter_help = _("Letra: executa a opção correspondente.")
         else:
-            letter_help = "Letra: seleciona a opção correspondente."
+            letter_help = _("Letra: seleciona a opção correspondente.")
         return [
-            "Opções disponíveis:",
+            _("Opções disponíveis:"),
             *(self._navigator.menu.item_text(item) for item in self._navigator.items),
             "",
-            "Setas para cima e para baixo: navegam entre as opções.",
+            _("Setas para cima e para baixo: navegam entre as opções."),
             letter_help,
-            "Enter: executa a opção selecionada.",
-            "Esc: volta à tela anterior; no menu principal, fecha o programa.",
-            "F1: exibe esta ajuda.",
+            _("Enter: executa a opção selecionada."),
+            _("Esc: volta à tela anterior; no menu principal, fecha o programa."),
+            _("F1: exibe esta ajuda."),
         ]
 
     def _refresh(self) -> None:
@@ -133,7 +134,7 @@ class MenuScreen(Screen):
                 item.action()
             except Exception:
                 logger.exception("Erro ao executar a opção %r", item.label)
-                self.manager.announcer.error(unexpected_option_message(item.label), RUN_OPTION)
+                self.manager.announcer.error(unexpected_option_message(self._navigator.menu.item_label(item)), RUN_OPTION)
         self.manager.focus_window()
         if self.manager.current is self:
             self._refresh()

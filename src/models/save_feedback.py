@@ -1,5 +1,7 @@
 from collections.abc import Callable
 
+from src.translator.language import formatted
+
 BEEP_INTERVAL_SECONDS = 1.0
 LOW_PITCH = 0.7
 HIGH_PITCH = 1.5
@@ -11,7 +13,7 @@ def percent(fraction: float) -> int:
 
 
 def progress_text(fraction: float) -> str:
-    return f"Salvando: {percent(fraction)} por cento."
+    return formatted("Salvando: {porcentagem} por cento.", porcentagem=percent(fraction))
 
 
 def pitch(fraction: float) -> float:

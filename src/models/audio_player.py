@@ -14,6 +14,7 @@ from src.models.audio_output import OutputStatus
 from src.models.audio_save import Progress, save_audio
 from src.models.effects.volume import level_bytes, original_levels
 from src.models.errors import MEMORY_HINT, SoundMineError
+from src.translator.language import N_
 
 logger = logging.getLogger(__name__)
 
@@ -32,12 +33,13 @@ ACCEPTED_FORMATS = {
     ".ogg": "ogg",
     ".m4a": "m4a",
 }
-CORRUPTED_MESSAGE = "O arquivo está corrompido ou não é um áudio válido."
-NO_OUTPUT_MESSAGE = "Nenhuma saída de som disponível."
-NO_OUTPUT_HINT = "Conecte ou ative um dispositivo de som e tente novamente."
-PLAYBACK_MESSAGE = "O som não pôde ser iniciado."
-PLAYBACK_HINT = "Verifique se o dispositivo de som está conectado e ativado."
-MEMORY_MESSAGE = "O arquivo é grande demais para o limite de memória configurado."
+CORRUPTED_MESSAGE = N_("O arquivo está corrompido ou não é um áudio válido.")
+NO_OUTPUT_MESSAGE = N_("Nenhuma saída de som disponível.")
+NO_OUTPUT_HINT = N_("Conecte ou ative um dispositivo de som e tente novamente.")
+PLAYBACK_MESSAGE = N_("O som não pôde ser iniciado.")
+PLAYBACK_HINT = N_("Verifique se o dispositivo de som está conectado e ativado.")
+MEMORY_MESSAGE = N_("O arquivo é grande demais para o limite de memória configurado.")
+EDIT_MEMORY_MESSAGE = N_("O resultado ficaria grande demais para o limite de memória.")
 SUBSTITUTION_NONE = "none"
 SUBSTITUTION_READY = "ready"
 SUBSTITUTION_NOT_LAST = "not_last"
@@ -69,9 +71,9 @@ def load_audio(path: Path, memory_mb: int = 0, rate: int | None = None,
 def _checked_extension(path: Path) -> str:
     extension = path.suffix.lower()
     if extension not in ACCEPTED_FORMATS:
-        raise AudioLoadError("O formato do arquivo não é aceito.", "Use arquivos MP3, M4A, WAV ou OGG.")
+        raise AudioLoadError(N_("O formato do arquivo não é aceito."), N_("Use arquivos MP3, M4A, WAV ou OGG."))
     if not path.is_file():
-        raise AudioLoadError("O arquivo não foi encontrado.", "Ele pode ter sido movido, renomeado ou apagado.")
+        raise AudioLoadError(N_("O arquivo não foi encontrado."), N_("Ele pode ter sido movido, renomeado ou apagado."))
     if path.stat().st_size == 0:
         raise AudioLoadError(CORRUPTED_MESSAGE)
     return extension
@@ -85,8 +87,8 @@ def _audio_library():
         import av
     except Exception:
         logger.exception("Biblioteca de leitura de áudio indisponível.")
-        raise AudioLoadError("A leitura de arquivos de áudio não está disponível.",
-                             "Instale as dependências com: python -m pip install -r requirements.txt") from None
+        raise AudioLoadError(N_("A leitura de arquivos de áudio não está disponível."),
+                             N_("Instale as dependências com: python -m pip install -r requirements.txt")) from None
     return av
 
 
@@ -100,8 +102,8 @@ def _reading_errors(extension: str):
         logger.warning("Sem permissão para ler o arquivo de áudio (extensão %s, errno %s).",
                        extension, error.errno)
         raise AudioLoadError(
-            "O arquivo está em uso por outro programa ou sem permissão de leitura.",
-            "Feche o programa que está usando o arquivo e tente novamente.",
+            N_("O arquivo está em uso por outro programa ou sem permissão de leitura."),
+            N_("Feche o programa que está usando o arquivo e tente novamente."),
         ) from None
     except Exception as error:
         logger.warning("Falha ao ler o arquivo de áudio (%s).", type(error).__name__, exc_info=True)
@@ -278,10 +280,10 @@ def _frame_samples(frame) -> np.ndarray:
 def _prepare(container, expected_format: str, limit: int, target_rate: int | None,
              av) -> tuple[object, int, float | None, int]:
     if expected_format not in container.format.name.split(","):
-        raise AudioLoadError("O conteúdo do arquivo não corresponde à extensão.",
-                             "Ele pode ter sido renomeado com outra extensão.")
+        raise AudioLoadError(N_("O conteúdo do arquivo não corresponde à extensão."),
+                             N_("Ele pode ter sido renomeado com outra extensão."))
     if not container.streams.audio:
-        raise AudioLoadError("O arquivo não contém áudio.")
+        raise AudioLoadError(N_("O arquivo não contém áudio."))
 
     stream = container.streams.audio[0]
     source_rate = stream.codec_context.sample_rate
@@ -313,8 +315,8 @@ def _decode(container, stream, rate: int, samples: _Samples, limit: int,
         if total_bytes > limit:
             raise AudioLoadError(MEMORY_MESSAGE, MEMORY_HINT)
         if time.monotonic() > deadline:
-            raise AudioLoadError("A leitura do arquivo demorou demais e foi cancelada.",
-                                 "O arquivo pode estar danificado.")
+            raise AudioLoadError(N_("A leitura do arquivo demorou demais e foi cancelada."),
+                                 N_("O arquivo pode estar danificado."))
 
     for frame in container.decode(stream):
         if cancel.is_set():
@@ -443,7 +445,7 @@ class AudioPlayer:
             if self._preview is not None or not 0 <= start < end <= len(candidate):
                 raise EditError(*INTERNAL_ERROR)
             if self._memory_in_use(candidate) > memory_limit_bytes(self._memory_mb):
-                raise EditError("O resultado ficaria grande demais para o limite de memória.", MEMORY_HINT)
+                raise EditError(EDIT_MEMORY_MESSAGE, MEMORY_HINT)
             self._playing = False
             self._editor_frame = self._frame
             self._frame = 0
@@ -497,7 +499,7 @@ class AudioPlayer:
             if not np.may_share_memory(data, self._saved):
                 used += data.nbytes
             if used > memory_limit_bytes(self._memory_mb):
-                raise EditError("O resultado ficaria grande demais para o limite de memória.", MEMORY_HINT)
+                raise EditError(EDIT_MEMORY_MESSAGE, MEMORY_HINT)
             self._data = data
             self._levels = levels
             self._frame = cursor
@@ -522,7 +524,7 @@ class AudioPlayer:
                 used += candidate.nbytes
             limit = memory_limit_bytes(self._memory_mb)
             if used > limit:
-                raise EditError("O resultado ficaria grande demais para o limite de memória.", MEMORY_HINT)
+                raise EditError(EDIT_MEMORY_MESSAGE, MEMORY_HINT)
             before = self._before_effect if replacing else None
             if family is not None and not replacing:
                 kept = self._data.nbytes + level_bytes(self._levels)

@@ -4,6 +4,7 @@ from collections.abc import Callable
 import wx
 
 from src.models.settings import Settings
+from src.translator.language import formatted
 from src.view.announcer import Announcer
 from src.view.interface_sounds import InterfaceSounds
 from src.view.keys import Command, translate
@@ -142,7 +143,7 @@ class ScreenManager:
         if not lines:
             return
         screen.on_deactivate()
-        self.announcer.dialog("\n".join(lines), f"Ajuda - {screen.title}")
+        self.announcer.dialog("\n".join(lines), formatted("Ajuda - {tela}", tela=screen.title))
         self.focus_window()
 
     def _discard(self, screen: Screen) -> None:

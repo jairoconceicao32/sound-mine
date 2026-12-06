@@ -8,27 +8,28 @@ from src.controllers.confirmation import Confirmation, ConfirmOption
 from src.models.app_log import operation as log_operation
 from src.models.audio_edit import EditError
 from src.models.errors import APPLY_EFFECT, user_message
+from src.translator.language import N_, _, formatted
 from src.view.confirm_screen import ConfirmScreen
 from src.view.preview_screen import PreviewScreen
 
-APPLY_LABEL = "Aplicar efeito"
-DISCARD_LABEL = "Não aplicar"
-LISTEN_LABEL = "Ouvir novamente"
-DISCARDED_MESSAGE = "Efeito não aplicado."
+APPLY_LABEL = N_("Aplicar efeito")
+DISCARD_LABEL = N_("Não aplicar")
+LISTEN_LABEL = N_("Ouvir novamente")
+DISCARDED_MESSAGE = N_("Efeito não aplicado.")
 
 
 def question(label: str) -> str:
-    return f"Deseja aplicar o efeito {label}?"
+    return formatted("Deseja aplicar o efeito {efeito}?", efeito=_(label))
 
 
 def applied_message(label: str) -> str:
-    return f"Efeito {label} aplicado."
+    return formatted("Efeito {efeito} aplicado.", efeito=_(label))
 
 
 def effect_options(label: str, on_apply: Callable[[], None], on_discard: Callable[[], None],
                    on_listen: Callable[[], None]) -> Confirmation:
     return Confirmation(
-        title=f"Efeito {label}",
+        title=formatted("Efeito {efeito}", efeito=_(label)),
         question=question(label),
         options=(
             ConfirmOption(APPLY_LABEL, on_apply),
@@ -57,7 +58,7 @@ def open_preview(manager, player, label: str, candidate: np.ndarray, start: int,
             if screen is not None:
                 manager.pop_through(screen)
             if message:
-                manager.speaker.speak(message)
+                manager.speaker.speak(_(message))
             if on_finish is not None:
                 on_finish()
         wx.CallAfter(back)

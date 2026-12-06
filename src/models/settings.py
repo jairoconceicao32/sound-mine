@@ -1,9 +1,10 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
 
-LANGUAGES = ("Português", "inglês", "espanhol")
+from src.translator.language import LANGUAGES, LEGACY_LANGUAGES, N_, SYSTEM
+
 SAVE_FORMATS = ("mp3", "m4a", "wav", "ogg")
-CHANNELS = ("Estéreo", "Mono")
+CHANNELS = (N_("Estéreo"), N_("Mono"))
 SAMPLE_RATES = ("44100", "48000", "96000")
 
 
@@ -30,7 +31,7 @@ RANGES = {
 
 @dataclass
 class Settings:
-    language: str = "Português"
+    language: str = SYSTEM
     format: str = "mp3"
     channel: str = "Estéreo"
     sample_rate: str = "44100"
@@ -58,6 +59,8 @@ def settings_from(data: Mapping[str, object]) -> tuple[Settings, tuple[str, ...]
     corrected = []
     for field in fields(Settings):
         value = data.get(field.name)
+        if field.name == "language" and isinstance(value, str):
+            value = LEGACY_LANGUAGES.get(value, value)
         if field.name in data and is_valid(field.name, value):
             values[field.name] = value
         else:

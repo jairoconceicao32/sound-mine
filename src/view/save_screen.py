@@ -5,24 +5,25 @@ from dataclasses import dataclass
 import wx
 
 from src.models.save_feedback import SaveFeedback, progress_text
+from src.translator.language import N_, _
 from src.view.keys import Command, KeyCommand
 from src.view.screen import Screen
 
 logger = logging.getLogger(__name__)
 
 REFRESH_MS = 250
-SAVE_TITLE = "Salvando o arquivo"
-SAVING_TEXT = "Salvando o arquivo."
-CANCELING_TEXT = "Cancelando o salvamento."
-CLOSE_REFUSED_TEXT = "Salvamento em andamento. Aguarde o término ou pressione Esc para cancelar."
-SAVE_KEYS_TEXT = "Espaço: progresso   Esc: cancelar o salvamento   F1: ajuda"
+SAVE_TITLE = N_("Salvando o arquivo")
+SAVING_TEXT = N_("Salvando o arquivo.")
+CANCELING_TEXT = N_("Cancelando o salvamento.")
+CLOSE_REFUSED_TEXT = N_("Salvamento em andamento. Aguarde o término ou pressione Esc para cancelar.")
+SAVE_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar o salvamento   F1: ajuda")
 SAVE_HELP = (
-    "Espaço: informa o andamento do salvamento.",
-    "Esc: cancela o salvamento. O arquivo de destino não é alterado.",
-    "F1: exibe esta ajuda.",
+    N_("Espaço: informa o andamento do salvamento."),
+    N_("Esc: cancela o salvamento. O arquivo de destino não é alterado."),
+    N_("F1: exibe esta ajuda."),
     "",
-    "O andamento em porcentagem é informado apenas quando o salvamento é demorado.",
-    "O Sound Mine não pode ser fechado enquanto o arquivo está sendo salvo.",
+    N_("O andamento em porcentagem é informado apenas quando o salvamento é demorado."),
+    N_("O Sound Mine não pode ser fechado enquanto o arquivo está sendo salvo."),
 )
 
 
@@ -55,8 +56,8 @@ class SaveScreen(Screen):
             confirm=lambda: manager.sounds.play("confirme", always=True),
             describe=texts.progress,
         )
-        self._status = wx.StaticText(self, label=f"{texts.title}: {file_name}".rstrip(": "))
-        self._keys = wx.StaticText(self, label=texts.keys)
+        self._status = wx.StaticText(self, label=f"{_(texts.title)}: {file_name}".rstrip(": "))
+        self._keys = wx.StaticText(self, label=_(texts.keys))
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(self._status, 0, wx.ALL, 10)
         sizer.Add(self._keys, 0, wx.ALL, 10)
@@ -67,12 +68,12 @@ class SaveScreen(Screen):
 
     @property
     def title(self) -> str:
-        return self._texts.title
+        return _(self._texts.title)
 
     def on_activate(self) -> None:
         if not self._opened:
             self._opened = True
-            self.manager.speaker.speak(self._texts.working)
+            self.manager.speaker.speak(_(self._texts.working))
         self._timer.Start(REFRESH_MS)
 
     def on_deactivate(self) -> None:
@@ -81,10 +82,10 @@ class SaveScreen(Screen):
 
     def status_text(self) -> str:
         if self._task.canceling:
-            return self._texts.canceling
+            return _(self._texts.canceling)
         if self._task.shows_progress:
             return self._texts.progress(self._task.progress)
-        return self._texts.working
+        return _(self._texts.working)
 
     def finish(self, saved: bool) -> None:
         self._timer.Stop()
@@ -93,7 +94,7 @@ class SaveScreen(Screen):
     def refuses_close(self) -> bool:
         if not self._task.running:
             return False
-        self.manager.speaker.speak(self._texts.close_refused)
+        self.manager.speaker.speak(_(self._texts.close_refused))
         return True
 
     def handle_command(self, command: KeyCommand) -> bool:
@@ -105,12 +106,12 @@ class SaveScreen(Screen):
             case Command.BACK:
                 if self._task.running and not self._task.canceling:
                     self._task.cancel()
-                    self.manager.speaker.speak(self._texts.canceling)
+                    self.manager.speaker.speak(_(self._texts.canceling))
         self._sync()
         return True
 
     def help_lines(self) -> list[str]:
-        return [f"{self._texts.title}:", *self._texts.help]
+        return [f"{_(self._texts.title)}:", *(_(line) if line else line for line in self._texts.help)]
 
     def _on_timer(self, event: wx.TimerEvent) -> None:
         task = self._task

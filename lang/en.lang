@@ -1,0 +1,359 @@
+# Sound Mine - tradução para English
+#
+# Formato: frase original em português=tradução
+# - Traduza só o que vem depois do sinal de igual.
+# - Não altere a frase antes do sinal de igual: é por ela que o programa encontra a tradução.
+# - Não altere o que está entre chaves, como {opção}. A ordem pode mudar.
+# - Linhas que começam com "letra" são letras de atalho: use uma única letra,
+#   diferente das outras opções do mesmo menu.
+# - Tradução vazia significa ainda não traduzida: o programa fala em português.
+
+@codigo=en
+@nome=English
+
+[Menu principal]
+Menu principal=
+Menu principal. Use as setas para cima e para baixo para navegar entre as opções do programa. Enter ativa uma opção.=
+Abrir arquivo=
+# Letra de atalho da opção "Abrir arquivo". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Abrir arquivo=
+Configurações=
+# Letra de atalho da opção "Configurações". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Configurações=
+Sair=
+# Letra de atalho da opção "Sair". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Sair=
+
+[Configurações]
+Padrão do sistema=
+Configurações salvas.=
+em branco=
+marcado=
+não marcado=
+milissegundos=
+megabytes=
+Guia=
+Guia {guia}  ({posição} de {total})=
+Geral=
+Idioma=
+Formato de áudio que o arquivo será salvo=
+Tipo de canal que o arquivo será salvo=
+Taxa de amostragem que o áudio será salvo=
+Desativar sons da interface=
+Desativar dicas do programa=
+Efeitos de áudio=
+Milissegundos para o eco=
+Percentual do eco=
+Milissegundos para o reverbe=
+Percentual do reverbe=
+Desempenho=
+Memória em megabytes=
+Automático=
+Salvar configurações=
+Cancelar=
+Estéreo=
+Mono=
+As configurações foram aplicadas, mas não puderam ser guardadas.=
+Elas voltarão ao padrão quando o programa for fechado. Verifique se há espaço livre no disco.=
+As configurações estavam danificadas ou foram alteradas fora do Sound Mine. Os valores padrão foram restaurados. Revise as opções em Configurações.=
+O arquivo de configurações está em uso por outro programa ou sem permissão de leitura. Os valores padrão serão usados até o programa ser fechado. Feche o programa que está usando o arquivo settings.dat e abra o Sound Mine novamente.=
+Texto inválido. Use no máximo {máximo} caracteres.=
+Valor inválido. Digite um número de {mínimo} a {máximo}.=
+Edição cancelada. {valor}=
+Instalar tradução=
+# Tipo de arquivo mostrado na janela Instalar tradução. {padrão} recebe *.lang.
+Traduções do Sound Mine ({padrão})=
+Restaurar traduções originais=
+# {idioma} recebe o nome do idioma no próprio idioma, como English ou Español.
+Já existe uma tradução instalada em {idioma}. Deseja substituir?=
+Deseja restaurar as traduções originais? As traduções instaladas serão apagadas.=
+# {idioma} recebe o nome do idioma no próprio idioma, como English ou Español.
+Tradução em {idioma} instalada.=
+Traduções originais restauradas.=
+O arquivo escolhido não é uma tradução válida do Sound Mine.=
+Esta tradução é de um idioma que o Sound Mine não oferece.=
+O português é o idioma original do Sound Mine e não precisa de tradução.=
+A tradução tem erros e não foi instalada.=
+Não foi possível instalar a tradução. Verifique se há espaço livre no disco.=
+Não há traduções instaladas.=
+Não foi possível restaurar as traduções originais.=
+
+[Fundo sonoro]
+Volumes=
+Volume do áudio original=
+Volume da música de fundo=
+Adicionar fundo sonoro=
+
+[Ajuda e confirmações]
+Sim=
+Não=
+Opções disponíveis:=
+Setas para cima e para baixo: navegam entre as opções.=
+Letra: seleciona a opção que começa com essa letra, sem confirmar. Repetir a letra passa para a próxima opção com a mesma inicial.=
+Enter: confirma a opção selecionada.=
+Esc: cancela e volta à tela anterior.=
+F1: exibe esta ajuda.=
+Letra: seleciona a opção correspondente.=
+Enter: executa a opção selecionada.=
+Esc: volta à tela anterior; no menu principal, fecha o programa.=
+Ajuda - {tela}=
+
+[Menu de edição]
+Sair do editor=
+Sair do editor. Há alterações não salvas. O que deseja fazer?=
+Salvar e sair=
+Sair sem salvar=
+Operação cancelada.=
+O arquivo não foi salvo. O editor continua aberto.=
+Qual sua opção?=
+Salvamento cancelado. Nenhum arquivo foi alterado.=
+Carregando o arquivo. A opção será executada quando o carregamento terminar.=
+No início=
+# Letra de atalho da opção "No início". Use uma única letra, diferente das outras opções do mesmo menu.
+letra No início=
+no início=
+No cursor=
+# Letra de atalho da opção "No cursor". Use uma única letra, diferente das outras opções do mesmo menu.
+letra No cursor=
+no cursor=
+No final=
+# Letra de atalho da opção "No final". Use uma única letra, diferente das outras opções do mesmo menu.
+letra No final=
+no final=
+Trecho anterior removido.=
+Trecho posterior removido.=
+Trecho removido.=
+Arquivo adicionado {posição}.=
+Fundo sonoro adicionado {posição}.=
+Fundo sonoro {posição}=
+Não há alterações para desfazer.=
+Desfazer alterações=
+Desfazer alterações. Deseja recuperar a última versão salva do arquivo?=
+Última versão salva recuperada.=
+Remover=
+Antes do cursor=
+# Letra de atalho da opção "Antes do cursor". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Antes do cursor=
+Depois do cursor=
+# Letra de atalho da opção "Depois do cursor". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Depois do cursor=
+Entre o cursor e o ponto memorizado=
+# Letra de atalho da opção "Entre o cursor e o ponto memorizado". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Entre o cursor e o ponto memorizado=
+Adição de áudio=
+Fundo sonoro=
+Misturar=
+# Letra de atalho da opção "Adição de áudio". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Adição de áudio=
+# Letra de atalho da opção "Fundo sonoro". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Fundo sonoro=
+Menu de edição=
+Tocar arquivo=
+# Letra de atalho da opção "Tocar arquivo". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Tocar arquivo=
+efeitos=
+# Letra de atalho da opção "efeitos". Use uma única letra, diferente das outras opções do mesmo menu.
+letra efeitos=
+# Letra de atalho da opção "Remover". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Remover=
+# Letra de atalho da opção "Misturar". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Misturar=
+Desfazer=
+# Letra de atalho da opção "Desfazer". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Desfazer=
+Salvar=
+# Letra de atalho da opção "Salvar". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Salvar=
+Arquivo salvo: {arquivo}.=
+A taxa de amostragem foi de {taxa} Hz, a maior aceita pelo formato {formato}.=
+Salvando: {porcentagem} por cento.=
+Letra: executa a opção correspondente.=
+Setas para cima e para baixo: mostram a lista de opções e navegam entre elas.=
+Enter: executa a opção selecionada na lista.=
+Esc: volta à tela anterior.=
+{arquivo} - cursor em {posição} de {duração}=
+Abrir arquivo de áudio=
+Salvar arquivo de áudio=
+Arquivos de áudio ({padrões})=
+Arquivo {formato} ({padrão})=
+Salvando o arquivo=
+Salvando o arquivo.=
+Cancelando o salvamento.=
+Salvamento em andamento. Aguarde o término ou pressione Esc para cancelar.=
+Espaço: progresso   Esc: cancelar o salvamento   F1: ajuda=
+Espaço: informa o andamento do salvamento.=
+Esc: cancela o salvamento. O arquivo de destino não é alterado.=
+O andamento em porcentagem é informado apenas quando o salvamento é demorado.=
+O Sound Mine não pode ser fechado enquanto o arquivo está sendo salvo.=
+
+[Efeitos]
+Ouvir prévia=
+Aplicar efeito=
+Não aplicar=
+Ouvir novamente=
+Efeito não aplicado.=
+Deseja aplicar o efeito {efeito}?=
+Efeito {efeito} aplicado.=
+Efeito {efeito}=
+Qual efeito=
+Substituir efeito=
+Continuar=
+Aumentar o volume=
+# Letra de atalho da opção "Aumentar o volume". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Aumentar o volume=
+Diminuir o volume=
+# Letra de atalho da opção "Diminuir o volume". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Diminuir o volume=
+Processando o efeito=
+Cancelando o efeito.=
+Efeito em processamento. Aguarde o término ou pressione Esc para cancelar.=
+Espaço: progresso   Esc: cancelar o efeito   F1: ajuda=
+Efeito cancelado. O áudio não foi alterado.=
+Espaço: informa o andamento do processamento.=
+Esc: cancela o efeito. O áudio não é alterado.=
+O andamento em porcentagem é informado apenas quando o processamento é demorado.=
+O Sound Mine não pode ser fechado enquanto o efeito é processado.=
+Eco=
+# Letra de atalho da opção "Eco". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Eco=
+Super eco=
+# Letra de atalho da opção "Super eco". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Super eco=
+Reverberação=
+# Letra de atalho da opção "Reverberação". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Reverberação=
+Super reverberação=
+# Letra de atalho da opção "Super reverberação". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Super reverberação=
+Processando o efeito {efeito}.=
+Processando: {porcentagem} por cento.=
+O efeito {efeito} ainda não está disponível.=
+O efeito {efeito} já foi aplicado neste áudio e não pode ser aplicado novamente. Para aplicá-lo outra vez, desfaça a modificação.=
+Este áudio já possui o efeito {anterior} aplicado. Para utilizar {novo}, será necessário substituir o efeito existente.=
+O efeito {anterior} não pode ser substituído, porque o áudio foi alterado depois dele.=
+Para aplicar {novo}, desfaça as alterações feitas depois do efeito {anterior}.=
+Não há dados suficientes para substituir o efeito {anterior}.=
+O áudio foi mantido como está.=
+Não foi possível concluir o efeito por um erro interno.=
+Tente novamente.=
+A duração informada é maior que o trecho disponível.=
+Informe uma duração menor.=
+Duração em segundos=
+Fade in=
+# Letra de atalho da opção "Fade in". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Fade in=
+Fade out=
+# Letra de atalho da opção "Fade out". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Fade out=
+Fim da prévia=
+Espaço: tocar ou pausar   Setas para os lados: 5 segundos   Home: início   End: fim   Esc: opções do efeito=
+Prévia do efeito {efeito}=
+Espaço: toca ou pausa a prévia.=
+Seta para a esquerda: volta {segundos} segundos.=
+Seta para a direita: avança {segundos} segundos.=
+Home: vai para o início da prévia.=
+End: vai para o fim da prévia.=
+Esc: interrompe a prévia e apresenta as opções do efeito: Aplicar efeito, Não aplicar e Ouvir novamente.=
+O efeito só é aplicado depois da confirmação nas opções do efeito.=
+{prévia} - {estado} - {posição} de {duração}=
+O volume máximo permitido foi atingido.=
+O volume mínimo permitido foi atingido.=
+O volume não pode ser aumentado sem causar distorção.=
+
+[Mini player]
+Nenhuma saída de som disponível.=
+Saída de som de volta: {dispositivo}.=
+Saída de som: {dispositivo}.=
+Início do som=
+Fim do som=
+Aguardando saída de som=
+Reproduzindo=
+Pausado=
+Espaço: tocar ou pausar   Setas para os lados: 5 segundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor=
+{primeiro} e {segundo}=
+Player=
+Ponto memorizado em {tempo}=
+{posição} de {duração}=
+Volume {volume}%=
+Player:=
+Espaço: toca ou pausa o arquivo.=
+Home: vai para o início do som.=
+End: vai para o fim do som.=
+M: memoriza a posição atual, usada em Remover entre o cursor e o ponto memorizado.=
+F2: informa o tempo de reprodução.=
+F3: diminui o volume.=
+F4: aumenta o volume.=
+Esc: pausa e volta ao editor.=
+Enquanto o player está aberto, o menu de edição fica bloqueado.=
+{arquivo} - {estado} - {posição} de {duração} - Volume {volume}%=
+
+[Mensagens de erro]
+# Cada erro é formado por uma frase que diz o que aconteceu e, às vezes, outra que diz o que fazer. As duas são faladas juntas.
+Não foi possível concluir a edição por um erro interno.=
+A remoção deixaria o áudio vazio.=
+Escolha um trecho menor.=
+O arquivo escolhido não tem áudio.=
+Escolha outro arquivo.=
+Não há trecho antes do cursor, porque ele está no início do áudio.=
+No player, posicione o cursor depois do trecho que deseja remover.=
+Não há trecho depois do cursor, porque ele está no final do áudio.=
+No player, posicione o cursor antes do trecho que deseja remover.=
+Não há um ponto memorizado.=
+No player, pressione M para memorizar um ponto.=
+O cursor está no ponto memorizado, então não há trecho entre os dois.=
+No player, mova o cursor ou memorize outro ponto.=
+O cursor está no final do áudio, então não há onde colocar o fundo sonoro.=
+# "No início" é a opção do submenu Adição de áudio e Fundo sonoro. Use o mesmo nome traduzido.
+Escolha "No início" ou mova o cursor no player.=
+O arquivo está corrompido ou não é um áudio válido.=
+Conecte ou ative um dispositivo de som e tente novamente.=
+O som não pôde ser iniciado.=
+Verifique se o dispositivo de som está conectado e ativado.=
+O arquivo é grande demais para o limite de memória configurado.=
+O resultado ficaria grande demais para o limite de memória.=
+O formato do arquivo não é aceito.=
+Use arquivos MP3, M4A, WAV ou OGG.=
+O arquivo não foi encontrado.=
+Ele pode ter sido movido, renomeado ou apagado.=
+A leitura de arquivos de áudio não está disponível.=
+# Não traduza o comando python -m pip install -r requirements.txt.
+Instale as dependências com: python -m pip install -r requirements.txt=
+O arquivo está em uso por outro programa ou sem permissão de leitura.=
+Feche o programa que está usando o arquivo e tente novamente.=
+O conteúdo do arquivo não corresponde à extensão.=
+Ele pode ter sido renomeado com outra extensão.=
+O arquivo não contém áudio.=
+A leitura do arquivo demorou demais e foi cancelada.=
+O arquivo pode estar danificado.=
+Sem permissão para gravar nessa pasta, ou o arquivo está em uso.=
+Escolha outra pasta, como Documentos, ou feche o programa que está usando o arquivo.=
+Não foi possível salvar o arquivo.=
+Não há áudio para salvar.=
+Verifique se há espaço livre no disco ou escolha outra pasta.=
+O formato de gravação configurado não é válido.=
+Escolha um formato em Configurações, guia Geral.=
+O arquivo será salvo no formato {formato}, definido nas configurações.=
+Use a extensão {extensão}.=
+A pasta escolhida não existe.=
+Escolha outra pasta.=
+# As frases em minúsculas a seguir, de "abrir arquivo" a "restaurar as traduções originais", completam o título da janela de erro: "Erro ao {operação}".
+abrir arquivo=
+remover trecho=
+adicionar áudio=
+adicionar fundo sonoro=
+desfazer=
+aplicar efeito=
+salvar=
+tocar arquivo=
+executar a opção=
+iniciar a fala=
+carregar as configurações=
+salvar as configurações=
+instalar a tradução=
+restaurar as traduções originais=
+Aumente o valor de Memória em megabytes, em Configurações, guia Desempenho.=
+Ocorreu um erro inesperado na opção {opção}. Tente novamente.=
+# Título da janela de erro quando não há uma ação definida.
+Erro=
+# Título da janela de erro. {operação} recebe uma das ações acima, como "abrir arquivo".
+Erro ao {operação}=

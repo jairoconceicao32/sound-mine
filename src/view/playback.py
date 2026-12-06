@@ -1,14 +1,15 @@
 from src.models.app_log import operation as log_operation
 from src.models.audio_player import PlaybackError
 from src.models.errors import PLAY, user_message
+from src.translator.language import N_, _
 from src.view.keys import Command, KeyCommand
 
 SEEK_SECONDS = 5
-START_TEXT = "Início do som"
-END_TEXT = "Fim do som"
-WAITING_TEXT = "Aguardando saída de som"
-PLAYING_TEXT = "Reproduzindo"
-PAUSED_TEXT = "Pausado"
+START_TEXT = N_("Início do som")
+END_TEXT = N_("Fim do som")
+WAITING_TEXT = N_("Aguardando saída de som")
+PLAYING_TEXT = N_("Reproduzindo")
+PAUSED_TEXT = N_("Pausado")
 
 
 class PlaybackControl:
@@ -47,22 +48,22 @@ class PlaybackControl:
     def seek(self, seconds: float) -> None:
         position = self._player.seek(seconds)
         if position <= 0:
-            self._manager.speaker.speak(self.start_text)
+            self._manager.speaker.speak(_(self.start_text))
         elif position >= self._player.duration:
             self._player.pause()
-            self._manager.speaker.speak(self.end_text)
+            self._manager.speaker.speak(_(self.end_text))
 
     def state_text(self, playing: bool) -> str:
         if self._player.waiting:
-            return WAITING_TEXT
-        return PLAYING_TEXT if playing else PAUSED_TEXT
+            return _(WAITING_TEXT)
+        return _(PLAYING_TEXT) if playing else _(PAUSED_TEXT)
 
     def _toggle(self) -> None:
         if self._player.playing:
             self._player.pause()
-            self._manager.speaker.speak(PAUSED_TEXT)
+            self._manager.speaker.speak(_(PAUSED_TEXT))
         elif self.play():
-            text = PLAYING_TEXT
+            text = _(PLAYING_TEXT)
             if self._player.waiting:
-                text += f". {WAITING_TEXT}"
+                text += f". {_(WAITING_TEXT)}"
             self._manager.speaker.speak(text)

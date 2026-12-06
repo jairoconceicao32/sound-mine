@@ -1,0 +1,359 @@
+# Sound Mine - tradução para Español
+#
+# Formato: frase original em português=tradução
+# - Traduza só o que vem depois do sinal de igual.
+# - Não altere a frase antes do sinal de igual: é por ela que o programa encontra a tradução.
+# - Não altere o que está entre chaves, como {opção}. A ordem pode mudar.
+# - Linhas que começam com "letra" são letras de atalho: use uma única letra,
+#   diferente das outras opções do mesmo menu.
+# - Tradução vazia significa ainda não traduzida: o programa fala em português.
+
+@codigo=es
+@nome=Español
+
+[Menu principal]
+Menu principal=Menú principal
+Menu principal. Use as setas para cima e para baixo para navegar entre as opções do programa. Enter ativa uma opção.=Menú principal. Utilice las flechas hacia arriba y hacia abajo para navegar entre las opciones del programa. Presione Enter para activar una opción.
+Abrir arquivo=Abrir archivo
+# Letra de atalho da opção "Abrir arquivo". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Abrir arquivo=a
+Configurações=Configuraciones
+# Letra de atalho da opção "Configurações". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Configurações=c
+Sair=Salir
+# Letra de atalho da opção "Sair". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Sair=s
+
+[Configurações]
+Padrão do sistema=Predeterminado del sistema
+Configurações salvas.=Configuraciones guardadas.
+em branco=en blanco
+marcado=verificado
+não marcado=no verificado
+milissegundos=milisegundos
+megabytes=megabytes
+Guia=Pestaña
+Guia {guia}  ({posição} de {total})=Pestaña {guia}  ({posição} de {total})
+Geral=General
+Idioma=Idioma
+Formato de áudio que o arquivo será salvo=Formato de audio en el que se guardará el archivo
+Tipo de canal que o arquivo será salvo=Tipo de canal con el que se guardará el archivo
+Taxa de amostragem que o áudio será salvo=Frecuencia de muestreo con la que se guardará el audio
+Desativar sons da interface=Desactivar los sonidos de la interfaz
+Desativar dicas do programa=Desactivar las sugerencias del programa
+Efeitos de áudio=Efectos de audio
+Milissegundos para o eco=Milisegundos para el eco
+Percentual do eco=Porcentaje del eco
+Milissegundos para o reverbe=Milisegundos para la reverberación
+Percentual do reverbe=Porcentaje de la reverberación
+Desempenho=Rendimiento
+Memória em megabytes=Memoria en megabytes
+Automático=Automático
+Salvar configurações=Guardar configuraciones
+Cancelar=Cancelar
+Estéreo=Estéreo
+Mono=Mono
+As configurações foram aplicadas, mas não puderam ser guardadas.=Las configuraciones se aplicaron, pero no se pudieron guardar.
+Elas voltarão ao padrão quando o programa for fechado. Verifique se há espaço livre no disco.=Volverán a los valores predeterminados cuando se cierre el programa. Compruebe si hay espacio libre en el disco.
+As configurações estavam danificadas ou foram alteradas fora do Sound Mine. Os valores padrão foram restaurados. Revise as opções em Configurações.=Las configuraciones estaban dañadas o se modificaron fuera de Sound Mine. Se restauraron los valores predeterminados. Revise las opciones en Configuraciones.
+O arquivo de configurações está em uso por outro programa ou sem permissão de leitura. Os valores padrão serão usados até o programa ser fechado. Feche o programa que está usando o arquivo settings.dat e abra o Sound Mine novamente.=El archivo de configuración está siendo utilizado por otro programa o no tiene permisos de lectura. Se utilizarán los valores predeterminados hasta que se cierre el programa. Cierre el programa que está utilizando el archivo settings.dat y vuelva a abrir Sound Mine.
+Texto inválido. Use no máximo {máximo} caracteres.=Texto no válido. Utilice un máximo de {máximo} caracteres.
+Valor inválido. Digite um número de {mínimo} a {máximo}.=Valor no válido. Introduzca un número de {mínimo} a {máximo}.
+Edição cancelada. {valor}=Edición cancelada. {valor}
+Instalar tradução=Instalar traducción
+# Tipo de arquivo mostrado na janela Instalar tradução. {padrão} recebe *.lang.
+Traduções do Sound Mine ({padrão})=Traducciones de Sound Mine ({padrão})
+Restaurar traduções originais=Restaurar traducciones originales
+# {idioma} recebe o nome do idioma no próprio idioma, como English ou Español.
+Já existe uma tradução instalada em {idioma}. Deseja substituir?=Ya hay una traducción instalada en {idioma}. ¿Desea reemplazarla?
+Deseja restaurar as traduções originais? As traduções instaladas serão apagadas.=¿Desea restaurar las traducciones originales? Las traducciones instaladas se eliminarán.
+# {idioma} recebe o nome do idioma no próprio idioma, como English ou Español.
+Tradução em {idioma} instalada.=Traducción en {idioma} instalada.
+Traduções originais restauradas.=Traducciones originales restauradas.
+O arquivo escolhido não é uma tradução válida do Sound Mine.=El archivo elegido no es una traducción válida de Sound Mine.
+Esta tradução é de um idioma que o Sound Mine não oferece.=Esta traducción es de un idioma que Sound Mine no ofrece.
+O português é o idioma original do Sound Mine e não precisa de tradução.=El portugués es el idioma original de Sound Mine y no necesita traducción.
+A tradução tem erros e não foi instalada.=La traducción tiene errores y no se instaló.
+Não foi possível instalar a tradução. Verifique se há espaço livre no disco.=No se pudo instalar la traducción. Compruebe si hay espacio libre en el disco.
+Não há traduções instaladas.=No hay traducciones instaladas.
+Não foi possível restaurar as traduções originais.=No se pudieron restaurar las traducciones originales.
+
+[Fundo sonoro]
+Volumes=Volúmenes
+Volume do áudio original=Volumen del audio original
+Volume da música de fundo=Volumen de la música de fondo
+Adicionar fundo sonoro=Agregar música de fondo
+
+[Ajuda e confirmações]
+Sim=Sí
+Não=No
+Opções disponíveis:=Opciones disponibles:
+Setas para cima e para baixo: navegam entre as opções.=Flechas arriba y abajo: permiten navegar entre las opciones.
+Letra: seleciona a opção que começa com essa letra, sem confirmar. Repetir a letra passa para a próxima opção com a mesma inicial.=Letra: selecciona la opción que comienza con esa letra, sin confirmarla. Al repetir la letra, pasa a la siguiente opción que comienza con la misma letra.
+Enter: confirma a opção selecionada.=Enter: confirma la opción seleccionada.
+Esc: cancela e volta à tela anterior.=Esc: cancela y vuelve a la pantalla anterior.
+F1: exibe esta ajuda.=F1: muestra esta ayuda.
+Letra: seleciona a opção correspondente.=Letra: selecciona la opción correspondiente.
+Enter: executa a opção selecionada.=Enter: ejecuta la opción seleccionada.
+Esc: volta à tela anterior; no menu principal, fecha o programa.=Esc: vuelve a la pantalla anterior; en el menú principal, cierra el programa.
+Ajuda - {tela}=Ayuda - {tela}
+
+[Menu de edição]
+Sair do editor=Salir del editor
+Sair do editor. Há alterações não salvas. O que deseja fazer?=Salir del editor. Hay cambios sin guardar. ¿Qué desea hacer?
+Salvar e sair=Guardar y salir
+Sair sem salvar=Salir sin guardar
+Operação cancelada.=Operación cancelada.
+O arquivo não foi salvo. O editor continua aberto.=El archivo no se ha guardado. El editor sigue abierto.
+Qual sua opção?=¿Cuál es su opción?
+Salvamento cancelado. Nenhum arquivo foi alterado.=Guardado cancelado. No se ha modificado ningún archivo.
+Carregando o arquivo. A opção será executada quando o carregamento terminar.=Cargando el archivo. La opción se ejecutará cuando termine la carga.
+No início=Al inicio
+# Letra de atalho da opção "No início". Use uma única letra, diferente das outras opções do mesmo menu.
+letra No início=i
+no início=al inicio
+No cursor=En el cursor
+# Letra de atalho da opção "No cursor". Use uma única letra, diferente das outras opções do mesmo menu.
+letra No cursor=c
+no cursor=en el cursor
+No final=Al final
+# Letra de atalho da opção "No final". Use uma única letra, diferente das outras opções do mesmo menu.
+letra No final=f
+no final=al final
+Trecho anterior removido.=Fragmento anterior eliminado.
+Trecho posterior removido.=Fragmento posterior eliminado.
+Trecho removido.=Fragmento eliminado.
+Arquivo adicionado {posição}.=Archivo añadido {posição}.
+Fundo sonoro adicionado {posição}.=Música de fondo añadida {posição}.
+Fundo sonoro {posição}=Música de fondo {posição}
+Não há alterações para desfazer.=No hay cambios que deshacer.
+Desfazer alterações=Deshacer cambios
+Desfazer alterações. Deseja recuperar a última versão salva do arquivo?=Deshacer cambios. ¿Desea recuperar la última versión guardada del archivo?
+Última versão salva recuperada.=Se ha recuperado la última versión guardada.
+Remover=Eliminar
+Antes do cursor=Antes del cursor
+# Letra de atalho da opção "Antes do cursor". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Antes do cursor=a
+Depois do cursor=Después del cursor
+# Letra de atalho da opção "Depois do cursor". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Depois do cursor=d
+Entre o cursor e o ponto memorizado=Entre el cursor y el punto memorizado
+# Letra de atalho da opção "Entre o cursor e o ponto memorizado". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Entre o cursor e o ponto memorizado=e
+Adição de áudio=Adición de audio
+Fundo sonoro=Música de fondo
+Misturar=Mezclar
+# Letra de atalho da opção "Adição de áudio". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Adição de áudio=a
+# Letra de atalho da opção "Fundo sonoro". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Fundo sonoro=f
+Menu de edição=Menú de edición
+Tocar arquivo=Reproducir archivo
+# Letra de atalho da opção "Tocar arquivo". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Tocar arquivo=t
+efeitos=efectos
+# Letra de atalho da opção "efeitos". Use uma única letra, diferente das outras opções do mesmo menu.
+letra efeitos=e
+# Letra de atalho da opção "Remover". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Remover=r
+# Letra de atalho da opção "Misturar". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Misturar=m
+Desfazer=Deshacer
+# Letra de atalho da opção "Desfazer". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Desfazer=d
+Salvar=Guardar
+# Letra de atalho da opção "Salvar". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Salvar=g
+Arquivo salvo: {arquivo}.=Archivo guardado: {arquivo}.
+A taxa de amostragem foi de {taxa} Hz, a maior aceita pelo formato {formato}.=La frecuencia de muestreo se estableció en {taxa} Hz, la máxima admitida por el formato {formato}.
+Salvando: {porcentagem} por cento.=Guardando: {porcentagem} por ciento.
+Letra: executa a opção correspondente.=Letra: ejecuta la opción correspondiente.
+Setas para cima e para baixo: mostram a lista de opções e navegam entre elas.=Flechas arriba y abajo: muestran la lista de opciones y permiten navegar entre ellas.
+Enter: executa a opção selecionada na lista.=Enter: ejecuta la opción seleccionada de la lista.
+Esc: volta à tela anterior.=Esc: vuelve a la pantalla anterior.
+{arquivo} - cursor em {posição} de {duração}={arquivo} - cursor en {posição} de {duração}
+Abrir arquivo de áudio=Abrir archivo de audio
+Salvar arquivo de áudio=Guardar archivo de audio
+Arquivos de áudio ({padrões})=Archivos de audio ({padrões})
+Arquivo {formato} ({padrão})=Archivo {formato} ({padrão})
+Salvando o arquivo=Guardando el archivo
+Salvando o arquivo.=Guardando el archivo.
+Cancelando o salvamento.=Cancelando el guardado.
+Salvamento em andamento. Aguarde o término ou pressione Esc para cancelar.=Guardado en curso. Espere a que termine o presione Esc para cancelarlo.
+Espaço: progresso   Esc: cancelar o salvamento   F1: ajuda=Espacio: progreso   Esc: cancelar el guardado   F1: ayuda
+Espaço: informa o andamento do salvamento.=Espacio: informa del progreso del guardado.
+Esc: cancela o salvamento. O arquivo de destino não é alterado.=Esc: cancela el guardado. El archivo de destino no se modifica.
+O andamento em porcentagem é informado apenas quando o salvamento é demorado.=El progreso en porcentaje solo se informa cuando el guardado tarda mucho tiempo.
+O Sound Mine não pode ser fechado enquanto o arquivo está sendo salvo.=Sound Mine no se puede cerrar mientras se está guardando el archivo.
+
+[Efeitos]
+Ouvir prévia=Escuchar previa
+Aplicar efeito=Aplicar efecto
+Não aplicar=No aplicar
+Ouvir novamente=Escuchar de nuevo
+Efeito não aplicado.=Efecto no aplicado.
+Deseja aplicar o efeito {efeito}?=¿Desea aplicar el efecto {efeito}?
+Efeito {efeito} aplicado.=Efecto {efeito} aplicado.
+Efeito {efeito}=Efecto {efeito}
+Qual efeito=Qué efecto
+Substituir efeito=Reemplazar efecto
+Continuar=Continuar
+Aumentar o volume=Aumentar el volumen
+# Letra de atalho da opção "Aumentar o volume". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Aumentar o volume=a
+Diminuir o volume=Disminuir el volumen
+# Letra de atalho da opção "Diminuir o volume". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Diminuir o volume=d
+Processando o efeito=Procesando el efecto
+Cancelando o efeito.=Cancelando el efecto.
+Efeito em processamento. Aguarde o término ou pressione Esc para cancelar.=Efecto en procesamiento. Espere a que termine o presione Esc para cancelar.
+Espaço: progresso   Esc: cancelar o efeito   F1: ajuda=Espacio: progreso   Esc: cancelar el efecto   F1: ayuda
+Efeito cancelado. O áudio não foi alterado.=Efecto cancelado. El audio no fue modificado.
+Espaço: informa o andamento do processamento.=Espacio: informa del progreso del procesamiento.
+Esc: cancela o efeito. O áudio não é alterado.=Esc: cancela el efecto. El audio no se modifica.
+O andamento em porcentagem é informado apenas quando o processamento é demorado.=El progreso en porcentaje solo se informa cuando el procesamiento es prolongado.
+O Sound Mine não pode ser fechado enquanto o efeito é processado.=Sound Mine no se puede cerrar mientras se procesa el efecto.
+Eco=Eco
+# Letra de atalho da opção "Eco". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Eco=e
+Super eco=Súper eco
+# Letra de atalho da opção "Super eco". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Super eco=s
+Reverberação=Reverberación
+# Letra de atalho da opção "Reverberação". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Reverberação=r
+Super reverberação=Súper reverberación
+# Letra de atalho da opção "Super reverberação". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Super reverberação=x
+Processando o efeito {efeito}.=Procesando el efecto {efeito}.
+Processando: {porcentagem} por cento.=Procesando: {porcentagem} por ciento.
+O efeito {efeito} ainda não está disponível.=El efecto {efeito} aún no está disponible.
+O efeito {efeito} já foi aplicado neste áudio e não pode ser aplicado novamente. Para aplicá-lo outra vez, desfaça a modificação.=El efecto {efeito} ya se ha aplicado a este audio y no se puede volver a aplicar. Para aplicarlo de nuevo, deshaga la modificación.
+Este áudio já possui o efeito {anterior} aplicado. Para utilizar {novo}, será necessário substituir o efeito existente.=Este audio ya tiene el efecto {anterior} aplicado. Para utilizar {novo}, será necesario reemplazar el efecto existente.
+O efeito {anterior} não pode ser substituído, porque o áudio foi alterado depois dele.=El efecto {anterior} no puede ser reemplazado, porque el audio se modificó después de aplicarlo.
+Para aplicar {novo}, desfaça as alterações feitas depois do efeito {anterior}.=Para aplicar {novo}, deshaga los cambios realizados después del efecto {anterior}.
+Não há dados suficientes para substituir o efeito {anterior}.=No hay datos suficientes para reemplazar el efecto {anterior}.
+O áudio foi mantido como está.=El audio se ha mantenido sin cambios.
+Não foi possível concluir o efeito por um erro interno.=No se pudo completar el efecto debido a un error interno.
+Tente novamente.=Inténtelo de nuevo.
+A duração informada é maior que o trecho disponível.=La duración indicada es mayor que la del fragmento disponible.
+Informe uma duração menor.=Indique una duración menor.
+Duração em segundos=Duración en segundos
+Fade in=Fade in
+# Letra de atalho da opção "Fade in". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Fade in=i
+Fade out=Fade out
+# Letra de atalho da opção "Fade out". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Fade out=o
+Fim da prévia=Fin de la previa
+Espaço: tocar ou pausar   Setas para os lados: 5 segundos   Home: início   End: fim   Esc: opções do efeito=Espacio: reproducir o pausar   Flechas izquierda y derecha: 5 segundos   Home: inicio   End: fin   Esc: opciones del efecto
+Prévia do efeito {efeito}=Previa del efecto {efeito}
+Espaço: toca ou pausa a prévia.=Espacio: reproduce o pausa la previa.
+Seta para a esquerda: volta {segundos} segundos.=Flecha izquierda: retrocede {segundos} segundos.
+Seta para a direita: avança {segundos} segundos.=Flecha derecha: avanza {segundos} segundos.
+Home: vai para o início da prévia.=Home: va al inicio de la previa.
+End: vai para o fim da prévia.=End: va al final de la previa.
+Esc: interrompe a prévia e apresenta as opções do efeito: Aplicar efeito, Não aplicar e Ouvir novamente.=Esc: interrumpe la previa y muestra las opciones del efecto: Aplicar efecto, No aplicar y Escuchar de nuevo.
+O efeito só é aplicado depois da confirmação nas opções do efeito.=El efecto solo se aplica después de confirmarlo en las opciones del efecto.
+{prévia} - {estado} - {posição} de {duração}={prévia} - {estado} - {posição} de {duração}
+O volume máximo permitido foi atingido.=Se alcanzó el volumen máximo permitido.
+O volume mínimo permitido foi atingido.=Se alcanzó el volumen mínimo permitido.
+O volume não pode ser aumentado sem causar distorção.=No se puede aumentar el volumen sin causar distorsión.
+
+[Mini player]
+Nenhuma saída de som disponível.=Ninguna salida de audio disponible.
+Saída de som de volta: {dispositivo}.=Salida de audio restablecida: {dispositivo}.
+Saída de som: {dispositivo}.=Salida de audio: {dispositivo}.
+Início do som=Inicio del audio
+Fim do som=Fin del audio
+Aguardando saída de som=Esperando la salida de audio
+Reproduzindo=Reproduciendo
+Pausado=En pausa
+Espaço: tocar ou pausar   Setas para os lados: 5 segundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor=Espacio: reproducir o pausar   Flechas izquierda y derecha: 5 segundos   Home: inicio   End: fin   M: memorizar punto   F2: tiempo   F3 y F4: volumen   Esc: volver al editor
+{primeiro} e {segundo}={primeiro} y {segundo}
+Player=Reproductor
+Ponto memorizado em {tempo}=Punto memorizado en {tempo}
+{posição} de {duração}={posição} de {duração}
+Volume {volume}%=Volumen {volume}%
+Player:=Reproductor:
+Espaço: toca ou pausa o arquivo.=Espacio: reproduce o pausa el archivo.
+Home: vai para o início do som.=Home: va al inicio del audio.
+End: vai para o fim do som.=End: va al final del audio.
+M: memoriza a posição atual, usada em Remover entre o cursor e o ponto memorizado.=M: memoriza la posición actual, que se utiliza en Eliminar entre el cursor y el punto memorizado.
+F2: informa o tempo de reprodução.=F2: informa del tiempo de reproducción.
+F3: diminui o volume.=F3: disminuye el volumen.
+F4: aumenta o volume.=F4: aumenta el volumen.
+Esc: pausa e volta ao editor.=Esc: pausa y vuelve al editor.
+Enquanto o player está aberto, o menu de edição fica bloqueado.=Mientras el reproductor está abierto, el menú de edición permanece bloqueado.
+{arquivo} - {estado} - {posição} de {duração} - Volume {volume}%={arquivo} - {estado} - {posição} de {duração} - Volumen {volume}%
+
+[Mensagens de erro]
+# Cada erro é formado por uma frase que diz o que aconteceu e, às vezes, outra que diz o que fazer. As duas são faladas juntas.
+Não foi possível concluir a edição por um erro interno.=No se pudo completar la edición debido a un error interno.
+A remoção deixaria o áudio vazio.=La eliminación dejaría el audio vacío.
+Escolha um trecho menor.=Elija un fragmento menor.
+O arquivo escolhido não tem áudio.=El archivo elegido no tiene audio.
+Escolha outro arquivo.=Elija otro archivo.
+Não há trecho antes do cursor, porque ele está no início do áudio.=No hay fragmento antes del cursor, porque está al inicio del audio.
+No player, posicione o cursor depois do trecho que deseja remover.=En el reproductor, coloque el cursor después del fragmento que desea eliminar.
+Não há trecho depois do cursor, porque ele está no final do áudio.=No hay fragmento después del cursor, porque está al final del audio.
+No player, posicione o cursor antes do trecho que deseja remover.=En el reproductor, coloque el cursor antes del fragmento que desea eliminar.
+Não há um ponto memorizado.=No hay un punto memorizado.
+No player, pressione M para memorizar um ponto.=En el reproductor, presione M para memorizar un punto.
+O cursor está no ponto memorizado, então não há trecho entre os dois.=El cursor está en el punto memorizado, así que no hay fragmento entre los dos.
+No player, mova o cursor ou memorize outro ponto.=En el reproductor, mueva el cursor o memorice otro punto.
+O cursor está no final do áudio, então não há onde colocar o fundo sonoro.=El cursor está al final del audio, así que no hay dónde colocar la música de fondo.
+# "No início" é a opção do submenu Adição de áudio e Fundo sonoro. Use o mesmo nome traduzido.
+Escolha "No início" ou mova o cursor no player.=Elija "Al inicio" o mueva el cursor en el reproductor.
+O arquivo está corrompido ou não é um áudio válido.=El archivo está dañado o no es un audio válido.
+Conecte ou ative um dispositivo de som e tente novamente.=Conecte o active un dispositivo de audio e inténtelo de nuevo.
+O som não pôde ser iniciado.=No se pudo iniciar el audio.
+Verifique se o dispositivo de som está conectado e ativado.=Compruebe si el dispositivo de audio está conectado y activado.
+O arquivo é grande demais para o limite de memória configurado.=El archivo es demasiado grande para el límite de memoria configurado.
+O resultado ficaria grande demais para o limite de memória.=El resultado sería demasiado grande para el límite de memoria.
+O formato do arquivo não é aceito.=El formato del archivo no es compatible.
+Use arquivos MP3, M4A, WAV ou OGG.=Use archivos MP3, M4A, WAV u OGG.
+O arquivo não foi encontrado.=No se encontró el archivo.
+Ele pode ter sido movido, renomeado ou apagado.=Puede haber sido movido, renombrado o eliminado.
+A leitura de arquivos de áudio não está disponível.=La lectura de archivos de audio no está disponible.
+# Não traduza o comando python -m pip install -r requirements.txt.
+Instale as dependências com: python -m pip install -r requirements.txt=Instale las dependencias con: python -m pip install -r requirements.txt
+O arquivo está em uso por outro programa ou sem permissão de leitura.=El archivo está siendo utilizado por otro programa o no tiene permisos de lectura.
+Feche o programa que está usando o arquivo e tente novamente.=Cierre el programa que está utilizando el archivo e inténtelo de nuevo.
+O conteúdo do arquivo não corresponde à extensão.=El contenido del archivo no corresponde a la extensión.
+Ele pode ter sido renomeado com outra extensão.=Puede haber sido renombrado con otra extensión.
+O arquivo não contém áudio.=El archivo no contiene audio.
+A leitura do arquivo demorou demais e foi cancelada.=La lectura del archivo tardó demasiado y se canceló.
+O arquivo pode estar danificado.=El archivo puede estar dañado.
+Sem permissão para gravar nessa pasta, ou o arquivo está em uso.=No hay permiso para guardar en esta carpeta, o el archivo está en uso.
+Escolha outra pasta, como Documentos, ou feche o programa que está usando o arquivo.=Elija otra carpeta, como Documentos, o cierre el programa que está utilizando el archivo.
+Não foi possível salvar o arquivo.=No se pudo guardar el archivo.
+Não há áudio para salvar.=No hay audio para guardar.
+Verifique se há espaço livre no disco ou escolha outra pasta.=Compruebe si hay espacio libre en el disco o elija otra carpeta.
+O formato de gravação configurado não é válido.=El formato de guardado configurado no es válido.
+Escolha um formato em Configurações, guia Geral.=Elija un formato en Configuraciones, pestaña General.
+O arquivo será salvo no formato {formato}, definido nas configurações.=El archivo se guardará en formato {formato}, definido en las configuraciones.
+Use a extensão {extensão}.=Use la extensión {extensão}.
+A pasta escolhida não existe.=La carpeta elegida no existe.
+Escolha outra pasta.=Elija otra carpeta.
+# As frases em minúsculas a seguir, de "abrir arquivo" a "restaurar as traduções originais", completam o título da janela de erro: "Erro ao {operação}".
+abrir arquivo=abrir el archivo
+remover trecho=eliminar el fragmento
+adicionar áudio=agregar audio
+adicionar fundo sonoro=agregar música de fondo
+desfazer=deshacer
+aplicar efeito=aplicar el efecto
+salvar=guardar
+tocar arquivo=reproducir el archivo
+executar a opção=ejecutar la opción
+iniciar a fala=iniciar la voz
+carregar as configurações=cargar las configuraciones
+salvar as configurações=guardar las configuraciones
+instalar a tradução=instalar la traducción
+restaurar as traduções originais=restaurar las traducciones originales
+Aumente o valor de Memória em megabytes, em Configurações, guia Desempenho.=Aumente el valor de Memoria en megabytes, en Configuraciones, pestaña Rendimiento.
+Ocorreu um erro inesperado na opção {opção}. Tente novamente.=Se produjo un error inesperado en la opción {opção}. Inténtelo de nuevo.
+# Título da janela de erro quando não há uma ação definida.
+Erro=Error
+# Título da janela de erro. {operação} recebe uma das ações acima, como "abrir arquivo".
+Erro ao {operação}=Error al {operação}

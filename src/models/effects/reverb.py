@@ -7,6 +7,7 @@ import numpy as np
 from src.models.effects import progress
 from src.models.effects.contract import CHANNELS, SOURCE_SETTINGS, EffectParameter, EffectSpec
 from src.models.settings import RANGES, Settings
+from src.translator.language import N_
 
 FAMILY = "reverberacao"
 DURATION = "reverb_delay"
@@ -135,7 +136,7 @@ def hall_reverb(data: np.ndarray, rate: int, parameters: Mapping[str, int]) -> n
 
 REVERB = EffectSpec(
     effect_id="reverberacao",
-    label="Reverberação",
+    label=N_("Reverberação"),
     key="R",
     family=FAMILY,
     uses_selection=True,
@@ -148,7 +149,7 @@ REVERB = EffectSpec(
 
 SUPER_REVERB = EffectSpec(
     effect_id="super_reverberacao",
-    label="Super reverberação",
+    label=N_("Super reverberação"),
     key="X",
     family=FAMILY,
     uses_selection=True,

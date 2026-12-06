@@ -8,10 +8,12 @@ from src.controllers.settings import (
     NumberField,
     SettingsForm,
     TabField,
+    TextField,
     ToggleField,
 )
 from src.models.app_log import operation as log_operation
 from src.models.errors import RUN_OPTION, unexpected_option_message
+from src.translator.language import _, formatted
 from src.view.keys import Command, KeyCommand
 from src.view.menu_view import MenuView
 from src.view.screen import Screen
@@ -33,6 +35,10 @@ _SLIDER_KEYS = {
 
 _EDIT_KEYS = _SLIDER_KEYS | {Command.ERASE}
 
+_TEXT_KEYS = _EDIT_KEYS | {Command.LETTER, Command.SPACE}
+
+EditableField = NumberField | TextField
+
 
 def _run_action(manager, field: ButtonField) -> None:
     with log_operation(RUN_OPTION):
@@ -40,7 +46,7 @@ def _run_action(manager, field: ButtonField) -> None:
             field.action()
         except Exception:
             logger.exception("Erro ao executar a opção %r", field.label)
-            manager.announcer.error(unexpected_option_message(field.label), RUN_OPTION)
+            manager.announcer.error(unexpected_option_message(_(field.label)), RUN_OPTION)
     manager.focus_window()
 
 
@@ -55,35 +61,48 @@ class SettingsScreen(Screen):
         sizer.Add(self._view, 1, wx.EXPAND)
         for tab in form.tabs:
             for field in tab.fields:
-                if isinstance(field, (NumberField, ToggleField)):
+                if isinstance(field, ButtonField):
+                    self._create_button(field, sizer)
+                elif isinstance(field, (NumberField, ToggleField, TextField)):
                     label, control = self._create_control(field)
                     if label is not None:
                         sizer.Add(label, 0, wx.LEFT | wx.RIGHT, 10)
                     sizer.Add(control, 0, wx.EXPAND | wx.ALL, 10)
         for field in form.buttons:
-            button = wx.Button(self, label=field.label)
-            button.Bind(wx.EVT_BUTTON, lambda event: self._on_activate_field())
-            button.Hide()
-            self._controls[self._key_of(field)] = (None, button)
-            sizer.Add(button, 0, wx.ALL, 10)
+            self._create_button(field, sizer)
         self.SetSizer(sizer)
 
+    def _create_button(self, field: ButtonField, sizer: wx.BoxSizer) -> None:
+        button = wx.Button(self, label=_(field.label))
+        button.Bind(wx.EVT_BUTTON, lambda event: self._on_activate_field())
+        button.Hide()
+        self._controls[self._key_of(field)] = (None, button)
+        sizer.Add(button, 0, wx.ALL, 10)
+
     @staticmethod
-    def _key_of(field: NumberField | ToggleField | ButtonField) -> str:
+    def _key_of(field: NumberField | ToggleField | TextField | ButtonField) -> str:
         return f"button:{field.label}" if isinstance(field, ButtonField) else field.key
 
-    def _create_control(self, field: NumberField | ToggleField
+    def _create_control(self, field: NumberField | ToggleField | TextField
                         ) -> tuple[wx.StaticText | None, wx.Window]:
         value = self._form.values[field.key]
+        if isinstance(field, TextField):
+            label = wx.StaticText(self, label=_(field.label))
+            control = wx.TextCtrl(self, value=value)
+            control.SetMaxLength(field.max_length)
+            label.Hide()
+            control.Hide()
+            self._controls[field.key] = (label, control)
+            return label, control
         if isinstance(field, ToggleField):
-            control = wx.CheckBox(self, label=field.label)
+            control = wx.CheckBox(self, label=_(field.label))
             control.SetValue(value)
             control.Bind(wx.EVT_CHECKBOX,
                          lambda event, key=field.key: self._on_checkbox(event, key))
             control.Hide()
             self._controls[field.key] = (None, control)
             return None, control
-        label = wx.StaticText(self, label=field.label)
+        label = wx.StaticText(self, label=_(field.label))
         if field.slider:
             control = wx.Slider(self, value=value, minValue=field.minimum,
                                 maxValue=field.maximum, style=wx.SL_HORIZONTAL)
@@ -101,18 +120,27 @@ class SettingsScreen(Screen):
 
     @property
     def title(self) -> str:
-        return self._form.title
+        return self._form.display_title
 
     def on_activate(self) -> None:
         self._update_view()
         if self._native_control() is not None:
             self._show_native()
             return
-        self.manager.speaker.speak(f"{self._form.title}.")
+        self.manager.speaker.speak(f"{self._form.display_title}.")
         self.manager.speaker.speak(self._form.text_of(self._form.current()), interrupt=False)
 
     def focus_target(self) -> wx.Window | None:
         return self._native_control()
+
+    def help_lines(self) -> list[str]:
+        return [_(line) for line in self._form.help_lines]
+
+    def _copy(self) -> bool:
+        if self._form.on_copy is None:
+            return False
+        self._form.on_copy()
+        return True
 
     def passes_key(self, command: KeyCommand) -> bool:
         control = self._native_control()
@@ -124,6 +152,8 @@ class SettingsScreen(Screen):
             return command.command is Command.SPACE
         if isinstance(control, wx.Slider):
             return command.command in _SLIDER_KEYS
+        if isinstance(self._form.current(), TextField):
+            return command.command in _TEXT_KEYS
         if command.command is Command.LETTER:
             return command.char is not None and command.char in DIGITS
         return command.command in _EDIT_KEYS
@@ -146,6 +176,8 @@ class SettingsScreen(Screen):
                 self._on_value_changed(self._form.change_value(1))
             case Command.ACTIVATE:
                 self._on_activate_field()
+            case Command.COPY:
+                return self._copy()
             case Command.LETTER | Command.ERASE | Command.BLOCKED | Command.LEFT | Command.RIGHT \
                     | Command.HOME | Command.END | Command.PAGE_UP | Command.PAGE_DOWN:
                 pass
@@ -168,13 +200,20 @@ class SettingsScreen(Screen):
                 if self._commit_edit():
                     self._on_field_moved(self._form.prev_tab())
             case Command.ACTIVATE:
-                if isinstance(self._form.current(), ButtonField):
+                field = self._form.current()
+                if isinstance(field, ButtonField):
                     self._on_activate_field()
+                elif isinstance(field, TextField) and field.on_enter is not None:
+                    if self._commit_edit():
+                        self.manager.sounds.play("confirme")
+                        wx.CallAfter(_run_action, self.manager, ButtonField(field.label, field.on_enter))
                 elif self._editable_field() is not None and self._commit_edit():
                     self.manager.sounds.play("confirme")
                     self.manager.speaker.speak(self._form.value_of(self._form.current()))
             case Command.BACK:
                 return self._restore_edit()
+            case Command.COPY:
+                return self._copy()
             case Command.HELP:
                 return False
         return True
@@ -183,17 +222,20 @@ class SettingsScreen(Screen):
         field = self._form.current()
         return field if isinstance(field, NumberField) else None
 
-    def _editable_field(self) -> NumberField | None:
+    def _editable_field(self) -> EditableField | None:
+        field = self._form.current()
+        if isinstance(field, TextField):
+            return field
         field = self._number_field()
         return field if field is not None and not field.slider else None
 
     def _native_control(self) -> wx.Window | None:
         field = self._form.current()
-        if isinstance(field, (NumberField, ToggleField, ButtonField)):
+        if isinstance(field, (NumberField, ToggleField, TextField, ButtonField)):
             return self._controls[self._key_of(field)][1]
         return None
 
-    def _current_text(self, field: NumberField) -> str:
+    def _current_text(self, field: EditableField) -> str:
         return str(self._form.values[field.key])
 
     def _commit_edit(self) -> bool:
@@ -203,8 +245,13 @@ class SettingsScreen(Screen):
         if self._form.set_text(self._native_control().GetValue()):
             self._update_view()
             return True
+        if isinstance(field, TextField):
+            self.manager.speaker.speak(formatted("Texto inválido. Use no máximo {máximo} caracteres.",
+                                                 máximo=field.max_length))
+            return False
         self.manager.speaker.speak(
-            f"Valor inválido. Digite um número de {field.minimum} a {field.maximum}."
+            formatted("Valor inválido. Digite um número de {mínimo} a {máximo}.",
+                      mínimo=field.minimum, máximo=field.maximum)
         )
         return False
 
@@ -217,7 +264,7 @@ class SettingsScreen(Screen):
             return False
         control.ChangeValue(self._current_text(field))
         control.SelectAll()
-        self.manager.speaker.speak(f"Edição cancelada. {self._form.value_of(field)}")
+        self.manager.speaker.speak(formatted("Edição cancelada. {valor}", valor=self._form.value_of(field)))
         return True
 
     def _on_edit_char(self, event: wx.KeyEvent) -> None:
@@ -303,9 +350,7 @@ class SettingsScreen(Screen):
     def _update_view(self) -> None:
         form = self._form
         if form.show_tab_selector:
-            self._view.show_message(
-                f"Guia {form.tab.name}  ({form.tab_index + 1} de {form.tab_count})"
-            )
+            self._view.show_message(form.tab_message)
         else:
-            self._view.show_message(form.title)
+            self._view.show_message(form.display_title)
         self._view.show_item(form.text_of(form.current()), form.field_index, len(form.fields))

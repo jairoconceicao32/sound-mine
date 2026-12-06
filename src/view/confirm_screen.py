@@ -5,13 +5,14 @@ import wx
 from src.controllers.confirmation import Confirmation
 from src.models.app_log import operation as log_operation
 from src.models.errors import RUN_OPTION, unexpected_option_message
+from src.translator.language import N_, _
 from src.view.keys import Command, KeyCommand
 from src.view.menu_view import MenuView
 from src.view.screen import Screen
 
 logger = logging.getLogger(__name__)
 
-CANCEL_LABEL = "Cancelar"
+CANCEL_LABEL = N_("Cancelar")
 
 
 class ConfirmScreen(Screen):
@@ -28,7 +29,7 @@ class ConfirmScreen(Screen):
 
     @property
     def title(self) -> str:
-        return self._confirmation.title
+        return self._confirmation.display_title
 
     @property
     def selected(self) -> str:
@@ -38,9 +39,9 @@ class ConfirmScreen(Screen):
         self.announce()
 
     def announce(self) -> None:
-        self._view.show_message(self._confirmation.question)
+        self._view.show_message(self._confirmation.display_question)
         self._show_option()
-        self.manager.speaker.speak(self._confirmation.question)
+        self.manager.speaker.speak(self._confirmation.display_question)
         self.manager.speaker.speak(self._option(), interrupt=False)
 
     def handle_command(self, command: KeyCommand) -> bool:
@@ -50,7 +51,7 @@ class ConfirmScreen(Screen):
             case Command.DOWN:
                 self._move(1)
             case Command.ACTIVATE:
-                self._answer(self._confirmation.action(self._index), self._option())
+                self._answer(self._confirmation.action(self._index), self._confirmation.options[self._index].label)
             case Command.BACK:
                 if self._confirmation.escape_cancels:
                     self._answer(self._confirmation.on_cancel, CANCEL_LABEL)
@@ -64,17 +65,17 @@ class ConfirmScreen(Screen):
 
     def help_lines(self) -> list[str]:
         return [
-            self._confirmation.question,
+            self._confirmation.display_question,
             "",
-            "Opções disponíveis:",
+            _("Opções disponíveis:"),
             *self._confirmation.labels,
             "",
-            "Setas para cima e para baixo: navegam entre as opções.",
-            "Letra: seleciona a opção que começa com essa letra, sem confirmar. "
-            "Repetir a letra passa para a próxima opção com a mesma inicial.",
-            "Enter: confirma a opção selecionada.",
-            *(["Esc: cancela e volta à tela anterior."] if self._confirmation.escape_cancels else []),
-            "F1: exibe esta ajuda.",
+            _("Setas para cima e para baixo: navegam entre as opções."),
+            _("Letra: seleciona a opção que começa com essa letra, sem confirmar. "
+              "Repetir a letra passa para a próxima opção com a mesma inicial."),
+            _("Enter: confirma a opção selecionada."),
+            *([_("Esc: cancela e volta à tela anterior.")] if self._confirmation.escape_cancels else []),
+            _("F1: exibe esta ajuda."),
         ]
 
     def _option(self) -> str:
@@ -112,6 +113,6 @@ class ConfirmScreen(Screen):
                 action()
             except Exception:
                 self._answered = False
-                logger.exception("Erro ao executar a opção %r da confirmação %r", label, self.title)
-                self.manager.announcer.error(unexpected_option_message(label), RUN_OPTION)
+                logger.exception("Erro ao executar a opção %r da confirmação %r", label, self._confirmation.title)
+                self.manager.announcer.error(unexpected_option_message(_(label)), RUN_OPTION)
         self.manager.focus_window()

@@ -2,6 +2,7 @@ import weakref
 from collections.abc import Callable
 
 from src.controllers.settings import ButtonField, NumberField, SettingsForm, SettingsTab
+from src.translator.language import N_
 
 MAIN_VOLUME_DEFAULT = 100
 BACKGROUND_VOLUME_DEFAULT = 30
@@ -19,14 +20,14 @@ def build_background_form(title: str, apply: Callable[[int, int], None],
     form = SettingsForm(
         title=title,
         tabs=[
-            SettingsTab("Volumes", [
-                NumberField("main_volume", "Volume do áudio original"),
-                NumberField("background_volume", "Volume da música de fundo"),
+            SettingsTab(N_("Volumes"), [
+                NumberField("main_volume", N_("Volume do áudio original")),
+                NumberField("background_volume", N_("Volume da música de fundo")),
             ]),
         ],
         buttons=[
-            ButtonField("Adicionar fundo sonoro", confirm),
-            ButtonField("Cancelar", cancel),
+            ButtonField(N_("Adicionar fundo sonoro"), confirm),
+            ButtonField(N_("Cancelar"), cancel),
         ],
         values={
             "main_volume": MAIN_VOLUME_DEFAULT,

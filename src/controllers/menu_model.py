@@ -1,6 +1,12 @@
+import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import Enum
+
+from src.translator.catalog import LETTER_PREFIX
+from src.translator.language import _, current_language, translation_of
+
+logger = logging.getLogger(__name__)
 
 
 class LetterMode(Enum):
@@ -51,6 +57,7 @@ class Menu:
     letter_mode: LetterMode = LetterMode.SELECT
     intro: str | None = None
     has_help: bool = False
+    question: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.title, str) or not self.title.strip():
@@ -72,15 +79,48 @@ class Menu:
         object.__setattr__(self, "items", items)
 
     @property
+    def display_title(self) -> str:
+        return _(self.title)
+
+    @property
     def opening_message(self) -> str:
         if self.intro and self.intro.strip():
-            return self.intro
-        return self.title
+            return _(self.intro)
+        if self.question and self.question.strip():
+            return f"{self.display_title}. {_(self.question)}"
+        return self.display_title
 
     def visible_items(self) -> list[MenuItem]:
         return [item for item in self.items if item.is_available()]
 
+    def item_label(self, item: MenuItem) -> str:
+        return _(item.label)
+
+    def item_key(self, item: MenuItem) -> str:
+        return self.letters().get(item.label, item.key)
+
+    def letters(self) -> dict[str, str]:
+        translated = {item.label: _translated_letter(item) for item in self.items}
+        if len(set(translated.values())) == len(translated):
+            return translated
+        warning = (current_language(), self.title)
+        if warning not in _warned_menus:
+            _warned_menus.add(warning)
+            logger.warning("Letras de atalho repetidas na tradução %s do menu %r; usadas as letras originais.",
+                           *warning)
+        return {item.label: item.key for item in self.items}
+
     def item_text(self, item: MenuItem) -> str:
         if self.letter_mode is LetterMode.ACTIVATE:
-            return item.display_text
-        return item.label
+            return f"{self.item_key(item)} - {self.item_label(item)}"
+        return self.item_label(item)
+
+
+_warned_menus: set[tuple[str, str]] = set()
+
+
+def _translated_letter(item: MenuItem) -> str:
+    letter = translation_of(f"{LETTER_PREFIX}{item.label}")
+    if letter and len(letter) == 1 and letter.isalnum():
+        return letter.upper()
+    return item.key

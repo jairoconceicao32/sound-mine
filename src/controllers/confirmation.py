@@ -1,8 +1,10 @@
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 
-YES = "Sim"
-NO = "Não"
+from src.translator.language import N_, _, formatted
+
+YES = N_("Sim")
+NO = N_("Não")
 
 
 class ConfirmationError(ValueError):
@@ -29,6 +31,7 @@ class Confirmation:
     on_cancel: Callable[[], None] | None
     initial_index: int = 0
     escape_cancels: bool = True
+    values: Mapping[str, object] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         for name in ("title", "question"):
@@ -47,8 +50,16 @@ class Confirmation:
         object.__setattr__(self, "options", options)
 
     @property
+    def display_title(self) -> str:
+        return _(self.title)
+
+    @property
+    def display_question(self) -> str:
+        return formatted(self.question, **self.values) if self.values else _(self.question)
+
+    @property
     def labels(self) -> tuple[str, ...]:
-        return tuple(option.label for option in self.options)
+        return tuple(_(option.label) for option in self.options)
 
     def action(self, index: int) -> Callable[[], None]:
         if not 0 <= index < len(self.options):
@@ -58,20 +69,23 @@ class Confirmation:
     def index_for_key(self, key: str | None, current: int = -1) -> int | None:
         if not isinstance(key, str) or len(key) != 1:
             return None
-        total = len(self.options)
+        labels = self.labels
+        total = len(labels)
         for step in range(1, total + 1):
             index = (current + step) % total
-            if self.options[index].label[0].upper() == key.upper():
+            if labels[index][0].upper() == key.upper():
                 return index
         return None
 
 
 def yes_no(title: str, question: str, on_yes: Callable[[], None], on_no: Callable[[], None],
-           on_cancel: Callable[[], None], default_yes: bool = True) -> Confirmation:
+           on_cancel: Callable[[], None], default_yes: bool = True,
+           values: Mapping[str, object] | None = None) -> Confirmation:
     return Confirmation(
         title=title,
         question=question,
         options=(ConfirmOption(YES, on_yes), ConfirmOption(NO, on_no)),
         on_cancel=on_cancel,
         initial_index=0 if default_yes else 1,
+        values=dict(values or {}),
     )

@@ -3,9 +3,10 @@ from collections.abc import Callable, Mapping, Sequence
 
 from src.controllers.settings import ButtonField, NumberField, SettingsForm, SettingsTab
 from src.models.effects.contract import EffectParameter, EffectSpec
+from src.translator.language import N_
 
-CONFIRM_LABEL = "Ouvir prévia"
-CANCEL_LABEL = "Cancelar"
+CONFIRM_LABEL = N_("Ouvir prévia")
+CANCEL_LABEL = N_("Cancelar")
 
 
 def build_effect_form(effect: EffectSpec, parameters: Sequence[EffectParameter],

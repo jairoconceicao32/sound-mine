@@ -2,21 +2,22 @@ from collections.abc import Callable
 
 import wx
 
+from src.translator.language import N_, _, formatted
 from src.view.keys import Command, KeyCommand
 from src.view.playback import SEEK_SECONDS, PlaybackControl
 from src.view.player_screen import clock_time
 from src.view.screen import Screen
 
 REFRESH_MS = 100
-PREVIEW_END_TEXT = "Fim da prévia"
-PREVIEW_KEYS_TEXT = (
+PREVIEW_END_TEXT = N_("Fim da prévia")
+PREVIEW_KEYS_TEXT = N_(
     "Espaço: tocar ou pausar   Setas para os lados: 5 segundos   "
     "Home: início   End: fim   Esc: opções do efeito"
 )
 
 
 def opening_text(label: str) -> str:
-    return f"Prévia do efeito {label}"
+    return formatted("Prévia do efeito {efeito}", efeito=_(label))
 
 
 class PreviewScreen(Screen):
@@ -31,7 +32,7 @@ class PreviewScreen(Screen):
         self._was_playing = False
         self._status = wx.StaticText(self, label="")
         self._output = wx.StaticText(self, label="")
-        self._keys = wx.StaticText(self, label=PREVIEW_KEYS_TEXT)
+        self._keys = wx.StaticText(self, label=_(PREVIEW_KEYS_TEXT))
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(self._status, 0, wx.ALL, 10)
         sizer.Add(self._output, 0, wx.LEFT | wx.RIGHT, 10)
@@ -80,31 +81,30 @@ class PreviewScreen(Screen):
     def help_lines(self) -> list[str]:
         return [
             f"{opening_text(self._label)}:",
-            "Espaço: toca ou pausa a prévia.",
-            f"Seta para a esquerda: volta {SEEK_SECONDS} segundos.",
-            f"Seta para a direita: avança {SEEK_SECONDS} segundos.",
-            "Home: vai para o início da prévia.",
-            "End: vai para o fim da prévia.",
-            "Esc: interrompe a prévia e apresenta as opções do efeito: Aplicar efeito, Não aplicar e Ouvir novamente.",
-            "F1: exibe esta ajuda.",
+            _("Espaço: toca ou pausa a prévia."),
+            formatted("Seta para a esquerda: volta {segundos} segundos.", segundos=SEEK_SECONDS),
+            formatted("Seta para a direita: avança {segundos} segundos.", segundos=SEEK_SECONDS),
+            _("Home: vai para o início da prévia."),
+            _("End: vai para o fim da prévia."),
+            _("Esc: interrompe a prévia e apresenta as opções do efeito: Aplicar efeito, Não aplicar e Ouvir novamente."),
+            _("F1: exibe esta ajuda."),
             "",
-            "O efeito só é aplicado depois da confirmação nas opções do efeito.",
+            _("O efeito só é aplicado depois da confirmação nas opções do efeito."),
         ]
 
     def _on_timer(self, event: wx.TimerEvent) -> None:
         was_playing = self._was_playing
         self._sync()
         if was_playing and not self._was_playing and self._player.position() >= self._player.duration:
-            self.manager.speaker.speak(PREVIEW_END_TEXT)
+            self.manager.speaker.speak(_(PREVIEW_END_TEXT))
 
     def _sync(self) -> None:
         player = self._player
         self._was_playing = player.playing
         state = self._control.state_text(self._was_playing)
-        text = (
-            f"{opening_text(self._label)} - {state} - "
-            f"{clock_time(player.position())} de {clock_time(player.duration)}"
-        )
+        text = formatted("{prévia} - {estado} - {posição} de {duração}", prévia=opening_text(self._label),
+                         estado=state, posição=clock_time(player.position()),
+                         duração=clock_time(player.duration))
         output = self.manager.output_status
         if self._status.GetLabel() != text or self._output.GetLabel() != output:
             self._status.SetLabel(text)

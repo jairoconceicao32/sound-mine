@@ -3,6 +3,7 @@ from collections.abc import Callable
 import wx
 
 from src.controllers.menu_model import Menu, MenuItem
+from src.translator.language import _, formatted
 from src.view.keys import Command, KeyCommand
 from src.view.menu_screen import MenuScreen
 from src.view.player_screen import clock_time
@@ -56,14 +57,14 @@ class EditorScreen(MenuScreen):
     def help_lines(self) -> list[str]:
         menu = self._navigator.menu
         return [
-            "Opções disponíveis:",
+            _("Opções disponíveis:"),
             *(menu.item_text(item) for item in self._navigator.items),
             "",
-            "Letra: executa a opção correspondente.",
-            "Setas para cima e para baixo: mostram a lista de opções e navegam entre elas.",
-            "Enter: executa a opção selecionada na lista.",
-            "Esc: volta à tela anterior.",
-            "F1: exibe esta ajuda.",
+            _("Letra: executa a opção correspondente."),
+            _("Setas para cima e para baixo: mostram a lista de opções e navegam entre elas."),
+            _("Enter: executa a opção selecionada na lista."),
+            _("Esc: volta à tela anterior."),
+            _("F1: exibe esta ajuda."),
         ]
 
     def _open_menu(self, direction: Command) -> None:
@@ -112,7 +113,8 @@ class EditorScreen(MenuScreen):
 
     def _update_status(self) -> None:
         player = self._player
-        text = f"{player.file_name} - cursor em {clock_time(player.position())} de {clock_time(player.duration)}"
+        text = formatted("{arquivo} - cursor em {posição} de {duração}", arquivo=player.file_name,
+                         posição=clock_time(player.position()), duração=clock_time(player.duration))
         output = self.manager.output_status
         if self._status.GetLabel() != text or self._output.GetLabel() != output:
             self._status.SetLabel(text)

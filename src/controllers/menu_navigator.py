@@ -61,8 +61,9 @@ class MenuNavigator:
         if not isinstance(key, str) or len(key) != 1:
             return None
         wanted = key.upper()
+        letters = self._menu.letters()
         for position, item in enumerate(self._items):
-            if item.key == wanted:
+            if letters.get(item.label, item.key) == wanted:
                 self._index = position
                 return item
         return None

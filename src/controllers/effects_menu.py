@@ -23,46 +23,47 @@ from src.models.save_feedback import percent
 from src.models.save_task import SaveTask
 from src.view.confirm_screen import ConfirmScreen
 from src.view.save_screen import SaveScreen, TaskTexts
+from src.translator.language import N_, _, formatted
 from src.view.settings_screen import SettingsScreen
 
 logger = logging.getLogger(__name__)
 
-TITLE = "Qual efeito"
-QUESTION = "Qual sua opção?"
-SUBSTITUTION_TITLE = "Substituir efeito"
-CONTINUE_LABEL = "Continuar"
-CANCEL_LABEL = "Cancelar"
+TITLE = N_("Qual efeito")
+QUESTION = N_("Qual sua opção?")
+SUBSTITUTION_TITLE = N_("Substituir efeito")
+CONTINUE_LABEL = N_("Continuar")
+CANCEL_LABEL = N_("Cancelar")
 VOLUME_ITEMS = (
-    ("A", "Aumentar o volume", volume.UP),
-    ("D", "Diminuir o volume", volume.DOWN),
+    ("A", N_("Aumentar o volume"), volume.UP),
+    ("D", N_("Diminuir o volume"), volume.DOWN),
 )
-EFFECT_TASK_TITLE = "Processando o efeito"
-EFFECT_CANCELING_TEXT = "Cancelando o efeito."
-EFFECT_CLOSE_REFUSED_TEXT = "Efeito em processamento. Aguarde o término ou pressione Esc para cancelar."
-EFFECT_KEYS_TEXT = "Espaço: progresso   Esc: cancelar o efeito   F1: ajuda"
-EFFECT_CANCELED_MESSAGE = "Efeito cancelado. O áudio não foi alterado."
+EFFECT_TASK_TITLE = N_("Processando o efeito")
+EFFECT_CANCELING_TEXT = N_("Cancelando o efeito.")
+EFFECT_CLOSE_REFUSED_TEXT = N_("Efeito em processamento. Aguarde o término ou pressione Esc para cancelar.")
+EFFECT_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar o efeito   F1: ajuda")
+EFFECT_CANCELED_MESSAGE = N_("Efeito cancelado. O áudio não foi alterado.")
 EFFECT_HELP = (
-    "Espaço: informa o andamento do processamento.",
-    "Esc: cancela o efeito. O áudio não é alterado.",
-    "F1: exibe esta ajuda.",
+    N_("Espaço: informa o andamento do processamento."),
+    N_("Esc: cancela o efeito. O áudio não é alterado."),
+    N_("F1: exibe esta ajuda."),
     "",
-    "O andamento em porcentagem é informado apenas quando o processamento é demorado.",
-    "O Sound Mine não pode ser fechado enquanto o efeito é processado.",
+    N_("O andamento em porcentagem é informado apenas quando o processamento é demorado."),
+    N_("O Sound Mine não pode ser fechado enquanto o efeito é processado."),
 )
 UNAVAILABLE_ITEMS = (
-    ("E", "Eco"),
-    ("S", "Super eco"),
-    ("R", "Reverberação"),
-    ("X", "Super reverberação"),
+    ("E", N_("Eco")),
+    ("S", N_("Super eco")),
+    ("R", N_("Reverberação")),
+    ("X", N_("Super reverberação")),
 )
 
 
 def processing_text(label: str) -> str:
-    return f"Processando o efeito {label}."
+    return formatted("Processando o efeito {efeito}.", efeito=_(label))
 
 
 def processing_progress_text(fraction: float) -> str:
-    return f"Processando: {percent(fraction)} por cento."
+    return formatted("Processando: {porcentagem} por cento.", porcentagem=percent(fraction))
 
 
 def effect_texts(label: str) -> TaskTexts:
@@ -71,27 +72,31 @@ def effect_texts(label: str) -> TaskTexts:
 
 
 def unavailable_message(label: str) -> str:
-    return f"O efeito {label} ainda não está disponível."
+    return formatted("O efeito {efeito} ainda não está disponível.", efeito=_(label))
 
 
 def already_applied_message(label: str) -> str:
-    return (f"O efeito {label} já foi aplicado neste áudio e não pode ser aplicado novamente. "
-            "Para aplicá-lo outra vez, desfaça a modificação.")
+    return formatted("O efeito {efeito} já foi aplicado neste áudio e não pode ser aplicado novamente. "
+                     "Para aplicá-lo outra vez, desfaça a modificação.", efeito=_(label))
 
 
 def conflict_question(previous: str, new: str) -> str:
-    return (f"Este áudio já possui o efeito {previous} aplicado. "
-            f"Para utilizar {new}, será necessário substituir o efeito existente.")
+    return formatted("Este áudio já possui o efeito {anterior} aplicado. "
+                     "Para utilizar {novo}, será necessário substituir o efeito existente.",
+                     anterior=_(previous), novo=_(new))
 
 
 def not_last_error(previous: str, new: str) -> EffectError:
-    return EffectError(f"O efeito {previous} não pode ser substituído, porque o áudio foi alterado depois dele.",
-                       f"Para aplicar {new}, desfaça as alterações feitas depois do efeito {previous}.")
+    return EffectError(formatted("O efeito {anterior} não pode ser substituído, porque o áudio foi alterado depois dele.",
+                                 anterior=_(previous)),
+                       formatted("Para aplicar {novo}, desfaça as alterações feitas depois do efeito {anterior}.",
+                                 novo=_(new), anterior=_(previous)))
 
 
 def no_data_error(previous: str) -> EffectError:
-    return EffectError(f"Não há dados suficientes para substituir o efeito {previous}.",
-                       "O áudio foi mantido como está.")
+    return EffectError(formatted("Não há dados suficientes para substituir o efeito {anterior}.",
+                                 anterior=_(previous)),
+                       N_("O áudio foi mantido como está."))
 
 
 def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
@@ -132,7 +137,7 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
             screen.finish(error is None)
             manager.pop_through(screen)
             if isinstance(error, (SaveCanceled, progress.Canceled)):
-                manager.speaker.speak(EFFECT_CANCELED_MESSAGE)
+                manager.speaker.speak(_(EFFECT_CANCELED_MESSAGE))
                 return
             if error is not None:
                 if not isinstance(error, EffectError):
@@ -239,7 +244,7 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
         def cancel() -> None:
             def back() -> None:
                 manager.pop()
-                manager.speaker.speak(CANCELED_MESSAGE)
+                manager.speaker.speak(_(CANCELED_MESSAGE))
             wx.CallAfter(back)
 
         manager.push(ConfirmScreen(manager.parent, manager, Confirmation(
@@ -292,7 +297,7 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
               for key, label in UNAVAILABLE_ITEMS if key not in keys]
     return Menu(
         title=TITLE,
-        intro=f"{TITLE}. {QUESTION}",
+        question=QUESTION,
         items=items,
         letter_mode=LetterMode.ACTIVATE,
         has_help=True,

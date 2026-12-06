@@ -1,7 +1,8 @@
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.controllers.translations import install_translation, restore_translations
 from src.models.app_log import operation as log_operation
 from src.models.errors import LOAD_SETTINGS, SAVE_SETTINGS, user_message
 from src.models.settings import OPTIONS, RANGES
@@ -12,8 +13,22 @@ from src.models.settings_store import (
     load_settings,
     save_settings,
 )
+from src.translator.language import N_, _, formatted, language_text, set_language
 
 DIGITS = "0123456789"
+BLANK = N_("em branco")
+CHECKED = N_("marcado")
+UNCHECKED = N_("não marcado")
+MILLISECONDS = N_("milissegundos")
+MEGABYTES = N_("megabytes")
+
+
+def translated_affix(text: str) -> str:
+    core = text.strip()
+    if not core:
+        return text
+    start = text.index(core)
+    return f"{text[:start]}{_(core)}{text[start + len(core):]}"
 
 
 class SettingsDefinitionError(ValueError):
@@ -25,6 +40,7 @@ class OptionField:
     key: str
     label: str
     options: Sequence[str]
+    texts: Mapping[str, str] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.label, str) or not self.label.strip():
@@ -67,6 +83,32 @@ class ToggleField:
 
 
 @dataclass(frozen=True)
+class TextField:
+    key: str
+    label: str
+    max_length: int = 2000
+    on_enter: Callable[[], None] | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise SettingsDefinitionError("Todo campo precisa de um rótulo.")
+        if self.max_length <= 0:
+            raise SettingsDefinitionError(f"Tamanho inválido no campo {self.label!r}.")
+        if self.on_enter is not None and not callable(self.on_enter):
+            raise SettingsDefinitionError(f"O campo {self.label!r} não tem uma ação válida para o Enter.")
+
+
+@dataclass(frozen=True)
+class InfoField:
+    label: str
+    text: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise SettingsDefinitionError("Todo campo precisa de um rótulo.")
+
+
+@dataclass(frozen=True)
 class ButtonField:
     label: str
     action: Callable[[], None]
@@ -80,19 +122,20 @@ class ButtonField:
 
 @dataclass(frozen=True)
 class TabField:
-    label: str = "Guia"
+    label: str = N_("Guia")
 
 
 TAB_FIELD = TabField()
 
-InputField = OptionField | NumberField | ToggleField
-Field = TabField | OptionField | NumberField | ToggleField | ButtonField
+InputField = OptionField | NumberField | ToggleField | TextField
+TabFieldItem = InputField | InfoField | ButtonField
+Field = TabField | OptionField | NumberField | ToggleField | TextField | InfoField | ButtonField
 
 
 @dataclass(frozen=True)
 class SettingsTab:
     name: str
-    fields: Sequence[InputField]
+    fields: Sequence[TabFieldItem]
 
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name.strip():
@@ -106,6 +149,8 @@ class SettingsTab:
 def _initial_value(field: InputField, value: str | int | bool | None) -> str | int | bool:
     if isinstance(field, ToggleField):
         return value if isinstance(value, bool) else False
+    if isinstance(field, TextField):
+        return value[:field.max_length] if isinstance(value, str) else ""
     if isinstance(field, NumberField):
         if isinstance(value, int) and not isinstance(value, bool) \
                 and field.minimum <= value <= field.maximum:
@@ -117,9 +162,12 @@ def _initial_value(field: InputField, value: str | int | bool | None) -> str | i
 class SettingsForm:
     def __init__(self, title: str, tabs: Sequence[SettingsTab],
                  buttons: Sequence[ButtonField], values: dict[str, str | int | bool],
-                 show_tab_selector: bool = True) -> None:
+                 show_tab_selector: bool = True, on_copy: Callable[[], None] | None = None,
+                 help_lines: Sequence[str] = ()) -> None:
         self.title = title
         self.show_tab_selector = show_tab_selector
+        self.on_copy = on_copy
+        self.help_lines = tuple(help_lines)
         self._tabs = tuple(tabs)
         if not self._tabs:
             raise SettingsDefinitionError(f"O formulário {title!r} não tem guias.")
@@ -127,6 +175,8 @@ class SettingsForm:
         self._values: dict[str, str | int | bool] = {}
         for tab in self._tabs:
             for field in tab.fields:
+                if isinstance(field, (InfoField, ButtonField)):
+                    continue
                 if field.key in self._values:
                     raise SettingsDefinitionError(f"Campo {field.key!r} repetido.")
                 self._values[field.key] = _initial_value(field, values.get(field.key))
@@ -175,22 +225,38 @@ class SettingsForm:
     def current(self) -> Field:
         return self.fields[self._field_index]
 
-    def value_of(self, field: TabField | InputField) -> str:
+    def value_of(self, field: TabField | TabFieldItem) -> str:
         if isinstance(field, TabField):
-            return self.tab.name
+            return _(self.tab.name)
+        if isinstance(field, InfoField):
+            return field.text
+        if isinstance(field, TextField):
+            return self._values[field.key] or _(BLANK)
         if isinstance(field, ToggleField):
-            return "marcado" if self._values[field.key] else "não marcado"
+            return _(CHECKED) if self._values[field.key] else _(UNCHECKED)
         if isinstance(field, NumberField):
             value = self._values[field.key]
             if value == 0 and field.zero_text:
-                return field.zero_text
-            return f"{value}{field.suffix}"
-        return self._values[field.key]
+                return _(field.zero_text)
+            return f"{value}{translated_affix(field.suffix)}"
+        value = self._values[field.key]
+        if field.texts and value in field.texts:
+            return field.texts[value]
+        return _(value)
 
     def text_of(self, field: Field) -> str:
         if isinstance(field, ButtonField):
-            return field.label
-        return f"{field.label}: {self.value_of(field)}"
+            return _(field.label)
+        return f"{_(field.label)}: {self.value_of(field)}"
+
+    @property
+    def display_title(self) -> str:
+        return _(self.title)
+
+    @property
+    def tab_message(self) -> str:
+        return formatted("Guia {guia}  ({posição} de {total})", guia=_(self.tab.name),
+                         posição=self._tab_index + 1, total=len(self._tabs))
 
     def next_field(self) -> bool:
         if self._field_index >= len(self.fields) - 1:
@@ -263,6 +329,12 @@ class SettingsForm:
 
     def set_text(self, text: str) -> bool:
         field = self.current()
+        if isinstance(field, TextField):
+            text = text.strip()
+            if len(text) > field.max_length or "\n" in text or "\r" in text:
+                return False
+            self._values[field.key] = text
+            return True
         if not isinstance(field, NumberField):
             return False
         text = text.strip()
@@ -316,10 +388,11 @@ def load_startup_settings(manager, path: Path = SETTINGS_PATH) -> None:
     with log_operation(LOAD_SETTINGS):
         result = load_settings(path)
         manager.settings = result.settings
+        set_language(result.settings.language)
         manager.sounds.enabled = not result.settings.disable_sounds
         message = load_message(result.status)
         if message is not None:
-            manager.announcer.error(message, LOAD_SETTINGS)
+            manager.announcer.error(_(message), LOAD_SETTINGS)
 
 
 def build_settings_form(manager, path: Path = SETTINGS_PATH) -> SettingsForm:
@@ -336,6 +409,7 @@ def build_settings_form(manager, path: Path = SETTINGS_PATH) -> SettingsForm:
         manager.settings.disable_sounds = form.values["disable_sounds"]
         manager.settings.disable_tips = form.values["disable_tips"]
         manager.sounds.enabled = not manager.settings.disable_sounds
+        set_language(manager.settings.language)
         manager.pop()
         with log_operation(SAVE_SETTINGS):
             try:
@@ -343,48 +417,51 @@ def build_settings_form(manager, path: Path = SETTINGS_PATH) -> SettingsForm:
             except SettingsSaveError as error:
                 manager.announcer.error(user_message(error), SAVE_SETTINGS, error)
                 return
-        manager.announcer.info("Configurações salvas.")
+        manager.announcer.info(_("Configurações salvas."))
 
     form = SettingsForm(
-        title="Configurações",
+        title=N_("Configurações"),
         tabs=[
-            SettingsTab("Geral", [
-                OptionField("language", "Idioma", OPTIONS["language"]),
-                OptionField("format", "Formato de áudio que o arquivo será salvo", OPTIONS["format"]),
-                OptionField("channel", "Tipo de canal que o arquivo será salvo", OPTIONS["channel"]),
-                OptionField("sample_rate", "Taxa de amostragem que o áudio será salvo",
+            SettingsTab(N_("Geral"), [
+                OptionField("language", N_("Idioma"), OPTIONS["language"],
+                            {code: language_text(code) for code in OPTIONS["language"]}),
+                ButtonField(N_("Instalar tradução"), lambda: install_translation(manager)),
+                ButtonField(N_("Restaurar traduções originais"), lambda: restore_translations(manager)),
+                OptionField("format", N_("Formato de áudio que o arquivo será salvo"), OPTIONS["format"]),
+                OptionField("channel", N_("Tipo de canal que o arquivo será salvo"), OPTIONS["channel"]),
+                OptionField("sample_rate", N_("Taxa de amostragem que o áudio será salvo"),
                             OPTIONS["sample_rate"]),
-                ToggleField("disable_sounds", "Desativar sons da interface"),
-                ToggleField("disable_tips", "Desativar dicas do programa"),
+                ToggleField("disable_sounds", N_("Desativar sons da interface")),
+                ToggleField("disable_tips", N_("Desativar dicas do programa")),
             ]
             ),
-            SettingsTab("Efeitos de áudio", [
-                NumberField("echo_delay", "Milissegundos para o eco",
+            SettingsTab(N_("Efeitos de áudio"), [
+                NumberField("echo_delay", N_("Milissegundos para o eco"),
                             minimum=RANGES["echo_delay"].minimum,
                             maximum=RANGES["echo_delay"].maximum,
-                            suffix=" milissegundos", slider=False),
-                NumberField("echo_percent", "Percentual do eco",
+                            suffix=f" {MILLISECONDS}", slider=False),
+                NumberField("echo_percent", N_("Percentual do eco"),
                             minimum=RANGES["echo_percent"].minimum,
                             maximum=RANGES["echo_percent"].maximum),
-                NumberField("reverb_delay", "Milissegundos para o reverbe",
+                NumberField("reverb_delay", N_("Milissegundos para o reverbe"),
                             minimum=RANGES["reverb_delay"].minimum,
                             maximum=RANGES["reverb_delay"].maximum,
-                            suffix=" milissegundos", slider=False),
-                NumberField("reverb_percent", "Percentual do reverbe",
+                            suffix=f" {MILLISECONDS}", slider=False),
+                NumberField("reverb_percent", N_("Percentual do reverbe"),
                             minimum=RANGES["reverb_percent"].minimum,
                             maximum=RANGES["reverb_percent"].maximum),
             ]),
-            SettingsTab("Desempenho", [
-                NumberField("memory_mb", "Memória em megabytes",
+            SettingsTab(N_("Desempenho"), [
+                NumberField("memory_mb", N_("Memória em megabytes"),
                             minimum=RANGES["memory_mb"].minimum,
                             maximum=RANGES["memory_mb"].maximum,
-                            suffix=" megabytes", slider=False, zero_text="Automático"),
+                            suffix=f" {MEGABYTES}", slider=False, zero_text=N_("Automático")),
             ])
         ],
 
         buttons=[
-            ButtonField("Salvar configurações", save),
-            ButtonField("Cancelar", manager.pop),
+            ButtonField(N_("Salvar configurações"), save),
+            ButtonField(N_("Cancelar"), manager.pop),
         ],
         values={
             "language": manager.settings.language,

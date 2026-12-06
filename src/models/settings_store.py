@@ -13,6 +13,7 @@ from pathlib import Path
 
 from src.models.errors import SoundMineError
 from src.models.settings import Settings, settings_from
+from src.translator.language import N_
 
 logger = logging.getLogger(__name__)
 
@@ -26,14 +27,14 @@ VERSION_KEY = "versao"
 SETTINGS_KEY = "configuracoes"
 CHECK_KEY = "verificacao"
 SIGNING_KEY = bytes.fromhex("0e969d6b66da0295e08f2e2e8369d10f6004b432ebfa9e02616f4e03a10d0b69")
-SAVE_FAILED_MESSAGE = "As configurações foram aplicadas, mas não puderam ser guardadas."
-SAVE_FAILED_HINT = ("Elas voltarão ao padrão quando o programa for fechado. "
-                    "Verifique se há espaço livre no disco.")
-TAMPERED_MESSAGE = ("As configurações estavam danificadas ou foram alteradas fora do Sound Mine. "
-                    "Os valores padrão foram restaurados. Revise as opções em Configurações.")
-UNREADABLE_MESSAGE = ("O arquivo de configurações está em uso por outro programa ou sem permissão de leitura. "
-                      "Os valores padrão serão usados até o programa ser fechado. "
-                      "Feche o programa que está usando o arquivo settings.dat e abra o Sound Mine novamente.")
+SAVE_FAILED_MESSAGE = N_("As configurações foram aplicadas, mas não puderam ser guardadas.")
+SAVE_FAILED_HINT = N_("Elas voltarão ao padrão quando o programa for fechado. "
+                      "Verifique se há espaço livre no disco.")
+TAMPERED_MESSAGE = N_("As configurações estavam danificadas ou foram alteradas fora do Sound Mine. "
+                      "Os valores padrão foram restaurados. Revise as opções em Configurações.")
+UNREADABLE_MESSAGE = N_("O arquivo de configurações está em uso por outro programa ou sem permissão de leitura. "
+                        "Os valores padrão serão usados até o programa ser fechado. "
+                        "Feche o programa que está usando o arquivo settings.dat e abra o Sound Mine novamente.")
 
 
 class LoadStatus(Enum):

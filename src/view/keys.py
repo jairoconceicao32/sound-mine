@@ -27,6 +27,7 @@ class Command(Enum):
     TIME = auto()
     VOLUME_DOWN = auto()
     VOLUME_UP = auto()
+    COPY = auto()
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,8 @@ def translate(event: wx.KeyEvent) -> KeyCommand | None:
         if event.ControlDown():
             return KeyCommand(Command.PREV_TAB if event.ShiftDown() else Command.NEXT_TAB)
         return KeyCommand(Command.PREV_FIELD if event.ShiftDown() else Command.NEXT_FIELD)
+    if code == ord("C") and event.ControlDown() and event.ShiftDown() and not event.AltDown():
+        return KeyCommand(Command.COPY)
     if event.HasModifiers():
         return None
 

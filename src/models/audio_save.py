@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from src.models.errors import SoundMineError
+from src.translator.language import N_
 
 logger = logging.getLogger(__name__)
 
@@ -15,10 +16,11 @@ MONO = "Mono"
 BIT_RATE = 192000
 BLOCK_SECONDS = 1
 MAX_RATES = {"mp3": 48000}
-PERMISSION_MESSAGE = "Sem permissão para gravar nessa pasta, ou o arquivo está em uso."
-PERMISSION_HINT = "Escolha outra pasta, como Documentos, ou feche o programa que está usando o arquivo."
-SAVE_FAILED_MESSAGE = "Não foi possível salvar o arquivo."
-SAVE_FAILED_HINT = "Verifique se há espaço livre no disco ou escolha outra pasta."
+PERMISSION_MESSAGE = N_("Sem permissão para gravar nessa pasta, ou o arquivo está em uso.")
+PERMISSION_HINT = N_("Escolha outra pasta, como Documentos, ou feche o programa que está usando o arquivo.")
+SAVE_FAILED_MESSAGE = N_("Não foi possível salvar o arquivo.")
+NOTHING_TO_SAVE = N_("Não há áudio para salvar.")
+SAVE_FAILED_HINT = N_("Verifique se há espaço livre no disco ou escolha outra pasta.")
 CODECS = {
     "mp3": ("mp3", "libmp3lame", 1152),
     "m4a": ("ipod", "aac", 1024),
@@ -77,21 +79,22 @@ Progress = Callable[[float], None] | None
 def save_audio(data: np.ndarray, rate: int, path: Path, file_format: str,
                channel: str, sample_rate: int, progress: Progress = None) -> int:
     if file_format not in SAVE_FORMATS:
-        raise AudioSaveError("O formato de gravação configurado não é válido.",
-                             "Escolha um formato em Configurações, guia Geral.")
+        raise AudioSaveError(N_("O formato de gravação configurado não é válido."),
+                             N_("Escolha um formato em Configurações, guia Geral."))
     if path.suffix.lower() != f".{file_format}":
         raise AudioSaveError(
-            f"O arquivo será salvo no formato {file_format.upper()}, definido nas configurações.",
-            f"Use a extensão .{file_format}.",
+            N_("O arquivo será salvo no formato {formato}, definido nas configurações."),
+            N_("Use a extensão {extensão}."),
+            {"formato": file_format.upper(), "extensão": f".{file_format}"},
         )
     if len(data) == 0:
-        raise AudioSaveError("Não há áudio para salvar.")
+        raise AudioSaveError(NOTHING_TO_SAVE)
     target_rate = output_rate(file_format, sample_rate)
     mono = channel == MONO
 
     folder = path.parent
     if not folder.is_dir():
-        raise AudioSaveError("A pasta escolhida não existe.", "Escolha outra pasta.")
+        raise AudioSaveError(N_("A pasta escolhida não existe."), N_("Escolha outra pasta."))
     try:
         handle, temporary = tempfile.mkstemp(prefix=".sound_mine_", suffix=path.suffix, dir=folder)
     except PermissionError:
@@ -110,7 +113,7 @@ def save_audio(data: np.ndarray, rate: int, path: Path, file_format: str,
         else:
             written = _write_soundfile(blocks, expected, target_rate, temporary, file_format, mono, progress)
         if written == 0:
-            raise AudioSaveError("Não há áudio para salvar.")
+            raise AudioSaveError(NOTHING_TO_SAVE)
         if progress is not None:
             progress(1.0)
         os.replace(temporary, path)

@@ -4,6 +4,7 @@ from src.controllers.settings import build_settings_form
 from src.models.app_log import operation as log_operation
 from src.models.audio_player import AudioLoadError, AudioPlayer
 from src.models.errors import OPEN_FILE, user_message
+from src.translator.language import N_
 from src.view.file_dialog import choose_audio_file
 from src.view.settings_screen import SettingsScreen
 
@@ -24,14 +25,14 @@ def build_main_menu(manager) -> Menu:
     def open_settings() -> None:
         manager.push(SettingsScreen(manager.parent, manager, build_settings_form(manager)))
     return Menu(
-        title="Menu principal",
-        intro=(
+        title=N_("Menu principal"),
+        intro=N_(
             "Menu principal. Use as setas para cima e para baixo para navegar "
             "entre as opções do programa. Enter ativa uma opção."
         ),
         items=[
-            MenuItem("A", "Abrir arquivo", open_file),
-            MenuItem("C", "Configurações", open_settings),
-            MenuItem("S", "Sair", manager.close),
+            MenuItem("A", N_("Abrir arquivo"), open_file),
+            MenuItem("C", N_("Configurações"), open_settings),
+            MenuItem("S", N_("Sair"), manager.close),
         ],
     )

@@ -2,16 +2,17 @@ import logging
 from collections.abc import Callable
 
 from src.controllers.confirmation import Confirmation, ConfirmOption
+from src.translator.language import N_
 
 logger = logging.getLogger(__name__)
 
-TITLE = "Sair do editor"
-QUESTION = "Sair do editor. Há alterações não salvas. O que deseja fazer?"
-SAVE_AND_LEAVE = "Salvar e sair"
-LEAVE_WITHOUT_SAVING = "Sair sem salvar"
-CANCEL = "Cancelar"
-CANCELED_MESSAGE = "Operação cancelada."
-NOT_SAVED_MESSAGE = "O arquivo não foi salvo. O editor continua aberto."
+TITLE = N_("Sair do editor")
+QUESTION = N_("Sair do editor. Há alterações não salvas. O que deseja fazer?")
+SAVE_AND_LEAVE = N_("Salvar e sair")
+LEAVE_WITHOUT_SAVING = N_("Sair sem salvar")
+CANCEL = N_("Cancelar")
+CANCELED_MESSAGE = N_("Operação cancelada.")
+NOT_SAVED_MESSAGE = N_("O arquivo não foi salvo. O editor continua aberto.")
 
 
 class EditorExit:

@@ -7,6 +7,8 @@ from ctypes import wintypes
 from dataclasses import dataclass
 from enum import Enum
 
+from src.translator.language import _, formatted
+
 logger = logging.getLogger(__name__)
 
 CHANNELS = 2
@@ -50,10 +52,10 @@ def matches_windows_name(full_name: str, windows_name: str | None) -> bool:
 
 def output_message(device: OutputDevice | None, returned: bool = False) -> str:
     if device is None:
-        return "Nenhuma saída de som disponível."
+        return _("Nenhuma saída de som disponível.")
     if returned:
-        return f"Saída de som de volta: {device.name}."
-    return f"Saída de som: {device.name}."
+        return formatted("Saída de som de volta: {dispositivo}.", dispositivo=device.name)
+    return formatted("Saída de som: {dispositivo}.", dispositivo=device.name)
 
 
 class PortAudioOutput:

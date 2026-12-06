@@ -18,6 +18,7 @@ from src.models.effects.volume import original_levels
 from src.models.errors import (ADD_AUDIO, ADD_BACKGROUND, OPEN_FILE, REMOVE, RUN_OPTION, SAVE, UNDO,
                                unexpected_option_message, user_message)
 from src.models.save_task import SaveTask
+from src.translator.language import N_, _, formatted
 from src.view.confirm_screen import ConfirmScreen
 from src.view.editor_screen import EditorScreen
 from src.view.file_dialog import choose_audio_file, choose_save_file
@@ -27,16 +28,17 @@ from src.view.settings_screen import SettingsScreen
 
 logger = logging.getLogger(__name__)
 
-QUESTION = "Qual sua opção?"
+QUESTION = N_("Qual sua opção?")
 SAVED_SUFFIX = "_editado"
-SAVE_CANCELED_MESSAGE = "Salvamento cancelado. Nenhum arquivo foi alterado."
-LOADING_MESSAGE = "Carregando o arquivo. A opção será executada quando o carregamento terminar."
+SAVE_CANCELED_MESSAGE = N_("Salvamento cancelado. Nenhum arquivo foi alterado.")
+LOADING_MESSAGE = N_("Carregando o arquivo. A opção será executada quando o carregamento terminar.")
 
 
 def _editor_menu(title: str, items: list[MenuItem], intro: str | None = None) -> Menu:
     return Menu(
         title=title,
-        intro=intro or f"{title}. {QUESTION}",
+        intro=intro,
+        question=QUESTION,
         items=items,
         letter_mode=LetterMode.ACTIVATE,
         has_help=True,
@@ -45,9 +47,9 @@ def _editor_menu(title: str, items: list[MenuItem], intro: str | None = None) ->
 
 def _position_items(action: Callable[[str, str], None]) -> list[MenuItem]:
     return [
-        MenuItem("I", "No início", lambda: action(AT_START, "no início")),
-        MenuItem("C", "No cursor", lambda: action(AT_CURSOR, "no cursor")),
-        MenuItem("F", "No final", lambda: action(AT_END, "no final")),
+        MenuItem("I", N_("No início"), lambda: action(AT_START, N_("no início"))),
+        MenuItem("C", N_("No cursor"), lambda: action(AT_CURSOR, N_("no cursor"))),
+        MenuItem("F", N_("No final"), lambda: action(AT_END, N_("no final"))),
     ]
 
 
@@ -62,7 +64,7 @@ def build_editor_menu(manager, player) -> Menu:
                 action()
                 return
             pending = (action, label, weakref.ref(manager.current))
-            manager.speaker.speak(LOADING_MESSAGE)
+            manager.speaker.speak(_(LOADING_MESSAGE))
             if not listening:
                 listening = True
                 player.when_loaded(lambda error: wx.CallAfter(resume, error))
@@ -82,7 +84,7 @@ def build_editor_menu(manager, player) -> Menu:
                 action()
             except Exception:
                 logger.exception("Erro ao executar a opção %r", label)
-                manager.announcer.error(unexpected_option_message(label), RUN_OPTION)
+                manager.announcer.error(unexpected_option_message(_(label)), RUN_OPTION)
         manager.focus_window()
 
     def ready_items(items: list[MenuItem]) -> list[MenuItem]:
@@ -112,16 +114,16 @@ def build_editor_menu(manager, player) -> Menu:
 
     def remove_before() -> None:
         apply(lambda data, cursor, marked: audio_edit.remove_before(data, cursor),
-              "Trecho anterior removido.", REMOVE,
+              _("Trecho anterior removido."), REMOVE,
               lambda levels, cursor, marked: audio_edit.remove_before(levels, cursor)[0])
 
     def remove_after() -> None:
         apply(lambda data, cursor, marked: audio_edit.remove_after(data, cursor),
-              "Trecho posterior removido.", REMOVE,
+              _("Trecho posterior removido."), REMOVE,
               lambda levels, cursor, marked: audio_edit.remove_after(levels, cursor)[0])
 
     def remove_between() -> None:
-        apply(audio_edit.remove_between, "Trecho removido.", REMOVE,
+        apply(audio_edit.remove_between, _("Trecho removido."), REMOVE,
               lambda levels, cursor, marked: audio_edit.remove_between(levels, cursor, marked)[0])
 
     def choose_and_load(operation: str):
@@ -141,7 +143,7 @@ def build_editor_menu(manager, player) -> Menu:
             return
         apply(lambda data, cursor, marked: audio_edit.insert(
                   data, other, audio_edit.insert_position(data, where, cursor)),
-              f"Arquivo adicionado {text}.", ADD_AUDIO,
+              formatted("Arquivo adicionado {posição}.", posição=_(text)), ADD_AUDIO,
               lambda levels, cursor, marked: audio_edit.insert(
                   levels, original_levels(len(other)), audio_edit.insert_position(levels, where, cursor))[0])
 
@@ -154,10 +156,11 @@ def build_editor_menu(manager, player) -> Menu:
             apply(lambda data, cursor, marked: audio_edit.overlay(
                       data, other, audio_edit.background_start(data, other, where, cursor),
                       main_volume, background_volume),
-                  f"Fundo sonoro adicionado {text}.", ADD_BACKGROUND)
+                  formatted("Fundo sonoro adicionado {posição}.", posição=_(text)), ADD_BACKGROUND)
             manager.pop()
 
-        form = build_background_form(f"Fundo sonoro {text}", apply_volumes, manager.pop)
+        form = build_background_form(formatted("Fundo sonoro {posição}", posição=_(text)),
+                                     apply_volumes, manager.pop)
         manager.push(SettingsScreen(manager.parent, manager, form))
 
     def save() -> None:
@@ -166,11 +169,11 @@ def build_editor_menu(manager, player) -> Menu:
     def open_undo() -> None:
         if not player.has_changes:
             with log_operation(UNDO):
-                fail("Não há alterações para desfazer.", UNDO)
+                fail(_("Não há alterações para desfazer."), UNDO)
             return
         manager.push(ConfirmScreen(manager.parent, manager, yes_no(
-            title="Desfazer alterações",
-            question="Desfazer alterações. Deseja recuperar a última versão salva do arquivo?",
+            title=N_("Desfazer alterações"),
+            question=N_("Desfazer alterações. Deseja recuperar a última versão salva do arquivo?"),
             on_yes=confirm_undo,
             on_no=lambda: cancel_confirmation(manager),
             on_cancel=lambda: cancel_confirmation(manager),
@@ -179,30 +182,30 @@ def build_editor_menu(manager, player) -> Menu:
 
     def confirm_undo() -> None:
         player.undo()
-        done("Última versão salva recuperada.")
+        done(_("Última versão salva recuperada."))
         wx.CallAfter(manager.pop)
 
-    remove_menu = _editor_menu("Remover", ready_items([
-        MenuItem("A", "Antes do cursor", remove_before),
-        MenuItem("D", "Depois do cursor", remove_after),
-        MenuItem("E", "Entre o cursor e o ponto memorizado", remove_between),
+    remove_menu = _editor_menu(N_("Remover"), ready_items([
+        MenuItem("A", N_("Antes do cursor"), remove_before),
+        MenuItem("D", N_("Depois do cursor"), remove_after),
+        MenuItem("E", N_("Entre o cursor e o ponto memorizado"), remove_between),
     ]))
-    add_menu = _editor_menu("Adição de áudio", ready_items(_position_items(add_audio)))
-    background_menu = _editor_menu("Fundo sonoro", ready_items(_position_items(add_background)))
+    add_menu = _editor_menu(N_("Adição de áudio"), ready_items(_position_items(add_audio)))
+    background_menu = _editor_menu(N_("Fundo sonoro"), ready_items(_position_items(add_background)))
     efeitos_menu = build_effects_menu(manager, player, ready=when_ready, background=True)
-    mix_menu = _editor_menu("Misturar", [
-        MenuItem("A", "Adição de áudio", open_menu(add_menu)),
-        MenuItem("F", "Fundo sonoro", open_menu(background_menu)),
+    mix_menu = _editor_menu(N_("Misturar"), [
+        MenuItem("A", N_("Adição de áudio"), open_menu(add_menu)),
+        MenuItem("F", N_("Fundo sonoro"), open_menu(background_menu)),
     ])
     return _editor_menu(
-        "Menu de edição",
+        N_("Menu de edição"),
         [
-            MenuItem("T", "Tocar arquivo", play),
-            MenuItem("e", "efeitos", open_menu(efeitos_menu)),
-            MenuItem("R", "Remover", open_menu(remove_menu)),
-            MenuItem("M", "Misturar", open_menu(mix_menu)),
-            MenuItem("D", "Desfazer", open_undo),
-            MenuItem("S", "Salvar", save),
+            MenuItem("T", N_("Tocar arquivo"), play),
+            MenuItem("e", N_("efeitos"), open_menu(efeitos_menu)),
+            MenuItem("R", N_("Remover"), open_menu(remove_menu)),
+            MenuItem("M", N_("Misturar"), open_menu(mix_menu)),
+            MenuItem("D", N_("Desfazer"), open_undo),
+            MenuItem("S", N_("Salvar"), save),
         ],
         intro=QUESTION,
     )
@@ -242,7 +245,7 @@ def save_audio_file(manager, player, on_done: Callable[[bool], None] | None = No
         screen.finish(error is None)
         manager.pop_through(screen)
         if isinstance(error, SaveCanceled):
-            manager.speaker.speak(SAVE_CANCELED_MESSAGE)
+            manager.speaker.speak(_(SAVE_CANCELED_MESSAGE))
             report(False)
             return
         if error is not None:
@@ -252,10 +255,10 @@ def save_audio_file(manager, player, on_done: Callable[[bool], None] | None = No
                 manager.announcer.error(user_message(error), SAVE, error)
             report(False)
             return
-        message = f"Arquivo salvo: {path.name}."
+        message = formatted("Arquivo salvo: {arquivo}.", arquivo=path.name)
         if saved_rate != requested_rate:
-            message += (f" A taxa de amostragem foi de {saved_rate} Hz, a maior aceita pelo formato "
-                        f"{file_format.upper()}.")
+            message += " " + formatted("A taxa de amostragem foi de {taxa} Hz, a maior aceita pelo formato {formato}.",
+                                       taxa=saved_rate, formato=file_format.upper())
         manager.announcer.done(message)
         report(True)
 
@@ -269,7 +272,7 @@ def save_audio_file(manager, player, on_done: Callable[[bool], None] | None = No
 def cancel_confirmation(manager, message: str = CANCELED_MESSAGE) -> None:
     def back() -> None:
         manager.pop()
-        manager.speaker.speak(message)
+        manager.speaker.speak(_(message))
     wx.CallAfter(back)
 
 

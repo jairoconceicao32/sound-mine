@@ -3,6 +3,7 @@ import numpy as np
 from src.models.effects.contract import CHANNELS
 from src.models.effects.engine import PEAK_LIMIT, SCAN_FRAMES, all_finite, peak
 from src.models.effects.errors import INTERNAL_ERROR, EffectError
+from src.translator.language import N_
 
 SCALE = (25, 50, 75, 100, 125, 150, 175, 200)
 ORIGINAL_LEVEL = 100
@@ -11,9 +12,9 @@ DOWN = "down"
 TRANSITION_SECONDS = 0.01
 CLIP_LIMIT = PEAK_LIMIT
 TOLERANCE = 1e-3
-MAX_MESSAGE = "O volume máximo permitido foi atingido."
-MIN_MESSAGE = "O volume mínimo permitido foi atingido."
-DISTORTION_MESSAGE = "O volume não pode ser aumentado sem causar distorção."
+MAX_MESSAGE = N_("O volume máximo permitido foi atingido.")
+MIN_MESSAGE = N_("O volume mínimo permitido foi atingido.")
+DISTORTION_MESSAGE = N_("O volume não pode ser aumentado sem causar distorção.")
 
 
 def original_levels(length: int) -> np.ndarray:
