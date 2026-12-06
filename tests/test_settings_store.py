@@ -30,7 +30,7 @@ def decoded(path: Path) -> dict:
 
 
 def changed_settings() -> Settings:
-    return Settings(language="inglês", format="ogg", channel="Mono", sample_rate="96000",
+    return Settings(language="en", format="ogg", channel="Mono", sample_rate="96000",
                     echo_delay=2000, echo_percent=0, reverb_percent=100, reverb_delay=10,
                     memory_mb=4096, disable_sounds=True, disable_tips=True)
 
@@ -64,13 +64,29 @@ class SettingsValidationTests(unittest.TestCase):
         settings, corrected = settings_from(values)
         self.assertEqual(settings.memory_mb, 0)
         self.assertEqual(settings.channel, "Estéreo")
-        self.assertEqual(settings.language, "inglês")
+        self.assertEqual(settings.language, "en")
         self.assertEqual(set(corrected), {"memory_mb", "channel"})
 
     def test_settings_from_valid_data_has_no_corrections(self):
         settings, corrected = settings_from(asdict(changed_settings()))
         self.assertEqual(settings, changed_settings())
         self.assertEqual(corrected, ())
+
+    def test_language_default_is_system(self):
+        self.assertEqual(Settings().language, "system")
+
+    def test_old_language_values_are_converted_without_correction(self):
+        cases = [("Português", "system"), ("inglês", "en"), ("espanhol", "es")]
+        for old, new in cases:
+            with self.subTest(old=old):
+                settings, corrected = settings_from({**asdict(Settings()), "language": old})
+                self.assertEqual(settings.language, new)
+                self.assertEqual(corrected, ())
+
+    def test_unhashable_language_is_corrected(self):
+        settings, corrected = settings_from({**asdict(Settings()), "language": ["en"]})
+        self.assertEqual(settings.language, "system")
+        self.assertEqual(corrected, ("language",))
 
 
 class SettingsPathTests(unittest.TestCase):
@@ -117,7 +133,7 @@ class SettingsStoreTests(unittest.TestCase):
     def test_saved_file_hides_values(self):
         save_settings(changed_settings(), self.path)
         text = self.path.read_bytes().decode("ascii")
-        for hidden in ("inglês", "ingl", "ogg", "4096", "memory_mb", "configuracoes", "verificacao", "{"):
+        for hidden in ("Mono", "ogg", "4096", "memory_mb", "configuracoes", "verificacao", "{"):
             with self.subTest(hidden=hidden):
                 self.assertNotIn(hidden, text)
 
@@ -225,8 +241,16 @@ class SettingsStoreTests(unittest.TestCase):
         self.assertIs(result.status, LoadStatus.CORRECTED)
         self.assertEqual(result.settings.memory_mb, 0)
         self.assertFalse(result.settings.disable_tips)
-        self.assertEqual(result.settings.language, "inglês")
+        self.assertEqual(result.settings.language, "en")
         self.assertTrue(self.path.exists())
+
+    def test_old_language_value_loads_converted(self):
+        values = asdict(Settings())
+        values["language"] = "Português"
+        self.write(signed(values))
+        result = load_settings(self.path)
+        self.assertIs(result.status, LoadStatus.LOADED)
+        self.assertEqual(result.settings.language, "system")
 
     def test_signed_wrong_types_are_corrected(self):
         values = asdict(Settings())
@@ -276,7 +300,7 @@ class SettingsStoreTests(unittest.TestCase):
         text = "\n".join(logs.output)
         self.assertNotIn(self.folder.name, text)
         self.assertNotIn("9999", text)
-        self.assertNotIn("inglês", text)
+        self.assertNotIn("Mono", text)
 
 
 if __name__ == "__main__":

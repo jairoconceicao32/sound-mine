@@ -97,6 +97,15 @@ class SettingsFormTests(unittest.TestCase):
         self.form.values["language"] = "Inglês"
         self.assertEqual(self.form.values["language"], "Português")
 
+    def test_option_texts_are_spoken_instead_of_values(self):
+        field = OptionField("language", "Idioma", ["system", "en"], {"system": "Padrão do sistema"})
+        form = SettingsForm("T", [SettingsTab("A", [field])], [], {"language": "en"})
+        self.assertEqual(form.value_of(field), "en")
+        form.next_field()
+        form.change_value(-1)
+        self.assertEqual(form.values["language"], "system")
+        self.assertEqual(form.text_of(field), "Idioma: Padrão do sistema")
+
     def test_rejects_empty_options(self):
         with self.assertRaises(SettingsDefinitionError):
             OptionField("x", "X", [])
@@ -278,7 +287,7 @@ class SettingsModelTests(unittest.TestCase):
 
     def test_options_keep_current_values(self):
         self.assertEqual(OPTIONS, {
-            "language": ("Português", "inglês", "espanhol"),
+            "language": ("system", "pt", "en", "es"),
             "format": ("mp3", "m4a", "wav", "ogg"),
             "channel": ("Estéreo", "Mono"),
             "sample_rate": ("44100", "48000", "96000"),
@@ -345,10 +354,19 @@ class TemporaryFileTestCase(unittest.TestCase):
 class SettingsScreenFormTests(TemporaryFileTestCase):
     def setUp(self):
         super().setUp()
+        patcher = mock.patch("src.controllers.settings.set_language")
+        self.set_language = patcher.start()
+        self.addCleanup(patcher.stop)
         self.form = build_settings_form(self.manager, self.path)
 
     def input_fields(self) -> list:
-        return [field for tab in self.form.tabs for field in tab.fields]
+        return [field for tab in self.form.tabs for field in tab.fields if not isinstance(field, ButtonField)]
+
+    def test_general_tab_has_translation_buttons_below_language(self):
+        tab = self.form.tabs[0]
+        self.assertEqual([field.label for field in tab.fields[:3]],
+                         ["Idioma", "Instalar tradução", "Restaurar traduções originais"])
+        self.assertTrue(all(isinstance(field, ButtonField) for field in tab.fields[1:3]))
 
     def go_to_memory(self) -> None:
         names = [tab.name for tab in self.form.tabs]
@@ -356,6 +374,13 @@ class SettingsScreenFormTests(TemporaryFileTestCase):
             self.form.next_tab()
         self.form.next_field()
         self.assertEqual(self.form.current().key, "memory_mb")
+
+    def test_language_options_use_language_names(self):
+        field = self.input_fields()[0]
+        self.assertEqual(field.key, "language")
+        self.assertEqual(self.form.value_of(field), "Padrão do sistema")
+        self.assertEqual(dict(field.texts), {"system": "Padrão do sistema", "pt": "Português",
+                                             "en": "English", "es": "Español"})
 
     def test_fields_use_model_options_and_ranges(self):
         for field in self.input_fields():
@@ -410,9 +435,19 @@ class SettingsScreenFormTests(TemporaryFileTestCase):
         self.form.buttons[0].action()
         self.assertEqual(asdict(self.manager.settings), changed)
         self.assertEqual(self.manager.settings.memory_mb, 2048)
-        self.assertEqual(self.manager.settings.language, "inglês")
+        self.assertEqual(self.manager.settings.language, "pt")
         self.assertEqual(self.manager.popped, 1)
         self.assertEqual(self.manager.announcer.messages, ["Configurações salvas."])
+
+    def test_save_applies_language_before_returning(self):
+        self.form.next_field()
+        self.form.change_value(1)
+        self.form.buttons[0].action()
+        self.set_language.assert_called_once_with("pt")
+
+    def test_cancel_does_not_apply_language(self):
+        self.form.buttons[1].action()
+        self.set_language.assert_not_called()
 
     def test_save_updates_interface_sounds(self):
         self.manager.settings.disable_sounds = True
@@ -454,6 +489,17 @@ class SettingsScreenFormTests(TemporaryFileTestCase):
 
 
 class StartupSettingsTests(TemporaryFileTestCase):
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch("src.controllers.settings.set_language")
+        self.set_language = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_language_is_applied_at_startup(self):
+        save_settings(Settings(language="es"), self.path)
+        load_startup_settings(self.manager, self.path)
+        self.set_language.assert_called_once_with("es")
+
     def test_first_run_uses_defaults_silently(self):
         load_startup_settings(self.manager, self.path)
         self.assertEqual(self.manager.settings, Settings())
