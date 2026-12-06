@@ -25,6 +25,34 @@ O Sound Mine buscará oferecer compatibilidade com NVDA, JAWS e outras tecnologi
 - **Configurações:** seleção de idioma, formato de saída e qualidade de áudio.
 - **Sons de interface:** efeitos sonoros para inicialização, encerramento e navegação pelos menus.
 
+## Idiomas
+
+O Sound Mine é escrito em português e oferece traduções para inglês (English) e espanhol (Español).
+
+- O idioma é escolhido em **Configurações**, guia **Geral**, campo **Idioma**.
+- Com a opção **Padrão do sistema**, o Sound Mine usa o idioma de exibição do Windows. Se não houver tradução para ele, usa o português.
+- A troca de idioma vale ao ativar **Salvar configurações**, sem reiniciar o programa.
+- Uma frase ainda sem tradução aparece em português, e o restante continua no idioma escolhido.
+
+### Correções de tradução
+
+Correções de tradução distribuídas pelo responsável do projeto podem ser instaladas sem atualizar o programa:
+
+1. Em **Configurações**, guia **Geral**, ative **Instalar tradução**.
+2. Escolha o arquivo de tradução (`.lang`).
+
+A correção fica em `%LOCALAPPDATA%\Sound Mine\lang` e não precisa de permissão de administrador. Para voltar às traduções que acompanham o programa, use **Restaurar traduções originais**, na mesma guia.
+
+### Para tradutores
+
+As traduções ficam na pasta `lang`: `catalogo.txt` lista as frases originais, e `en.lang` e `es.lang` guardam as traduções. O editor de traduções, acessível pelo teclado e com o NVDA, é aberto com:
+
+```
+python tradutor.py
+```
+
+Para traduzir, peça o guia do tradutor ao responsável do projeto. Ele explica o editor e as regras de tradução.
+
 ## Registro de erros
 
 Quando ocorre um erro, o Sound Mine grava um registro técnico no arquivo `sound_mine.log`, na pasta `logs`, dentro da própria pasta do Sound Mine.
@@ -37,11 +65,12 @@ Se a pasta do programa não permitir gravação (por exemplo, quando ele estiver
 
 Para abrir essa pasta, pressione `Windows + R`, digite `%LOCALAPPDATA%\Sound Mine\logs` e pressione Enter. O arquivo só é criado depois do primeiro erro.
 
-O registro ajuda a investigar problemas e pode ser enviado a quem desenvolve o programa. Ele fica apenas no seu computador e não guarda nomes de arquivos, nomes de pastas pessoais, o conteúdo dos áudios, os textos falados pelo programa nem o nome dos dispositivos de som. Do arquivo de áudio, registra apenas a extensão e o tamanho. O arquivo é limitado a 1 MB, com até 3 cópias anteriores.
+O registro ajuda a investigar problemas e pode ser enviado a quem desenvolve o programa. Ele fica apenas no seu computador e não guarda nomes de arquivos, nomes de pastas pessoais, o conteúdo dos áudios, os textos falados pelo programa nem o nome dos dispositivos de som. Do arquivo de áudio, registra apenas a extensão e o tamanho. O arquivo é limitado a 1 MB, com até 3 cópias anteriores. O registro é sempre gravado em português, qualquer que seja o idioma escolhido.
 
 ## Status do projeto
 
 O Sound Mine está em fase de planejamento e desenvolvimento. As funcionalidades serão implementadas gradualmente, conforme a evolução das regras de negócio.
+
 ## Licença
 
 O Sound Mine é software livre, distribuído sob a **GNU General Public License, versão 3 ou posterior** (GPL-3.0-or-later). O texto completo está no arquivo [`LICENSE`](LICENSE).

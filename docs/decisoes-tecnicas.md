@@ -11,18 +11,20 @@ Este documento registra as decisões técnicas relevantes do Sound Mine e os mot
   - `src/controllers`: modelo e definições dos menus (`menu_model.py`, `menu_navigator.py`, `main_menu.py`, `editor_menu.py`) e o formulário de configurações (`settings.py`).
   - `src/models`: gerenciamento das telas (`screen_manager.py`), os valores das configurações (`settings.py`), o player (`audio_player.py`) e as operações de edição (`audio_edit.py`).
   - `src/view`: telas, exibição, teclado, fala e mensagens.
+  - `src/translator`: tradução da interface (DT13).
 - Testes em `tests/`, com `unittest` da biblioteca padrão.
 - A versão do programa fica na variável global `SOUND_MINE_VER`, no ponto de entrada `sound_mine.py`, e é passada para `main(version)`. Nenhum arquivo de `src/` define a versão. Valor atual: `Sound Mine 0.1.0 DEV`.
 - O código não leva comentários nem docstrings.
 
 **Execução:** `python sound_mine.py`
+**Editor de traduções:** `python tradutor.py` (DT13)
 **Testes:** `python -m unittest`
 
 ## DT02 — Sistema próprio de menus
 
 O Sound Mine não utiliza barra de menus, menus suspensos, submenus nem listas nativas do Windows.
 
-**Motivo:** listas e menus nativos fazem o leitor de tela anunciar "lista", "painel" ou o menu do sistema, e podem gerar leituras duplicadas. A mesma abordagem já foi validada no Over Drive.
+**Motivo:** listas e menus nativos fazem o leitor de tela anunciar "lista", "painel" ou o menu do sistema, e podem gerar leituras duplicadas.
 
 **Como funciona:**
 
@@ -82,7 +84,7 @@ O Sound Mine não utiliza barra de menus, menus suspensos, submenus nem listas n
 
 **Fala:** feita pela biblioteca `accessible_output2` (versão 0.17), que fala pelo NVDA, pelo JAWS ou, na falta deles, pela voz do Windows (SAPI).
 
-- Motivo da escolha: suporte a vários leitores de tela, licença MIT e uso já validado no Over Drive.
+- Motivo da escolha: suporte a vários leitores de tela e licença MIT.
 - Riscos: a biblioteca recebe poucas atualizações e carrega DLLs próprias.
 - Proteções: a versão está fixada em `requirements.txt`. Se a fala não iniciar, o programa continua funcionando e avisa o usuário ao abrir.
 
@@ -555,7 +557,7 @@ Nunca são gravados o nome do usuário ou do computador, nomes de arquivos e pas
 ```json
 {
   "versao": 1,
-  "configuracoes": { "language": "Português", "memory_mb": 0 },
+  "configuracoes": { "language": "system", "memory_mb": 0 },
   "verificacao": "<HMAC-SHA256>"
 }
 ```
@@ -582,3 +584,170 @@ Nunca são gravados o nome do usuário ou do computador, nomes de arquivos e pas
 - O log registra só o motivo e os nomes das configurações corrigidas, nunca o caminho nem os valores (DT11).
 
 **Gravação (`save_settings`):** cria a pasta se preciso, grava num arquivo temporário na mesma pasta e só depois substitui o arquivo (`os.replace`). Se falhar, o temporário é apagado, o arquivo anterior fica como estava e é lançado `SettingsSaveError`.
+
+## DT13 — Internacionalização
+
+Regras de comportamento em RN01.2 (`docs/regras_negocio.md`).
+
+**Situação:** implementado. Etapas 1 a 8 concluídas (seção "Etapas", ao final).
+
+**Escolha do sistema:**
+
+- Sistema próprio de tradução, com arquivos de texto `.lang`: um catálogo de frases, arquivos `original=tradução` e um editor de traduções separado.
+- O `gettext` (arquivos `.po` e `.mo`) foi descartado. Ele exige gerar o `.mo` a cada mudança, com o Babel ou o Poedit, e o arquivo que o tradutor edita não é o mesmo que o programa lê. O Poedit não tem a acessibilidade com o NVDA comprovada.
+- Um arquivo TOML foi descartado porque um único erro de escrita invalida o arquivo inteiro. No `.lang`, cada linha é independente.
+- **Nenhuma dependência nova.** Tudo usa a biblioteca padrão do Python (`ast`, `ctypes`, `pathlib`).
+
+**Estrutura:**
+
+```
+tradutor.py               editor de traduções, executado separadamente
+src/translator/
+  catalog.py              leitura, validação e gravação do catálogo e dos .lang
+  language.py             idioma atual, detecção do Windows, _() e N_()
+  sync.py                 sincronização do catálogo com o código
+  session.py              leitura e gravação de um idioma pelo editor
+  editor.py               telas do editor de traduções
+lang/
+  catalogo.txt            frases originais em português, com seções e dicas
+  en.lang
+  es.lang
+```
+
+- `src/translator/` é uma exceção à divisão em `controllers`, `models` e `view` (DT01): é uma parte independente, usada por todas as camadas.
+- Os arquivos `.lang` ficam em `lang/`, na raiz, fora de `src/`, como os sons em `sounds/`. São dados, não código.
+
+**Idiomas e códigos:**
+
+| Opção na lista | Valor guardado em `settings.dat` |
+|---|---|
+| Padrão do sistema | `system` |
+| Português | `pt` |
+| English | `en` |
+| Español | `es` |
+
+- O valor antigo `Português` é convertido para `system`; `inglês` e `espanhol`, para `en` e `es`. A conversão é feita na leitura das configurações (DT12), sem aviso.
+- Detecção do idioma do Windows: `GetUserDefaultUILanguage` (kernel32, por `ctypes`), que devolve o idioma de exibição. O idioma principal (`LANGID & 0x3FF`) decide: `0x16` português, `0x09` inglês, `0x0A` espanhol. Qualquer outro valor, ou falha na chamada, resulta em português. É só uma consulta ao Windows, sem executar comandos externos.
+- Não há variantes regionais (`en_US`, `es_ES`).
+
+**Formato do `.lang`:**
+
+```
+# Tradução do Sound Mine.
+# Traduza só o que vem depois do sinal de igual.
+# Não altere o que está entre chaves, como {opção}.
+
+@codigo=en
+@nome=English
+
+[Menu principal]
+# Letra de atalho de "Abrir arquivo" no menu principal.
+letra Abrir arquivo=O
+Abrir arquivo=Open file
+Erro na opção {opção}.=Error in option {opção}.
+
+[Fora do catálogo]
+Frase que saiu do programa=Phrase removed from the program
+```
+
+- UTF-8, com ou sem BOM (o Bloco de Notas pode gravar o BOM). Aceita quebras de linha do Windows e do Linux.
+- Cada linha é `original=tradução`, dividida no **primeiro** `=` sem barra antes. Espaços nas pontas são ignorados.
+- Escapes: `\=` para um sinal de igual no original, `\n` para quebra de linha e `\\` para barra invertida. Hoje nenhuma frase mostrada ao usuário contém `=`.
+- `#` inicia um comentário ou uma dica. `[Seção]` só organiza o arquivo; a busca é sempre pelo texto original.
+- `@codigo` e `@nome` identificam o idioma. **Instalar tradução** usa `@codigo`, e não o nome do arquivo.
+- Tradução vazia significa "não traduzida", e a frase aparece em português.
+- `[Fora do catálogo]` guarda traduções de frases que saíram do programa, para referência.
+
+**Catálogo (`lang/catalogo.txt`):** lista as frases originais, agrupadas por tela, com dicas para o tradutor (`##` para a nota de uma seção, `#` para a dica de uma frase). As dicas ficam no catálogo, e não no código, que não leva comentários (DT01).
+
+**Uso no código:**
+
+- `_("texto")` traduz no momento do uso. Como a tradução é sempre consultada na hora, a troca de idioma e a recarga do arquivo valem sem reiniciar.
+- `N_("texto")` só marca a frase para a sincronização, sem traduzir. É usado em constantes de módulo (por exemplo, as mensagens de `settings_store.py` e os nomes de operação de `errors.py`), que são traduzidas com `_()` quando faladas ou exibidas.
+- Marcadores com nome, entre chaves: `formatted("Erro na opção {opção}.", opção=rótulo)` traduz e preenche a frase. Se a frase traduzida falhar ao ser preenchida, é usado o original. O tradutor pode mudar a ordem dos marcadores. f-strings dentro de `_()` não são permitidas, e a sincronização as aponta como erro.
+- Plural: as duas formas são frases separadas (`"{n} hora"` e `"{n} horas"`), e o código escolhe pela quantidade. Atende português, inglês e espanhol, que têm só singular e plural.
+- Os menus traduzem o rótulo e a letra de cada opção ao exibir e ao falar. A letra é a frase `letra <rótulo original>`, porque nem sempre é a inicial do rótulo (por exemplo, **X** em "Super reverberação"). Por isso, a letra não é marcada com `&` dentro do rótulo.
+- **Registro técnico sempre em português:** o nome da operação gravado no log (DT11) é o texto original; o título do erro mostrado ao usuário usa o mesmo texto traduzido.
+- Mensagens só para quem desenvolve, como as de `EffectDefinitionError` e a validação de `MenuItem`, não são traduzidas.
+- Os botões e avisos dos diálogos nativos do Windows (por exemplo, o Explorador de Arquivos) seguem o idioma do Windows. Só o título e o filtro de arquivos, que são do Sound Mine, são traduzidos.
+
+**Ordem de busca:** para o idioma em uso, vale primeiro `%LOCALAPPDATA%\Sound Mine\lang\<código>.lang` (correção instalada) e depois `lang/<código>.lang` (tradução do programa). Uma frase que falte na correção instalada é procurada na tradução do programa.
+
+**Troca de idioma e recarga:**
+
+- **Salvar configurações** chama `set_language` antes de voltar ao menu principal. Como o `Menu` traduz na hora de mostrar (etapa 4), o menu principal já aparece no idioma novo, sem ser recriado, e "Configurações salvas." é falado no idioma novo. **Cancelar** não muda o idioma. Hoje as configurações só são abertas a partir do menu principal, então não há outras telas abertas nesse momento. Se um dia elas forem abertas de outra tela, as telas abertas que guardam textos prontos precisarão ser atualizadas.
+- Um `wx.Timer` (`TRANSLATION_CHECK_MS`, em `src/main.py`), na thread da interface, chama `reload_if_changed` a cada 2 segundos. Ele compara a data de modificação (em nanossegundos) e o tamanho dos arquivos do idioma em uso, o do programa e o instalado. Se mudarem, os arquivos são lidos e validados de novo. Se algum arquivo estiver ilegível (codificação, tamanho, código de outro idioma), a tradução anterior continua valendo, e o aviso vai para o log uma única vez por alteração. Linhas com erro, como na leitura normal, só deixam aquela frase em português. Em português não há recarga. O editor grava com arquivo temporário e `os.replace`, então o programa nunca lê um arquivo pela metade.
+
+**Segurança:** os arquivos de tradução vêm de terceiros e são tratados como não confiáveis.
+
+| Risco | Proteção |
+|---|---|
+| Arquivo muito grande | Recusado acima de 512 KB; linhas acima de 2.000 caracteres são ignoradas |
+| Codificação inválida | Recusado se não for UTF-8 |
+| Linha mal escrita (sem `=`, escape inválido) | Só a linha é ignorada, e a frase aparece em português |
+| Marcador `{…}` faltando, sobrando ou trocado | A tradução da frase é ignorada. Os marcadores da tradução precisam ser os mesmos do original. A formatação também é protegida: se falhar, usa o original. |
+| Original repetido | Vale a primeira linha; as seguintes são ignoradas |
+| Letra de atalho vazia, com mais de um caractere ou repetida no mesmo menu | Esse menu usa as letras do português |
+| Mensagem enganosa escrita pelo tradutor | Não há proteção automática possível; as traduções distribuídas são revisadas pelo responsável do projeto |
+| Execução de código | Nenhuma: o arquivo só é lido como texto. A sincronização lê o código com `ast`, sem executá-lo. |
+
+- Todos os problemas são gravados no log com o número da linha, sem o texto da tradução (DT11).
+- **Instalar tradução** valida o arquivo inteiro antes de copiá-lo. Qualquer linha com erro recusa a instalação. A cópia é feita como em DT12: arquivo temporário na mesma pasta e depois `os.replace`.
+- Só são aceitos os códigos `en` e `es`. O arquivo é gravado com o nome montado pelo programa (`<código>.lang`), nunca com o nome escolhido pelo usuário.
+- **Restaurar traduções originais** apaga apenas `en.lang` e `es.lang` da pasta do usuário.
+
+**Sincronização (`python -m src.translator.sync`):**
+
+- Lê os arquivos de `src/` com `ast` e encontra as chamadas `_()`, `N_()` e `formatted()` com texto literal. Chamadas com uma constante, como `_(OPEN_FILE)`, são aceitas: a frase é encontrada no `N_()` da constante. Para cada opção com letra, cria também a frase `letra <rótulo>`. Uma opção com letra é `MenuItem("A", N_("rótulo"), ...)`, uma tupla `("A", N_("rótulo"), ...)` (como `VOLUME_ITEMS`) ou `EffectSpec(key="E", label=N_("Eco"), ...)`.
+- Frases novas entram no catálogo na seção ligada ao arquivo de origem, por uma tabela em `sync.py` (por exemplo, `main_menu.py` → "Menu principal"). Arquivos fora da tabela mandam as frases para `[Novas frases]`. Frases que já estão no catálogo nunca são movidas, então uma reorganização feita à mão é respeitada.
+- Frases que saíram do código vão para `[Fora do catálogo]` nos `.lang`, com a tradução preservada.
+- Aponta como erro: f-string marcada para tradução, arquivo de código que não pode ser lido, marcadores da tradução diferentes do original, letra com mais de um caractere e letra repetida num mesmo menu. Um menu, para essa conferência, é qualquer lista ou tupla escrita no código com duas ou mais opções com letra. O menu "Qual efeito" é montado juntando listas diferentes (volume e catálogo de efeitos), então a repetição entre um efeito e uma opção de volume só é percebida pelo programa, que volta às letras originais naquele menu e registra o aviso no log. Uma letra sem tradução conta como a letra original na conferência.
+- Ao final, mostra um resumo: frases novas e removidas do catálogo e, por idioma, quantas estão sem tradução, fora do catálogo e com erro, seguidas da lista dos erros. Termina com código 1 quando há erros, para poder ser usada em testes automáticos.
+- O catálogo e os `.lang` são regravados por inteiro, em UTF-8 e sem BOM, com arquivo temporário e `os.replace`. Cada `.lang` mantém as traduções existentes, inclusive as que estão com marcadores errados, para o tradutor corrigir.
+- Um `.lang` com linha mal escrita (sem `=`, barra invertida inválida, linha longa demais) **não é regravado**, para não perder o trabalho do tradutor. A linha aparece no resumo.
+- Frases da seção `[Novas frases]` recebem a dica "Encontrada em *arquivo*, linha *N*.". As letras de atalho recebem uma dica que cita a opção.
+
+**Editor de traduções (`python tradutor.py`):**
+
+- Programa separado, com janela própria ("Editor de traduções - *versão*"). Usa o `ScreenManager`, a fala, os sons e as mensagens do próprio Sound Mine, para ter o mesmo comportamento com o NVDA. Usa as configurações padrão (sons ligados), sem ler o `settings.dat`.
+- **Lista principal:** um item por idioma ("English: 5 pendentes de 9", "English: completa" ou "English: indisponível" quando o arquivo tem erro), **Sincronizar frases com o programa** e **Sair**. Esc fecha o editor.
+- **Lista do idioma:** "Traduzir todas as pendentes: *N*" (só quando há pendentes), uma linha por seção ("Menu principal: 3 pendentes de 8" ou "Menu principal: completa") e **Voltar**.
+- **Lista da seção:** uma linha por frase, com a tradução atual ou "pendente" ("Sair: Exit", "Abrir arquivo: pendente"), e **Voltar**. Ao voltar de uma frase, a lista fica na frase editada.
+- **Formulário da frase** (título "Menu principal, frase 3 de 8"), no padrão dos formulários de configurações (DT02), sem seletor de guias:
+  - **Original em português**: só leitura; fala a frase e, se houver, a dica ("Abrir arquivo Dica: ...").
+  - **Tradução para English**: caixa de edição nativa (`TextField`). Enter nela equivale a **Salvar e próxima**. Esc desfaz a edição; um segundo Esc volta à lista sem gravar.
+  - Botões **Salvar e próxima**, **Salvar e próxima pendente**, **Salvar e anterior**, **Voltar para a lista** (não grava) e **Copiar original**.
+  - **Copiar original** e o atalho `Ctrl+Shift+C`, que funciona em qualquer campo do formulário, copiam só a frase original, sem a dica, para a área de transferência e falam "Original copiado." (ou "Não foi possível copiar o original."). `Ctrl+C` não foi usado, para não atrapalhar o copiar dentro da caixa de tradução. O `F1` mostra as teclas do formulário, inclusive esse atalho. Peças: `Command.COPY` (`src/view/keys.py`) e os parâmetros `on_copy` e `help_lines` do `SettingsForm`.
+  - No fim da lista, fala "Fim da lista." e volta à lista. Sem mais pendentes, fala "Não há mais frases pendentes nesta lista." Na primeira frase, **Salvar e anterior** grava e fala "Esta é a primeira frase.", sem sair.
+- Grava o `.lang` a cada frase alterada, pela sessão de tradução (`src/translator/session.py`), no mesmo formato da sincronização. Com o Sound Mine aberto no mesmo idioma, a tradução nova passa a valer sozinha (etapa 5).
+- **Conferências antes de gravar:** letra de atalho com mais de um caractere e tradução longa demais para a linha do `.lang` são recusadas, com aviso falado. Marcadores diferentes do original e letra já usada em outra opção do mesmo menu pedem confirmação ("Salvar assim mesmo?", com **Não** selecionado). A conferência das letras usa os menus encontrados no código, então só funciona quando a pasta `src` existe.
+- Um `.lang` com linha mal escrita não é aberto: o editor informa o arquivo, a linha e o motivo e pede a correção no Bloco de Notas, para não perder o trabalho do tradutor ao regravar.
+- Tem a opção **Sincronizar frases com o programa**, que faz o mesmo que `python -m src.translator.sync` e mostra o resumo numa caixa de mensagem. Ela só aparece quando a pasta `src` existe, ou seja, para quem tem o código-fonte.
+- Não cria idiomas novos: o programa só oferece português, inglês e espanhol. Um idioma novo exige uma versão nova do programa.
+- Os textos do editor ficam em português e não são traduzidos: quem traduz a partir do português precisa ler português.
+
+**Peças novas usadas pelo editor, reaproveitáveis no programa:**
+
+- **Lista sem letras de atalho** (`ListModel`, em `src/controllers/list_model.py`, e `ListScreen`, em `src/view/list_screen.py`), para listas longas, em que o `Menu` não serve porque exige uma letra diferente por opção. Ao abrir, fala o aviso pendente (se houver), a introdução e o item atual. Setas navegam, com som de navegação e de borda; Home e End vão às pontas; uma letra vai ao próximo item que começa com ela (sem diferenciar acentos) e não abre nada, como nas confirmações (DT09); Enter abre; Esc volta; F1 mostra a ajuda. Depois de abrir um item, a lista é atualizada.
+- **Campos novos do formulário** (`src/controllers/settings.py`): `InfoField`, só leitura e sem valor guardado, e `TextField`, texto livre numa caixa de edição nativa, com tamanho máximo, sem quebras de linha e com ação opcional para o Enter.
+
+**Testes:** leitura do `.lang` (escapes, linhas inválidas, limites, BOM), marcadores, letras repetidas, ordem de busca, conversão dos valores antigos do idioma, detecção do Windows (com a chamada simulada), troca de idioma sem reiniciar, recarga, instalação e restauração. `tests/test_repository_translations.py` confere o repositório sem gravar nada: nenhuma f-string marcada, toda frase marcada no código está no catálogo, o catálogo não tem frase que saiu do código, e cada `.lang` tem o código do idioma certo, nenhuma linha com erro, todas as frases do catálogo e nenhuma letra repetida. Quando falha, a mensagem mostra o arquivo e a linha da frase e o comando da sincronização. Assim, esquecer de sincronizar depois de marcar uma frase faz o `unittest` e o GitHub Actions falharem. Uma frase que não foi marcada continua sem aviso.
+
+**Etapas:**
+
+1. Base: `src/translator/` (leitura do `.lang`, `_()`, `N_()`, detecção do Windows) e os códigos do idioma nas configurações, com a conversão dos valores antigos. **Concluída:** `catalog.py` (`read_lang`, `parse_lang`) e `language.py` (`Translator`, `set_language`, `_`, `N_`, `formatted`, `language_text`). O campo Idioma mostra os nomes dos idiomas (`OptionField.texts`). A interface ainda não chama `set_language` nem `_()`; isso começa na etapa 2.
+2. Sincronização, com as frases do menu principal marcadas. **Concluída:** `sync.py` (`extract`, `synchronize`, `report_lines`). A ordem foi trocada a pedido do responsável do projeto: a ferramenta vem antes da tradução da interface.
+3. Editor de traduções. **Concluída:** `tradutor.py`, `src/translator/editor.py`, `src/translator/session.py`, a lista sem letras e os campos `InfoField` e `TextField`.
+4. Menu principal traduzido na interface: o programa aplica o idioma ao abrir, e os menus traduzem rótulos e letras. **Concluída:** `load_startup_settings` chama `set_language`. `Menu` ganhou `display_title`, `item_label`, `item_key` e `letters()`, e `opening_message` e `item_text` passaram a traduzir; o `MenuNavigator` procura pela letra traduzida. `MenuItem.label` e `MenuItem.key` continuam com o original, que é o que vai para o registro técnico. Letras traduzidas inválidas usam a letra original daquela opção; letras repetidas no menu fazem o menu inteiro usar as letras originais, com um único aviso no log por idioma e menu.
+5. Troca de idioma sem reiniciar e recarga automática. **Concluída.**
+6. Restante do programa, módulo por módulo, na ordem: configurações, menu de edição, efeitos, mini player, mensagens de erro. Cada módulo é sincronizado, traduzido no editor e validado com o NVDA antes do próximo.
+   - **Configurações — concluído.** O `SettingsForm` guarda os textos originais e traduz na hora de mostrar e de falar: `display_title`, `tab_message` ("Guia {guia}  ({posição} de {total})"), `text_of` e `value_of` (marcado, não marcado, em branco, `zero_text`, a palavra do sufixo, e as opções sem texto próprio, como Estéreo e Mono). Os valores guardados nas configurações continuam os originais. A tela traduz os rótulos dos controles nativos e as mensagens de texto ou valor inválido e de edição cancelada. `user_message` traduz a razão e a dica dos erros do Sound Mine, e as mensagens de carregar e salvar as configurações estão marcadas. Isso vale também para os formulários de efeitos e de fundo sonoro, quando forem marcados.
+   - **Menu de edição — concluído.** Marcados o menu de edição e os submenus (Remover, Misturar, Adição de áudio, Fundo sonoro), a confirmação de saída do editor, a de desfazer, o formulário de fundo sonoro, a tela de salvamento, o andamento do salvamento, as janelas de abrir e salvar arquivo, a linha de estado do editor ("{arquivo} - cursor em {posição} de {duração}") e as ajudas do F1 dos menus, do editor e das confirmações. O `Menu` ganhou o campo `question`: sem `intro`, a abertura é "título traduzido. pergunta traduzida", o que evita montar a frase no código. A `Confirmation` traduz título, pergunta e opções na hora de mostrar, e a letra procura a inicial da opção traduzida (Yes, No); o registro técnico continua com o rótulo original. Frases com posição usam um marcador: "Arquivo adicionado {posição}." recebe "no início", "no cursor" ou "no final", também traduzidos. As ajudas e confirmações comuns a vários menus ficam na seção "Ajuda e confirmações" do catálogo. Ficam para o módulo de mensagens de erro as razões e dicas dos erros de edição, abertura e salvamento, e o título das janelas de erro.
+   - **Efeitos — concluído.** Marcados o menu "Qual efeito" (agora com `question`), os nomes dos efeitos, o formulário de duração do fade, o processamento em segundo plano, a confirmação de substituição, a prévia (textos, ajuda e linha de estado) e as opções do efeito. O código guarda o nome original do efeito, que também vai para o registro técnico; as frases recebem o nome traduzido por marcadores (`{efeito}`, `{anterior}`, `{novo}`). Os erros próprios dos efeitos (substituição, duração maior que o trecho, erro interno) foram marcados junto. O `help_text` dos efeitos não aparece na interface e não foi marcado.
+   - **Mini player — marcado.** Estados (Reproduzindo, Pausado, Aguardando saída de som), início e fim do som, avisos da saída de som, linha de estado, teclas e ajuda do F1, na seção "Mini player" do catálogo. O tempo (`clock_time`) só tem números e não é traduzido. Falta a validação com o NVDA.
+   - **Mensagens de erro — concluído.** Marcados com `N_` os motivos e as orientações dos erros de edição (`audio_edit.py`), abertura e reprodução (`audio_player.py`), salvamento (`audio_save.py`) e volume (`effects/volume.py`), os nomes das operações e a orientação de memória (`errors.py`). Os textos continuam guardados em português na exceção e são traduzidos só por `user_message`; o registro técnico não muda. `SoundMineError` ganhou `values`, para frases com marcadores: "O arquivo será salvo no formato {formato}, definido nas configurações." e "Use a extensão {extensão}." substituem a f-string antiga, e `str(erro)` continua com o texto preenchido em português. `error_title` usa "Erro ao {operação}", com a operação traduzida, e `unexpected_option_message` usa "Ocorreu um erro inesperado na opção {opção}. Tente novamente.". As dicas do catálogo explicam as frases que completam o título e o comando que não deve ser traduzido.
+7. Instalar tradução e Restaurar traduções originais. **Concluída:**
+   - `src/translator/install.py`: `check_translation` lê o arquivo com os mesmos limites do `.lang` (512 KB, UTF-8) e recusa arquivo sem `@codigo`, português, idioma não oferecido, qualquer linha com problema e letra de atalho que não seja uma única letra ou número. Os problemas vão para o log com o número da linha, sem o texto. `install` grava em `<pasta do usuário>\<código>.lang` o texto já validado (não lê o arquivo de novo), com `write_text` (temporário e `os.replace`). `restore` apaga só `en.lang` e `es.lang`.
+   - `src/controllers/translations.py`: ações dos botões. A troca de uma correção instalada e a restauração usam a confirmação Sim/Não com **Não** selecionado; ao responder, a confirmação é fechada antes da ação. Depois de instalar ou restaurar, `reload_if_changed` aplica a mudança na hora, se for o idioma em uso.
+   - O formulário de configurações aceita botões dentro de uma guia (`ButtonField` em `SettingsTab`); os dois botões ficam logo abaixo de Idioma. `Confirmation` e `yes_no` ganharam `values`, para perguntas com marcadores. `choose_translation_file` (`src/view/file_dialog.py`) abre o Explorador com o título "Instalar tradução" e o filtro `*.lang`.
+8. Guia do tradutor e atualização do `readme.md`. **Guia feito:** a pedido do responsável do projeto, em Word e fora do repositório (`D:\git\Guia do tradutor do Sound Mine.docx`). O `readme.md` ganhou a seção Idiomas (escolha do idioma, correções de tradução e editor de traduções).
