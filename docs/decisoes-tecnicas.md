@@ -487,6 +487,7 @@ Etapa 3 do BUG04, seguindo a seção 6 do relatório técnico da etapa 1. Códig
 
 - O arquivo é `sound_mine.log`, em UTF-8, na pasta `logs` dentro da pasta do Sound Mine (`PROGRAM_LOG_FOLDER`). A pasta `logs/` está no `.gitignore`.
 - Se a pasta do programa não aceitar gravação, como numa instalação em `C:\Program Files`, o log vai automaticamente para `%LOCALAPPDATA%\Sound Mine\logs`. Se nenhuma das duas aceitar, os erros ficam só no console, com um único aviso, sem caminho.
+- No programa empacotado (`sys.frozen`), a pasta do programa não é usada: o log vai só para `%LOCALAPPDATA%\Sound Mine\logs`, fora da pasta do programa, para ser preservado nas atualizações.
 - A pasta é escolhida no primeiro registro, criando e apagando um arquivo temporário nela. A permissão do Windows não é confiável numa simples consulta (`os.access`) em pastas protegidas.
 - A localização está no `readme.md`.
 - **Mudança em relação à seção 6.5 do relatório**, que previa só o `%LOCALAPPDATA%`: a pasta do programa foi escolhida pelo responsável do projeto, pela facilidade de achar o log, mantendo o `%LOCALAPPDATA%` como reserva para a versão instalada. **Risco aceito:** o log acompanha cópias e compactações da pasta do programa. Ele não contém dados pessoais.
@@ -550,7 +551,7 @@ Nunca são gravados o nome do usuário ou do computador, nomes de arquivos e pas
 - Leitura e gravação rodam dentro de uma operação do log (DT11), para que o erro não seja registrado duas vezes.
 - **Desativar sons da interface** é guardada e aplicada ao abrir, mas os sons de abertura e de fechamento do programa sempre tocam (`ALWAYS_PLAYED`, em `InterfaceSounds`).
 
-**Local:** por enquanto, `settings.dat` na pasta do programa, ao lado de `sound_mine.py` (`SETTINGS_PATH`). O arquivo e a cópia `settings.dat.invalido` ficam fora do git (`.gitignore`). Se a pasta do programa não aceitar gravação, como numa instalação em `C:\Program Files`, as configurações não são guardadas, e o usuário é avisado. Mudar para `%APPDATA%\Sound Mine` fica para quando houver instalador.
+**Local:** rodando pelo Python, `settings.dat` na pasta do programa, ao lado de `sound_mine.py` (`SETTINGS_PATH`). O arquivo e a cópia `settings.dat.invalido` ficam fora do git (`.gitignore`). Se a pasta do programa não aceitar gravação, como numa instalação em `C:\Program Files`, as configurações não são guardadas, e o usuário é avisado. No programa empacotado (executável gerado pelo PyInstaller, `sys.frozen`), o arquivo fica em `%APPDATA%\Sound Mine\settings.dat` (`settings_path()`), fora da pasta do programa, para ser preservado nas atualizações. Se o `%APPDATA%` não existir, vale a pasta do programa.
 
 **Formato:** o conteúdo é montado em JSON (UTF-8), compactado com `zlib` e gravado em base64 (`encode`). Só usa a biblioteca padrão do Python, sem dependência nova. Aberto no Bloco de Notas, o arquivo mostra só letras e números, sem nenhum valor legível. O conteúdo, antes de compactar, é:
 

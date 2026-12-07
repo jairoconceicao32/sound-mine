@@ -9,7 +9,7 @@ Verificar se o Sound Mine guarda as configurações no arquivo `settings.dat`, n
 ## Pré-requisitos:
 - Ter o Sound Mine instalado;
 - Ter o NVDA em execução;
-- Começar sem o arquivo `settings.dat` na pasta do programa.
+- Começar sem o arquivo `settings.dat` na pasta do programa. No programa instalado, o arquivo fica em `%APPDATA%\Sound Mine`, e todas as referências à pasta do programa neste caso valem para essa pasta.
 
 ## Passos para a reprodução:
 
