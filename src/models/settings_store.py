@@ -5,6 +5,7 @@ import hmac
 import json
 import logging
 import os
+import sys
 import tempfile
 import zlib
 from dataclasses import asdict, dataclass
@@ -19,7 +20,16 @@ logger = logging.getLogger(__name__)
 
 FILE_NAME = "settings.dat"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-SETTINGS_PATH = PROJECT_ROOT / FILE_NAME
+
+
+def settings_path() -> Path:
+    base = os.environ.get("APPDATA")
+    if getattr(sys, "frozen", False) and base:
+        return Path(base) / "Sound Mine" / FILE_NAME
+    return PROJECT_ROOT / FILE_NAME
+
+
+SETTINGS_PATH = settings_path()
 INVALID_SUFFIX = ".invalido"
 MAX_FILE_BYTES = 64 * 1024
 FORMAT_VERSION = 1
