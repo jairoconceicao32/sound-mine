@@ -123,6 +123,11 @@ class FileLogTests(LogCase):
         self.assertFalse(self.local_logs.exists())
         self.assertEqual(os.listdir(self.program_logs), ["sound_mine.log"])
 
+    def test_packaged_program_logs_only_to_local_app_data(self):
+        with mock.patch.object(sys, "frozen", True, create=True):
+            folders = app_log.log_folders()
+        self.assertEqual(folders, [self.local_logs])
+
     def test_local_app_data_is_used_when_program_folder_is_not_writable(self):
         shutdown_logging()
         self.program_logs.parent.write_text("não é uma pasta")

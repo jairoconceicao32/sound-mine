@@ -1,6 +1,8 @@
 import base64
 import hashlib
 import json
+import os
+import sys
 import tempfile
 import unittest
 import zlib
@@ -19,6 +21,7 @@ from src.models.settings_store import (
     encode_bytes,
     load_settings,
     save_settings,
+    settings_path,
     signature,
 )
 
@@ -94,6 +97,19 @@ class SettingsPathTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         self.assertEqual(SETTINGS_PATH, root / "settings.dat")
         self.assertTrue((SETTINGS_PATH.parent / "sound_mine.py").is_file())
+
+    def test_packaged_program_uses_appdata(self):
+        with mock.patch.object(sys, "frozen", True, create=True), \
+                mock.patch.dict(os.environ, {"APPDATA": r"C:\Perfil\AppData\Roaming"}):
+            path = settings_path()
+        self.assertEqual(path, Path(r"C:\Perfil\AppData\Roaming") / "Sound Mine" / "settings.dat")
+
+    def test_packaged_program_without_appdata_uses_program_folder(self):
+        environment = {key: value for key, value in os.environ.items() if key != "APPDATA"}
+        with mock.patch.object(sys, "frozen", True, create=True), \
+                mock.patch.dict(os.environ, environment, clear=True):
+            path = settings_path()
+        self.assertEqual(path, SETTINGS_PATH)
 
 
 class SettingsStoreTests(unittest.TestCase):
