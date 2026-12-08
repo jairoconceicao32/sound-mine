@@ -25,6 +25,8 @@ SOURCE_FOLDER = PROJECT_ROOT / "src"
 MARKERS = ("_", "N_", "formatted")
 FILE_SECTIONS = {
     "src/controllers/main_menu.py": "Menu principal",
+    "src/controllers/updates.py": "Atualizações",
+    "src/view/notes_screen.py": "Atualizações",
     "src/controllers/settings.py": "Configurações",
     "src/models/settings.py": "Configurações",
     "src/models/settings_store.py": "Configurações",

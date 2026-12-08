@@ -408,6 +408,7 @@ def build_settings_form(manager, path: Path = SETTINGS_PATH) -> SettingsForm:
         manager.settings.memory_mb = form.values["memory_mb"]
         manager.settings.disable_sounds = form.values["disable_sounds"]
         manager.settings.disable_tips = form.values["disable_tips"]
+        manager.settings.disable_update_check = form.values["disable_update_check"]
         manager.sounds.enabled = not manager.settings.disable_sounds
         set_language(manager.settings.language)
         manager.pop()
@@ -433,6 +434,7 @@ def build_settings_form(manager, path: Path = SETTINGS_PATH) -> SettingsForm:
                             OPTIONS["sample_rate"]),
                 ToggleField("disable_sounds", N_("Desativar sons da interface")),
                 ToggleField("disable_tips", N_("Desativar dicas do programa")),
+                ToggleField("disable_update_check", N_("Desativar verificação automática de atualizações")),
             ]
             ),
             SettingsTab(N_("Efeitos de áudio"), [
@@ -475,6 +477,7 @@ def build_settings_form(manager, path: Path = SETTINGS_PATH) -> SettingsForm:
             "memory_mb": manager.settings.memory_mb,
             "disable_sounds": manager.settings.disable_sounds,
             "disable_tips": manager.settings.disable_tips,
+            "disable_update_check": manager.settings.disable_update_check,
         },
     )
     return form

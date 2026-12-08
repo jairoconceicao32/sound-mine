@@ -23,6 +23,9 @@ letra Configurações=c
 Sair=Salir
 # Letra de atalho da opção "Sair". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Sair=s
+Verificar atualizações=Buscar actualizaciones
+# Letra de atalho da opção "Verificar atualizações". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Verificar atualizações=b
 
 [Configurações]
 Padrão do sistema=Predeterminado del sistema
@@ -77,6 +80,7 @@ A tradução tem erros e não foi instalada.=La traducción tiene errores y no s
 Não foi possível instalar a tradução. Verifique se há espaço livre no disco.=No se pudo instalar la traducción. Compruebe si hay espacio libre en el disco.
 Não há traduções instaladas.=No hay traducciones instaladas.
 Não foi possível restaurar as traduções originais.=No se pudieron restaurar las traducciones originales.
+Desativar verificação automática de atualizações=Desactivar la búsqueda automática de actualizaciones
 
 [Fundo sonoro]
 Volumes=Volúmenes
@@ -146,7 +150,7 @@ Misturar=Mezclar
 # Letra de atalho da opção "Adição de áudio". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Adição de áudio=a
 # Letra de atalho da opção "Fundo sonoro". Use uma única letra, diferente das outras opções do mesmo menu.
-letra Fundo sonoro=f
+letra Fundo sonoro=m
 Menu de edição=Menú de edición
 Tocar arquivo=Reproducir archivo
 # Letra de atalho da opção "Tocar arquivo". Use uma única letra, diferente das outras opções do mesmo menu.
@@ -357,3 +361,52 @@ Ocorreu um erro inesperado na opção {opção}. Tente novamente.=Se produjo un 
 Erro=Error
 # Título da janela de erro. {operação} recebe uma das ações acima, como "abrir arquivo".
 Erro ao {operação}=Error al {operação}
+verificar atualizações=Buscar actualizaciones
+atualizar o programa=Actualizar el programa
+
+[Atualizações]
+Atualização do Sound Mine=Actualización de Sound Mine
+Verificando atualizações.=Buscando actualizaciones.
+A verificação de atualizações já está em andamento.=La búsqueda de actualizaciones ya está en curso.
+Você já está usando a versão mais recente do Sound Mine.=Ya estás utilizando la versión más reciente de Sound Mine.
+Download concluído. O Sound Mine será fechado para instalar a versão {versão} e abrirá de novo ao terminar.=Descarga completada. Sound Mine se cerrará para instalar la versión {versão} y se volverá a abrir al finalizar.
+A atualização para a versão {versão} não foi concluída. Deseja tentar instalar novamente?=La actualización a la versión {versão} no se completó. ¿Deseas intentar instalarla de nuevo?
+Download cancelado. Nada foi instalado.=Descarga cancelada. No se instaló nada.
+Baixando a atualização=Descargando la actualización
+Baixando a atualização.=Descargando la actualización.
+Cancelando o download.=Cancelando la descarga.
+Download em andamento. Aguarde o término ou pressione Esc para cancelar.=Descarga en curso. Espera a que finalice o pulsa Esc para cancelarla.
+Espaço: progresso   Esc: cancelar o download   F1: ajuda=Espacio: progreso Esc: cancelar la descarga F1: ayuda
+Espaço: informa o andamento do download.=Espacio: informa del progreso de la descarga.
+Esc: cancela o download. Nada é instalado.=Esc: cancela la descarga. No se instala nada.
+O andamento em porcentagem é informado apenas quando o download é demorado.=El progreso en porcentaje solo se muestra cuando la descarga tarda mucho tiempo.
+O Sound Mine não pode ser fechado enquanto a atualização está sendo baixada.=No se puede cerrar Sound Mine mientras se está descargando la actualización.
+Não foi possível verificar as atualizações. Confira a conexão com a internet e tente novamente.=No se pudieron buscar actualizaciones. Comprueba tu conexión a Internet e inténtalo de nuevo.
+O serviço de atualizações não respondeu corretamente. Tente novamente mais tarde.=El servicio de actualizaciones no respondió correctamente. Inténtalo de nuevo más tarde.
+As informações da nova versão estão incompletas ou inválidas. Tente novamente mais tarde.=La información de la nueva versión está incompleta o no es válida. Inténtalo de nuevo más tarde.
+O download da atualização foi interrompido. Confira a conexão com a internet e tente novamente.=La descarga de la actualización se interrumpió. Comprueba tu conexión a Internet e inténtalo de nuevo.
+O arquivo baixado está danificado e foi descartado. Nada foi instalado. Tente novamente.=El archivo descargado está dañado y se ha descartado. No se instaló nada. Inténtalo de nuevo.
+Não foi possível gravar a atualização no computador. Confira o espaço livre no disco e tente novamente.=No se pudo guardar la actualización en el equipo. Comprueba el espacio disponible en el disco e inténtalo de nuevo.
+Não foi possível baixar a atualização. Tente novamente.=No se pudo descargar la actualización. Inténtalo de nuevo.
+Não foi possível iniciar a instalação da atualização. Nada foi alterado no Sound Mine.=No se pudo iniciar la instalación de la actualización. No se realizó ningún cambio en Sound Mine.
+Baixando: {porcentagem} por cento.=Descargando: {porcentagem} por ciento.
+Uma nova versão do programa está disponível para download. Deseja baixar e instalar agora?=Hay una nueva versión del programa disponible para descargar. ¿Deseas descargarla e instalarla?
+Conferir novidades=Consultar novedades
+Novidades da versão {versão}=Novedades de la versión {versão}
+Nenhuma novidade foi informada para esta versão.=No se han indicado novedades para esta versión.
+O programa foi atualizado.=El programa se ha actualizado.
+Fechar=Serrar
+Setas, Home, End, Page Up e Page Down: leem o texto das novidades.=Flechas, Inicio, Fin, Re Pág y Av Pág: permiten leer el texto de las novedades.
+Tab: alterna entre o texto e o botão Fechar.=Tab: alterna entre el texto y el botón Cerrar.
+Esc ou o botão Fechar: volta para a atualização.=Esc o el botón Cerrar: vuelve a la actualización.
+Download concluído. O Sound Mine será fechado para aplicar a nova versão e abrirá de novo ao terminar.=Descarga completada. Sound Mine se cerrará para aplicar la nueva versión y se volverá a abrir al finalizar.
+Não foi possível aplicar a nova versão. Nada foi alterado no Sound Mine.=No se pudo aplicar la nueva versión. No se realizó ningún cambio en Sound Mine.
+O pacote da nova versão é inválido e foi descartado. Nada foi alterado no Sound Mine.=El paquete de la nueva versión no es válido y se ha descartado. No se realizó ningún cambio en Sound Mine.
+Preparando a atualização=Preparando la actualización.
+Preparando a atualização.=Preparando la actualización.
+Cancelando a preparação da atualização.=Cancelando la preparación de la actualización.
+Preparação da atualização em andamento. Aguarde o término ou pressione Esc para cancelar.=La preparación de la actualización está en curso. Espera a que finalice o pulsa Esc para cancelarla.
+Espaço: progresso   Esc: cancelar   F1: ajuda=Espacio: progreso Esc: cancelar F1: ayuda
+Espaço: informa o andamento da preparação.=Espacio: informa del progreso de la preparación.
+Esc: cancela a preparação. Nada é alterado no Sound Mine.=Esc: cancela la preparación. No se realiza ningún cambio en Sound Mine.
+Preparando: {porcentagem} por cento.=Preparando: {porcentagem} por ciento.

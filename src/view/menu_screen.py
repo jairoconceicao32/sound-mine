@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 
 import wx
 
@@ -17,8 +18,10 @@ MESSAGE_TIME_MS = 3000
 
 
 class MenuScreen(Screen):
-    def __init__(self, parent: wx.Window, manager, menu: Menu) -> None:
+    def __init__(self, parent: wx.Window, manager, menu: Menu,
+                 on_shown: Callable[[], None] | None = None) -> None:
         super().__init__(parent, manager)
+        self._on_shown = on_shown
         self._navigator = MenuNavigator(menu)
         self._view = MenuView(self)
         self._message_timer: wx.CallLater | None = None
@@ -39,6 +42,16 @@ class MenuScreen(Screen):
         self._view.show_message(message)
         self.manager.speaker.speak(message)
         self._message_timer = wx.CallLater(MESSAGE_TIME_MS, self._end_message)
+        if self._on_shown is not None:
+            wx.CallAfter(self._notify_shown)
+
+    def _notify_shown(self) -> None:
+        if not self or self.manager.current is not self:
+            return
+        try:
+            self._on_shown()
+        except Exception:
+            logger.exception("Falha ao avisar que o menu foi mostrado.")
 
     def on_deactivate(self) -> None:
         self._stop_message()

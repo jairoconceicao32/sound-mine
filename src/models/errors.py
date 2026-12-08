@@ -16,6 +16,8 @@ LOAD_SETTINGS = N_("carregar as configurações")
 SAVE_SETTINGS = N_("salvar as configurações")
 INSTALL_TRANSLATION = N_("instalar a tradução")
 RESTORE_TRANSLATIONS = N_("restaurar as traduções originais")
+CHECK_UPDATES = N_("verificar atualizações")
+UPDATE_PROGRAM = N_("atualizar o programa")
 
 
 class SoundMineError(Exception):

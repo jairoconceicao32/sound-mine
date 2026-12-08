@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from src.controllers.editor_menu import open_editor
 from src.controllers.menu_model import Menu, MenuItem
 from src.controllers.settings import build_settings_form
@@ -9,7 +11,7 @@ from src.view.file_dialog import choose_audio_file
 from src.view.settings_screen import SettingsScreen
 
 
-def build_main_menu(manager) -> Menu:
+def build_main_menu(manager, check_updates: Callable[[], None] | None = None) -> Menu:
     def open_file() -> None:
         path = choose_audio_file(manager.parent.GetTopLevelParent())
         if path is None:
@@ -24,15 +26,18 @@ def build_main_menu(manager) -> Menu:
 
     def open_settings() -> None:
         manager.push(SettingsScreen(manager.parent, manager, build_settings_form(manager)))
+    items = [
+        MenuItem("A", N_("Abrir arquivo"), open_file),
+        MenuItem("C", N_("Configurações"), open_settings),
+    ]
+    if check_updates is not None:
+        items.append(MenuItem("V", N_("Verificar atualizações"), check_updates))
+    items.append(MenuItem("S", N_("Sair"), manager.close))
     return Menu(
         title=N_("Menu principal"),
         intro=N_(
             "Menu principal. Use as setas para cima e para baixo para navegar "
             "entre as opções do programa. Enter ativa uma opção."
         ),
-        items=[
-            MenuItem("A", N_("Abrir arquivo"), open_file),
-            MenuItem("C", N_("Configurações"), open_settings),
-            MenuItem("S", N_("Sair"), manager.close),
-        ],
+        items=items,
     )

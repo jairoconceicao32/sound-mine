@@ -42,6 +42,7 @@ class Settings:
     memory_mb: int = 0
     disable_sounds: bool = False
     disable_tips: bool = False
+    disable_update_check: bool = False
 
 
 def is_valid(key: str, value: object) -> bool:

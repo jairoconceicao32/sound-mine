@@ -2,10 +2,12 @@ import wx
 
 from src.controllers.main_menu import build_main_menu
 from src.controllers.settings import load_startup_settings
+from src.controllers.updates import Updates
 from src.models.app_log import setup_logging
 from src.models.audio_output import OutputCoordinator
 from src.models.errors import START_SPEECH
 from src.models.screen_manager import ScreenManager
+from src.models.update_portable import run_apply_if_requested
 from src.models.settings import Settings
 from src.translator.language import reload_if_changed
 from src.view.announcer import Announcer
@@ -17,7 +19,9 @@ from src.view.startup_screen import StartupScreen
 TRANSLATION_CHECK_MS = 2000
 
 
-def main(version: str):
+def main(version: str, number: str):
+    if run_apply_if_requested():
+        return
     app = wx.App(False)
     frame = wx.Frame(None, title=version, size=(500, 400))
     speaker = Speaker()
@@ -40,8 +44,11 @@ def main(version: str):
     frame.Bind(wx.EVT_TIMER, lambda event: reload_if_changed(), translation_timer)
     translation_timer.Start(TRANSLATION_CHECK_MS)
 
+    updates = Updates(manager, number)
+
     def open_main_menu() -> None:
-        manager.replace(MenuScreen(manager.parent, manager, build_main_menu(manager)))
+        menu = build_main_menu(manager, updates.check_now)
+        manager.replace(MenuScreen(manager.parent, manager, menu, on_shown=updates.main_menu_shown))
 
     manager.push(StartupScreen(manager.parent, manager, open_main_menu))
 

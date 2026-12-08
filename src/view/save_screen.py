@@ -7,6 +7,7 @@ import wx
 from src.models.save_feedback import SaveFeedback, progress_text
 from src.translator.language import N_, _
 from src.view.keys import Command, KeyCommand
+from src.view.progress_bar import ProgressBar
 from src.view.screen import Screen
 
 logger = logging.getLogger(__name__)
@@ -44,7 +45,7 @@ SAVE_TEXTS = TaskTexts(SAVE_TITLE, SAVING_TEXT, CANCELING_TEXT, CLOSE_REFUSED_TE
 
 class SaveScreen(Screen):
     def __init__(self, parent: wx.Window, manager, task, file_name: str,
-                 texts: TaskTexts = SAVE_TEXTS) -> None:
+                 texts: TaskTexts = SAVE_TEXTS, show_bar: bool = False) -> None:
         super().__init__(parent, manager)
         self._task = task
         self._texts = texts
@@ -58,8 +59,11 @@ class SaveScreen(Screen):
         )
         self._status = wx.StaticText(self, label=f"{_(texts.title)}: {file_name}".rstrip(": "))
         self._keys = wx.StaticText(self, label=_(texts.keys))
+        self._bar = ProgressBar(self) if show_bar else None
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(self._status, 0, wx.ALL, 10)
+        if self._bar is not None:
+            sizer.Add(self._bar, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 10)
         sizer.Add(self._keys, 0, wx.ALL, 10)
         self.SetSizer(sizer)
         self._timer = wx.Timer(self)
@@ -127,6 +131,8 @@ class SaveScreen(Screen):
             logger.exception("Falha no retorno sonoro da tarefa em andamento.")
 
     def _sync(self) -> None:
+        if self._bar is not None:
+            self._bar.set_fraction(self._task.progress)
         text = f"{self.status_text()} {self._file_name}".rstrip()
         if self._status.GetLabel() != text:
             self._status.SetLabel(text)
