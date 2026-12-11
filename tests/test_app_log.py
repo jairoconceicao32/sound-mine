@@ -218,7 +218,10 @@ class PrivacyTests(LogCase):
     def test_speech_failure_does_not_record_spoken_text(self):
         speaker = Speaker.__new__(Speaker)
         speaker._output = mock.Mock()
-        speaker._output.speak.side_effect = RuntimeError("Arquivo salvo: Maria.mp3")
+        speaker._last = None
+        speaker._sapi_class = None
+        speaker._output.get_first_available_output.return_value.speak.side_effect = RuntimeError(
+            "Arquivo salvo: Maria.mp3")
         speaker.speak("Saída de som: Fone da Maria.")
         text = self.text()
         self.assertIn("Falha ao falar pelo leitor de tela (RuntimeError)", text)
