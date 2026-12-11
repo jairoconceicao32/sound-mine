@@ -10,6 +10,10 @@ O projeto não visa competir com os editores disponíveis no mercado, mas oferec
 
 O Sound Mine está sendo desenvolvido com foco na simplicidade de utilização, priorizando uma navegação intuitiva por teclado e uma experiência acessível.
 
+## Requisitos
+
+Windows 10 ou 11 de 64 bits. O Sound Mine não tem versão de 32 bits.
+
 ## Compatibilidade com leitores de tela
 
 O Sound Mine buscará oferecer compatibilidade com NVDA, JAWS e outras tecnologias assistivas disponíveis no mercado.

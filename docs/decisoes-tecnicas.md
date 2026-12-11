@@ -764,3 +764,20 @@ Frase que saiu do programa=Phrase removed from the program
    - `src/controllers/translations.py`: ações dos botões. A troca de uma correção instalada e a restauração usam a confirmação Sim/Não com **Não** selecionado; ao responder, a confirmação é fechada antes da ação. Depois de instalar ou restaurar, `reload_if_changed` aplica a mudança na hora, se for o idioma em uso.
    - O formulário de configurações aceita botões dentro de uma guia (`ButtonField` em `SettingsTab`); os dois botões ficam logo abaixo de Idioma. `Confirmation` e `yes_no` ganharam `values`, para perguntas com marcadores. `choose_translation_file` (`src/view/file_dialog.py`) abre o Explorador com o título "Instalar tradução" e o filtro `*.lang`.
 8. Guia do tradutor e atualização do `readme.md`. **Guia feito:** a pedido do responsável do projeto, em Word e fora do repositório (`D:\sound mine\Guia do tradutor do Sound Mine.docx`). O `readme.md` ganhou a seção Idiomas (escolha do idioma, correções de tradução e editor de traduções).
+
+## DT14 — Plataforma: apenas 64 bits
+
+**Decisão (2026-12-11):** o Sound Mine é feito apenas para Windows 10 e 11 de 64 bits (x64). Não há versão de 32 bits.
+
+- Desenvolvimento, testes e build usam o Python de 64 bits.
+- O instalador aceita Windows x64 e também Windows em processador ARM, que roda programas x64 por emulação (`ArchitecturesAllowed=x64compatible` no Inno Setup). Essa combinação ainda não foi testada com o NVDA.
+- O build do editor de traduções, quando for criado, segue a mesma regra.
+
+**Como a regra é garantida:**
+
+- `empacotamento/sound_mine.spec` para o build com erro se o Python não for de 64 bits.
+- `empacotamento/requisitos-build.txt` só tem os hashes dos pacotes `win_amd64`: num Python de 32 bits, a instalação falha.
+- O `.spec` exclui as DLLs de 32 bits dos leitores de tela e da saída de áudio, e `empacotamento/conferir_build.py` exige as DLLs de 64 bits.
+- O GitHub Actions roda os testes com o Python de 64 bits (`architecture: x64`).
+
+O código do programa não tem nenhum caminho próprio para 32 bits. A escolha da DLL de 32 ou 64 bits de cada leitor de tela é feita pela própria `accessible_output2`.

@@ -1,6 +1,10 @@
+import struct
 from pathlib import Path
 
 from PyInstaller.utils.hooks import copy_metadata
+
+if struct.calcsize("P") != 8:
+    raise SystemExit("O Sound Mine só é gerado com o Python de 64 bits.")
 
 ROOT = Path(SPECPATH).parent
 NAME = "Sound Mine"
