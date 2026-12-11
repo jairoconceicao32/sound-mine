@@ -88,6 +88,18 @@ O Sound Mine não utiliza barra de menus, menus suspensos, submenus nem listas n
 - Riscos: a biblioteca recebe poucas atualizações e carrega DLLs próprias.
 - Proteções: a versão está fixada em `requirements.txt`. Se a fala não iniciar, o programa continua funcionando e avisa o usuário ao abrir.
 
+**Troca de leitor durante o uso:** antes de cada fala, o `Speaker` (`src/view/speaker.py`) pergunta à biblioteca qual é o primeiro leitor ativo e guarda o último que usou. Quando o leitor muda (por exemplo, o NVDA é desligado e a fala passa para a voz do Windows, ou o NVDA é religado), o leitor anterior é calado antes de a nova fala começar.
+
+- Motivo: a biblioteca troca de leitor sozinha, mas não cala o anterior. Ao religar o NVDA, a voz do Windows continuava falando o que estava na fila, e as duas falas se misturavam.
+- Se calar o leitor anterior falhar, a nova fala sai mesmo assim e a falha fica no registro de erros.
+
+**Voz do Windows em segundo plano:** a fala pela voz do Windows (SAPI) é feita por uma tarefa própria (`SapiWorker`, em `src/view/speaker.py`), criada só quando essa voz é usada pela primeira vez. O programa entrega o texto e continua respondendo na hora. Os leitores de tela, como o NVDA, continuam falando direto.
+
+- Motivo: interromper a voz do Windows enquanto ela fala trava quem fez o pedido até ela parar. Medido em 2026-12-11, com o NVDA desligado: de 270 a 680 ms a cada fala, sentidos como atraso a cada tecla. O NVDA responde em menos de 1 ms. Interromper e falar numa única chamada não muda esse tempo.
+- A voz do Windows só pode ser usada pela tarefa que a criou. Por isso a tarefa cria a própria voz (`pythoncom.CoInitialize` e `SAPI5`), separada da que a biblioteca usa para saber se a voz existe.
+- Uma fala que interrompe descarta as falas que ainda estão esperando, e só a mais recente é dita. Falas que não interrompem entram na fila.
+- Se a voz não iniciar ou uma fala falhar, a falha vai para o registro de erros e o programa continua. A tarefa fecha junto com o programa.
+
 **Mensagem de abertura:** ao abrir um menu, o programa fala e mostra a mensagem de abertura do menu (`intro`, ou o título quando não houver). Depois de 3 segundos (`MESSAGE_TIME_MS`), o texto sai da janela e o item atual é falado sem interromper a mensagem. Uma seta ou letra interrompe a mensagem imediatamente. Com a opção **Desativar dicas do programa** marcada, a mensagem de abertura é apenas o título do menu.
 
 **Sons da interface:** abertura (`startup`), fechamento (`close`), navegação (`navigation`), confirmação (`confirme`) e borda do menu (`border`). Com a opção **Desativar sons da interface** marcada, `InterfaceSounds.enabled` fica falso e os sons de navegação, confirmação e borda deixam de tocar. Os sons de abertura e de fechamento sempre tocam (`ALWAYS_PLAYED`).
