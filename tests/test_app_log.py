@@ -78,7 +78,7 @@ class LogCase(unittest.TestCase):
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.base = Path(folder.name)
+        self.base = Path(folder.name).resolve()
         self.program_logs = self.base / "programa" / "logs"
         self.local_logs = self.base / "local" / "Sound Mine" / "logs"
         for patcher in (mock.patch.dict(os.environ, {"LOCALAPPDATA": str(self.base / "local")}),
