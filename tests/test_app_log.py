@@ -123,10 +123,12 @@ class FileLogTests(LogCase):
         self.assertFalse(self.local_logs.exists())
         self.assertEqual(os.listdir(self.program_logs), ["sound_mine.log"])
 
-    def test_packaged_program_logs_only_to_local_app_data(self):
-        with mock.patch.object(sys, "frozen", True, create=True):
+    def test_packaged_program_logs_next_to_the_executable(self):
+        executable = self.base / "portatil" / "Sound Mine" / "Sound Mine.exe"
+        with mock.patch.object(sys, "frozen", True, create=True), \
+                mock.patch.object(sys, "executable", str(executable)):
             folders = app_log.log_folders()
-        self.assertEqual(folders, [self.local_logs])
+        self.assertEqual(folders, [executable.parent / "logs", self.local_logs])
 
     def test_local_app_data_is_used_when_program_folder_is_not_writable(self):
         shutdown_logging()

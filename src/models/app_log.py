@@ -180,7 +180,10 @@ class SessionFileHandler(logging.handlers.RotatingFileHandler):
 
 
 def log_folders() -> list[Path]:
-    folders = [] if getattr(sys, "frozen", False) else [PROGRAM_LOG_FOLDER]
+    if getattr(sys, "frozen", False):
+        folders = [Path(sys.executable).resolve().parent / PROGRAM_LOG_FOLDER.name]
+    else:
+        folders = [PROGRAM_LOG_FOLDER]
     base = os.environ.get("LOCALAPPDATA")
     if base:
         folders.append(Path(base) / "Sound Mine" / "logs")

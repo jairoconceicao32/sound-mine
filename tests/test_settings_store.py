@@ -12,7 +12,6 @@ from unittest import mock
 
 from src.models.settings import Settings, is_valid, settings_from
 from src.models.settings_store import (
-    INVALID_SUFFIX,
     MAX_FILE_BYTES,
     SETTINGS_PATH,
     LoadStatus,
@@ -117,7 +116,7 @@ class SettingsStoreTests(unittest.TestCase):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
         self.path = Path(self.folder.name) / "Sound Mine" / "settings.dat"
-        self.invalid = self.path.with_name(self.path.name + INVALID_SUFFIX)
+        self.invalid = self.path.with_name("settings.dat.invalido")
 
     def write_raw(self, data: bytes) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -131,8 +130,11 @@ class SettingsStoreTests(unittest.TestCase):
             result = load_settings(self.path)
         self.assertIs(result.status, LoadStatus.TAMPERED)
         self.assertEqual(result.settings, Settings())
-        self.assertFalse(self.path.exists())
-        self.assertTrue(self.invalid.exists())
+        regenerated = load_settings(self.path)
+        self.assertIs(regenerated.status, LoadStatus.LOADED)
+        self.assertEqual(regenerated.settings, Settings())
+        self.assertFalse(self.invalid.exists())
+        self.assertEqual([item.name for item in self.path.parent.iterdir()], ["settings.dat"])
 
     def test_missing_file_gives_defaults(self):
         result = load_settings(self.path)
@@ -204,7 +206,6 @@ class SettingsStoreTests(unittest.TestCase):
             with self.subTest(name):
                 self.write_raw(data)
                 self.assert_tampered()
-                self.invalid.unlink()
 
     def test_edited_check_is_detected(self):
         content = signed(asdict(Settings()))
@@ -240,7 +241,6 @@ class SettingsStoreTests(unittest.TestCase):
             with self.subTest(name):
                 self.write(content)
                 self.assert_tampered()
-                self.invalid.unlink()
 
     def test_file_too_large_is_detected(self):
         self.write_raw(b"A" * (MAX_FILE_BYTES + 1))
@@ -276,12 +276,25 @@ class SettingsStoreTests(unittest.TestCase):
             result = load_settings(self.path)
         self.assertEqual(result.settings, Settings())
 
-    def test_previous_invalid_copy_is_replaced(self):
-        self.write_raw(b"antigo")
-        self.assert_tampered()
+    def test_existing_invalid_copy_is_left_untouched(self):
         self.write_raw(b"novo")
-        self.assert_tampered()
-        self.assertEqual(self.invalid.read_bytes(), b"novo")
+        self.invalid.write_bytes(b"antigo")
+        with self.assertLogs(LOGGER, "WARNING"):
+            result = load_settings(self.path)
+        self.assertIs(result.status, LoadStatus.TAMPERED)
+        self.assertEqual(self.invalid.read_bytes(), b"antigo")
+        self.assertIs(load_settings(self.path).status, LoadStatus.LOADED)
+
+    def test_failed_regeneration_gives_defaults_without_raising(self):
+        self.write_raw(b"danificado")
+        with mock.patch("src.models.settings_store.os.replace", side_effect=OSError(28, "sem espaço")), \
+                self.assertLogs(LOGGER, "WARNING") as logs:
+            result = load_settings(self.path)
+        self.assertIs(result.status, LoadStatus.TAMPERED)
+        self.assertEqual(result.settings, Settings())
+        self.assertTrue(any("ERROR" in line for line in logs.output))
+        self.assertEqual(self.path.read_bytes(), b"danificado")
+        self.assertEqual([item.name for item in self.path.parent.iterdir()], ["settings.dat"])
 
     def test_unreadable_file_gives_defaults_and_keeps_file(self):
         save_settings(changed_settings(), self.path)

@@ -30,7 +30,6 @@ def settings_path() -> Path:
 
 
 SETTINGS_PATH = settings_path()
-INVALID_SUFFIX = ".invalido"
 MAX_FILE_BYTES = 64 * 1024
 FORMAT_VERSION = 1
 VERSION_KEY = "versao"
@@ -191,8 +190,7 @@ def _unique_keys(pairs: list[tuple[str, object]]) -> dict:
 def _tampered(path: Path, reason: str) -> LoadResult:
     logger.warning("Configurações descartadas: %s.", reason)
     try:
-        os.replace(path, path.with_name(path.name + INVALID_SUFFIX))
-    except OSError as error:
-        logger.warning("Não foi possível guardar a cópia das configurações descartadas (%s, errno %s).",
-                       type(error).__name__, error.errno)
+        save_settings(Settings(), path)
+    except SettingsSaveError:
+        pass
     return LoadResult(Settings(), LoadStatus.TAMPERED)
