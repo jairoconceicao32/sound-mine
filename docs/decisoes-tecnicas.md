@@ -499,7 +499,7 @@ Etapa 3 do BUG04, seguindo a seção 6 do relatório técnico da etapa 1. Códig
 
 - O arquivo é `sound_mine.log`, em UTF-8, na pasta `logs` dentro da pasta do Sound Mine (`PROGRAM_LOG_FOLDER`). A pasta `logs/` está no `.gitignore`.
 - Se a pasta do programa não aceitar gravação, como numa instalação em `C:\Program Files`, o log vai automaticamente para `%LOCALAPPDATA%\Sound Mine\logs`. Se nenhuma das duas aceitar, os erros ficam só no console, com um único aviso, sem caminho.
-- No programa empacotado (`sys.frozen`), a pasta do programa não é usada: o log vai só para `%LOCALAPPDATA%\Sound Mine\logs`, fora da pasta do programa, para ser preservado nas atualizações.
+- No programa empacotado (`sys.frozen`), a pasta do programa é a do `Sound Mine.exe` (`sys.executable`), e não a `_internal`, que é trocada a cada atualização. O log fica em `logs`, ao lado do `Sound Mine.exe`, e a atualização do portable não toca nessa pasta: ela troca só o `Sound Mine.exe` e a `_internal`. O `%LOCALAPPDATA%\Sound Mine\logs` vale só como reserva, quando a pasta do programa não aceita gravação (decisão de 2026-12-11). Logs antigos que já estejam no `%LOCALAPPDATA%` não são movidos nem apagados. O `empacotamento/conferir_build.py` proíbe a pasta `logs` no programa gerado, para que um log de teste nunca vá junto no zip publicado.
 - A pasta é escolhida no primeiro registro, criando e apagando um arquivo temporário nela. A permissão do Windows não é confiável numa simples consulta (`os.access`) em pastas protegidas.
 - A localização está no `readme.md`.
 - **Mudança em relação à seção 6.5 do relatório**, que previa só o `%LOCALAPPDATA%`: a pasta do programa foi escolhida pelo responsável do projeto, pela facilidade de achar o log, mantendo o `%LOCALAPPDATA%` como reserva para a versão instalada. **Risco aceito:** o log acompanha cópias e compactações da pasta do programa. Ele não contém dados pessoais.
@@ -563,7 +563,7 @@ Nunca são gravados o nome do usuário ou do computador, nomes de arquivos e pas
 - Leitura e gravação rodam dentro de uma operação do log (DT11), para que o erro não seja registrado duas vezes.
 - **Desativar sons da interface** é guardada e aplicada ao abrir, mas os sons de abertura e de fechamento do programa sempre tocam (`ALWAYS_PLAYED`, em `InterfaceSounds`).
 
-**Local:** rodando pelo Python, `settings.dat` na pasta do programa, ao lado de `sound_mine.py` (`SETTINGS_PATH`). O arquivo e a cópia `settings.dat.invalido` ficam fora do git (`.gitignore`). Se a pasta do programa não aceitar gravação, como numa instalação em `C:\Program Files`, as configurações não são guardadas, e o usuário é avisado. No programa empacotado (executável gerado pelo PyInstaller, `sys.frozen`), o arquivo fica em `%APPDATA%\Sound Mine\settings.dat` (`settings_path()`), fora da pasta do programa, para ser preservado nas atualizações. Se o `%APPDATA%` não existir, vale a pasta do programa.
+**Local:** rodando pelo Python, `settings.dat` na pasta do programa, ao lado de `sound_mine.py` (`SETTINGS_PATH`). O arquivo e a cópia `settings.dat.invalido`, criada por versões anteriores, ficam fora do git (`.gitignore`). Se a pasta do programa não aceitar gravação, como numa instalação em `C:\Program Files`, as configurações não são guardadas, e o usuário é avisado. No programa empacotado (executável gerado pelo PyInstaller, `sys.frozen`), o arquivo fica em `%APPDATA%\Sound Mine\settings.dat` (`settings_path()`), fora da pasta do programa, para ser preservado nas atualizações. Se o `%APPDATA%` não existir, vale a pasta do programa.
 
 **Formato:** o conteúdo é montado em JSON (UTF-8), compactado com `zlib` e gravado em base64 (`encode`). Só usa a biblioteca padrão do Python, sem dependência nova. Aberto no Bloco de Notas, o arquivo mostra só letras e números, sem nenhum valor legível. O conteúdo, antes de compactar, é:
 
@@ -590,7 +590,7 @@ Nunca são gravados o nome do usuário ou do computador, nomes de arquivos e pas
 | Arquivo não existe | Padrões | `NEW` |
 | Lido e válido | Valores do arquivo | `LOADED` |
 | Verificação confere, mas algum valor está fora das regras, tem tipo errado ou falta | Só esses valores voltam ao padrão | `CORRECTED` |
-| Maior que 64 KB, base64 inválido, compactação danificada ou que passa de 64 KB ao descompactar ("bomba zip"), UTF-8 ou JSON inválido, chave repetida, estrutura ou versão diferente, verificação que não confere | Todos os padrões. O arquivo é renomeado para `settings.dat.invalido`. | `TAMPERED` |
+| Maior que 64 KB, base64 inválido, compactação danificada ou que passa de 64 KB ao descompactar ("bomba zip"), UTF-8 ou JSON inválido, chave repetida, estrutura ou versão diferente, verificação que não confere | Todos os padrões. Na hora, um `settings.dat` novo, com os valores padrão, é gravado no lugar do inválido (`save_settings`, com arquivo temporário e `os.replace`). Se a gravação falhar, fica só o registro no log, e o programa tenta de novo na próxima abertura. Cópias `settings.dat.invalido` de versões anteriores não são mexidas. | `TAMPERED` |
 | Sem permissão de leitura ou arquivo em uso | Padrões. O arquivo fica como está. | `UNREADABLE` |
 
 - A validação de cada valor (`is_valid` e `settings_from`, em `src/models/settings.py`) usa `OPTIONS`, `RANGES` e os padrões do `Settings`. Números precisam ser inteiros: `true`, `4.5` e `"4"` são recusados. Chaves desconhecidas são ignoradas.
@@ -770,7 +770,7 @@ Frase que saiu do programa=Phrase removed from the program
 **Decisão (2026-12-11):** o Sound Mine é feito apenas para Windows 10 e 11 de 64 bits (x64). Não há versão de 32 bits.
 
 - Desenvolvimento, testes e build usam o Python de 64 bits.
-- O instalador aceita Windows x64 e também Windows em processador ARM, que roda programas x64 por emulação (`ArchitecturesAllowed=x64compatible` no Inno Setup). Essa combinação ainda não foi testada com o NVDA.
+- O Sound Mine é distribuído só como portable, sem instalador (decisão de 2026-12-11). Não há bloqueio próprio de arquitetura: num Windows de 32 bits, o próprio Windows recusa abrir o `Sound Mine.exe`. O Windows em processador ARM roda o programa x64 por emulação. Essa combinação ainda não foi testada com o NVDA.
 - O build do editor de traduções, quando for criado, segue a mesma regra.
 
 **Como a regra é garantida:**

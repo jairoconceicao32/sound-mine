@@ -47,7 +47,8 @@ Verificar se o Sound Mine guarda as configurações no arquivo `settings.dat`, n
 2. Abrir o Sound Mine;
 3. Verificar se aparece a caixa "Erro ao carregar as configurações" com o texto "As configurações estavam danificadas ou foram alteradas fora do Sound Mine. Os valores padrão foram restaurados. Revise as opções em Configurações.";
 4. Verificar se as configurações voltaram ao padrão;
-5. Verificar que o arquivo foi renomeado para `settings.dat.invalido`.
+5. Verificar que o `settings.dat` foi criado de novo e que não apareceu o arquivo `settings.dat.invalido`;
+6. Fechar e abrir o Sound Mine de novo e verificar que o aviso não aparece mais.
 
 **Arquivo danificado:**
 
@@ -70,7 +71,7 @@ Verificar se o Sound Mine guarda as configurações no arquivo `settings.dat`, n
 - Cancelar não grava nada.
 
 ## Comportamento esperado — caminho não feliz:
-- Um arquivo alterado ou danificado é descartado, guardado como `settings.dat.invalido`, e o programa avisa e usa os padrões;
+- Um arquivo alterado ou danificado é apagado e criado de novo com os padrões, e o programa avisa;
 - Se o arquivo não puder ser gravado, as configurações valem até o programa ser fechado, e o programa avisa;
 - Os avisos são caixas de erro lidas pelo NVDA, com o título antes do texto;
 - O log registra o motivo, sem o caminho do arquivo nem os valores;

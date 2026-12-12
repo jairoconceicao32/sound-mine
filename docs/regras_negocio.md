@@ -58,10 +58,10 @@ Nesta opção, o usuário poderá definir as configurações gerais do Sound Min
 
 As configurações são organizadas em guias. Ao final de todas as guias ficam as opções **Salvar configurações** e **Cancelar**.
 
-As configurações são guardadas no arquivo `settings.dat` e carregadas ao abrir o Sound Mine (DT12). No programa instalado, o arquivo fica em `%APPDATA%\Sound Mine`; rodando pelo Python, fica na pasta do projeto.
+As configurações são guardadas no arquivo `settings.dat` e carregadas ao abrir o Sound Mine (DT12). Na versão portable, o arquivo fica em `%APPDATA%\Sound Mine`; rodando pelo Python, fica na pasta do projeto.
 
 - Na primeira vez, sem arquivo, o programa usa os valores padrão, sem aviso.
-- Se o arquivo estiver danificado ou tiver sido alterado fora do Sound Mine, o programa usa os valores padrão e informa: "As configurações estavam danificadas ou foram alteradas fora do Sound Mine. Os valores padrão foram restaurados. Revise as opções em Configurações.". O arquivo descartado é guardado como `settings.dat.invalido`.
+- Se o arquivo estiver danificado ou tiver sido alterado fora do Sound Mine, o programa usa os valores padrão e informa: "As configurações estavam danificadas ou foram alteradas fora do Sound Mine. Os valores padrão foram restaurados. Revise as opções em Configurações.". O arquivo inválido é apagado, e um novo, com os valores padrão, é criado na hora.
 - Se o arquivo não puder ser lido, por exemplo por estar aberto em outro programa, o programa usa os valores padrão e informa: "O arquivo de configurações está em uso por outro programa ou sem permissão de leitura. Os valores padrão serão usados até o programa ser fechado. Feche o programa que está usando o arquivo settings.dat e abra o Sound Mine novamente.".
 - Se um valor guardado não for mais aceito, por exemplo depois de uma atualização, só esse valor volta ao padrão, sem aviso.
 

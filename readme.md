@@ -59,17 +59,15 @@ Para traduzir, peça o guia do tradutor ao responsável do projeto. Ele explica 
 
 ## Registro de erros
 
-Quando ocorre um erro, o Sound Mine grava um registro técnico no arquivo `sound_mine.log`, na pasta `logs`, dentro da própria pasta do Sound Mine.
+Quando ocorre um erro, o Sound Mine grava um registro técnico no arquivo `sound_mine.log`, na pasta `logs`, dentro da própria pasta do Sound Mine. Na versão portable, essa pasta fica ao lado do `Sound Mine.exe`.
 
-Se a pasta do programa não permitir gravação (por exemplo, quando ele estiver instalado em `C:\Program Files`), o registro é gravado automaticamente em:
+Se a pasta do programa não permitir gravação (por exemplo, uma pasta dentro de `C:\Program Files`), o registro é gravado automaticamente em:
 
 ```
 %LOCALAPPDATA%\Sound Mine\logs\sound_mine.log
 ```
 
-No programa instalado, o registro fica sempre em `%LOCALAPPDATA%\Sound Mine\logs`.
-
-Para abrir essa pasta, pressione `Windows + R`, digite `%LOCALAPPDATA%\Sound Mine\logs` e pressione Enter. O arquivo só é criado depois do primeiro erro.
+Para abrir essa pasta de reserva, pressione `Windows + R`, digite `%LOCALAPPDATA%\Sound Mine\logs` e pressione Enter. O arquivo só é criado depois do primeiro erro.
 
 O registro ajuda a investigar problemas e pode ser enviado a quem desenvolve o programa. Ele fica apenas no seu computador e não guarda nomes de arquivos, nomes de pastas pessoais, o conteúdo dos áudios, os textos falados pelo programa nem o nome dos dispositivos de som. Do arquivo de áudio, registra apenas a extensão e o tamanho. O arquivo é limitado a 1 MB, com até 3 cópias anteriores. O registro é sempre gravado em português, qualquer que seja o idioma escolhido.
 
