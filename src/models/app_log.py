@@ -148,23 +148,30 @@ class SessionFileHandler(logging.handlers.RotatingFileHandler):
         self._folders = folders
         self._header = header
         self._resolved = False
+        self._started = False
         self.path: Path | None = None
 
+    def prepare(self) -> None:
+        if self._resolved:
+            return
+        self._resolved = True
+        self.path = self._choose_folder()
+        if self.path is None:
+            logger.warning("Nenhuma pasta disponível para o arquivo de log; os erros ficam só no console.")
+            return
+        self.baseFilename = os.path.abspath(self.path)
+
     def emit(self, record: logging.LogRecord) -> None:
-        if not self._resolved:
-            self._resolved = True
-            self.path = self._choose_folder()
-            if self.path is None:
-                logger.warning("Nenhuma pasta disponível para o arquivo de log; os erros ficam só no console.")
-                return
-            self.baseFilename = os.path.abspath(self.path)
+        self.prepare()
+        if self.path is None:
+            return
+        if not self._started:
+            self._started = True
             try:
                 self.stream = self._open()
                 self.stream.write(self._header + self.terminator)
             except Exception:
                 self.handleError(record)
-        if self.path is None:
-            return
         super().emit(record)
 
     def _choose_folder(self) -> Path | None:
@@ -225,6 +232,7 @@ def setup_logging(version: str, speech_available: bool = True, console: bool = T
     handler = SessionFileHandler(log_folders(), environment_header(version, speech_available))
     handler.setFormatter(formatter)
     _add_handler(root, handler)
+    handler.prepare()
     _install_hooks()
 
 

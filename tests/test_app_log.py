@@ -1,5 +1,6 @@
 import logging
 import os
+import shutil
 import re
 import sys
 import tempfile
@@ -111,9 +112,10 @@ class LogCase(unittest.TestCase):
 
 
 class FileLogTests(LogCase):
-    def test_nothing_is_created_before_first_record(self):
-        self.assertIsNone(self.path)
-        self.assertFalse(self.program_logs.exists())
+    def test_folder_is_created_at_start_without_file(self):
+        self.assertEqual(self.path, self.program_logs / "sound_mine.log")
+        self.assertTrue(self.program_logs.is_dir())
+        self.assertEqual(os.listdir(self.program_logs), [])
         self.assertFalse(self.local_logs.exists())
 
     def test_program_folder_is_used_first(self):
@@ -132,8 +134,12 @@ class FileLogTests(LogCase):
 
     def test_local_app_data_is_used_when_program_folder_is_not_writable(self):
         shutdown_logging()
+        shutil.rmtree(self.program_logs)
+        self.program_logs.parent.rmdir()
         self.program_logs.parent.write_text("não é uma pasta")
         setup_logging(VERSION, console=False)
+        self.assertTrue(self.local_logs.is_dir())
+        self.assertEqual(os.listdir(self.local_logs), [])
         logger.warning("primeiro")
         self.assertEqual(self.path, self.local_logs / "sound_mine.log")
         self.assertIn("primeiro", self.text())
@@ -289,12 +295,13 @@ class LogFailureTests(LogCase):
     def setUp(self) -> None:
         super().setUp()
         shutdown_logging()
+        shutil.rmtree(self.program_logs.parent)
 
     def test_no_usable_folder_keeps_program_running(self):
         self.program_logs.parent.write_text("x")
         with mock.patch.dict(os.environ, {}, clear=True):
-            setup_logging(VERSION, console=False)
             with self.assertLogs("src.models.app_log", level="WARNING") as captured:
+                setup_logging(VERSION, console=False)
                 logger.warning("continua funcionando")
                 logger.error("de novo")
         self.assertIsNone(self.path)
