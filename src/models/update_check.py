@@ -13,12 +13,11 @@ DOWNLOAD_PREFIX = f"https://github.com/{REPOSITORY}/releases/download/"
 USER_AGENT = "Sound-Mine-updater"
 TIMEOUT_SECONDS = 10
 MAX_RESPONSE_BYTES = 1024 * 1024
-MAX_INSTALLER_BYTES = 500 * 1024 * 1024
+MAX_PACKAGE_BYTES = 500 * 1024 * 1024
 MAX_NOTES_CHARS = 20000
 
 VERSION_PATTERN = re.compile(r"(\d{1,4})\.(\d{1,4})\.(\d{1,4})")
 TAG_PATTERN = re.compile(r"v(\d{1,4}\.\d{1,4}\.\d{1,4})")
-ASSET_PATTERN = re.compile(r"SoundMine-(\d{1,4}\.\d{1,4}\.\d{1,4})-setup\.exe")
 PORTABLE_PATTERN = re.compile(r"SoundMine-(\d{1,4}\.\d{1,4}\.\d{1,4})-portable\.zip")
 DIGEST_PATTERN = re.compile(r"sha256:([0-9a-f]{64})")
 
@@ -49,20 +48,12 @@ class Asset:
 class Release:
     version: Version
     tag: str
-    asset_name: str
-    download_url: str
-    size: int
-    sha256: str
+    package: Asset
     notes: str = ""
-    portable: Asset | None = None
 
     @property
     def version_text(self) -> str:
         return version_text(self.version)
-
-    @property
-    def installer(self) -> Asset:
-        return Asset(self.asset_name, self.download_url, self.size, self.sha256)
 
 
 def parse_version(text: object) -> Version | None:
@@ -86,14 +77,12 @@ def _invalid(detail: str) -> UpdateCheckError:
     return UpdateCheckError(CheckFailure.INVALID, detail)
 
 
-def _asset(assets: object, pattern: re.Pattern, version: Version, label: str, required: bool) -> Asset | None:
+def _asset(assets: object, pattern: re.Pattern, version: Version, label: str) -> Asset:
     if not isinstance(assets, list):
         raise _invalid("lista de arquivos ausente")
     found = [asset for asset in assets
              if isinstance(asset, Mapping) and isinstance(asset.get("name"), str)
              and pattern.fullmatch(asset["name"])]
-    if not found and not required:
-        return None
     if len(found) != 1:
         raise _invalid(f"{len(found)} arquivos de {label} na versão")
     asset = found[0]
@@ -103,7 +92,7 @@ def _asset(assets: object, pattern: re.Pattern, version: Version, label: str, re
     if not isinstance(url, str) or not url.startswith(DOWNLOAD_PREFIX):
         raise _invalid(f"endereço do {label} fora do repositório")
     size = asset.get("size")
-    if type(size) is not int or not 0 < size <= MAX_INSTALLER_BYTES:
+    if type(size) is not int or not 0 < size <= MAX_PACKAGE_BYTES:
         raise _invalid(f"tamanho do {label} inválido")
     digest = asset.get("digest")
     digest_match = DIGEST_PATTERN.fullmatch(digest) if isinstance(digest, str) else None
@@ -123,10 +112,8 @@ def release_from(data: object) -> Release:
         raise _invalid("marcação de versão fora do padrão")
     version = parse_version(match[1])
     assets = data.get("assets")
-    installer = _asset(assets, ASSET_PATTERN, version, "instalador", True)
-    portable = _asset(assets, PORTABLE_PATTERN, version, "portable", False)
-    return Release(version, tag, installer.name, installer.download_url, installer.size, installer.sha256,
-                   _notes(data.get("body")), portable)
+    package = _asset(assets, PORTABLE_PATTERN, version, "portable")
+    return Release(version, tag, package, _notes(data.get("body")))
 
 
 def _notes(body: object) -> str:

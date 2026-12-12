@@ -3,7 +3,6 @@ import threading
 import time
 import weakref
 from collections.abc import Callable
-from enum import Enum
 from pathlib import Path
 
 import wx
@@ -32,7 +31,6 @@ from src.models.update_install import (
     current_program_folder,
     has_marker,
     install_kind,
-    launch,
     pending_result,
     read_pending,
     update_folder,
@@ -63,10 +61,6 @@ NOTES_OPTION = N_("Conferir novidades")
 NOTES_TITLE = N_("Novidades da versão {versão}")
 NO_NOTES_TEXT = N_("Nenhuma novidade foi informada para esta versão.")
 NOTES_INDEX = 2
-CLOSING_TEXT = N_(
-    "Download concluído. O Sound Mine será fechado para instalar a versão {versão} "
-    "e abrirá de novo ao terminar."
-)
 UPDATED_TEXT = N_("O programa foi atualizado.")
 CLOSING_PORTABLE_TEXT = N_(
     "Download concluído. O Sound Mine será fechado para aplicar a nova versão e abrirá de novo ao terminar."
@@ -111,7 +105,6 @@ DOWNLOAD_MESSAGES = {
         "e tente novamente."),
 }
 DOWNLOAD_FAILED_TEXT = N_("Não foi possível baixar a atualização. Tente novamente.")
-INSTALL_FAILED_TEXT = N_("Não foi possível iniciar a instalação da atualização. Nada foi alterado no Sound Mine.")
 PORTABLE_MESSAGES = {
     PortableFailure.INVALID: N_(
         "O pacote da nova versão é inválido e foi descartado. Nada foi alterado no Sound Mine."),
@@ -164,11 +157,6 @@ def schedule_on_ui(action: Callable[[], None]) -> None:
         logger.warning("O programa foi fechado antes do fim da verificação de atualizações.")
 
 
-class UpdateMode(Enum):
-    INSTALLER = "instalador"
-    PORTABLE = "portatil"
-
-
 class Updates:
     def __init__(self, manager, installed: str,
                  check: Callable[[str], Release | None] = available_update,
@@ -176,7 +164,6 @@ class Updates:
                  folder: Callable[[], Path | None] = update_folder,
                  background: Callable[[Callable[[], None]], None] = run_in_thread,
                  schedule: Callable[[Callable[[], None]], None] = schedule_on_ui,
-                 install: Callable[[Path], None] = launch,
                  program: Callable[[], Path] = current_program_folder,
                  writable: Callable[[Path], bool] = is_writable,
                  apply_portable: Callable[[Path, Path], None] = start_apply,
@@ -191,7 +178,6 @@ class Updates:
         self._folder = folder
         self._background = background
         self._schedule = schedule
-        self._install = install
         self._program = program
         self._writable = writable
         self._apply_portable = apply_portable
@@ -232,7 +218,7 @@ class Updates:
             pass
         elif has_marker(folder):
             pending = read_pending(folder)
-            if pending is not None and pending.portable == (kind is InstallKind.PORTABLE):
+            if pending is not None:
                 self._resolve_pending(pending, folder)
                 return
             clear_folder(folder)
@@ -288,15 +274,10 @@ class Updates:
         else:
             self._offer = release
 
-    def _mode(self, release: Release) -> UpdateMode | None:
+    def _can_update(self) -> bool:
         if self._folder() is None:
-            return None
-        kind = self._kind()
-        if kind is InstallKind.INSTALLED:
-            return UpdateMode.INSTALLER
-        if kind is InstallKind.PORTABLE and release.portable is not None and self._writable(self._program()):
-            return UpdateMode.PORTABLE
-        return None
+            return False
+        return self._kind() is InstallKind.PORTABLE and self._writable(self._program())
 
     def _confirm(self, question: str, values: dict, on_yes: Callable[[], None],
                  on_no: Callable[[], None] | None = None) -> None:
@@ -307,14 +288,13 @@ class Updates:
 
     def _offer_update(self, release: Release, initial_index: int = 0, replace: bool = False) -> None:
         manager = self._manager
-        mode = self._mode(release)
-        if mode is None:
+        if not self._can_update():
             logger.info("A versão %s não pode ser instalada automaticamente nesta cópia do programa.",
                         release.version_text)
             return
 
         def accept() -> None:
-            self._download(release, mode)
+            self._download(release)
 
         def show_notes() -> None:
             self._schedule(lambda: self._show_notes(release))
@@ -372,53 +352,31 @@ class Updates:
             manager.push(screen)
         task.start()
 
-    def _download(self, release: Release, mode: UpdateMode) -> None:
+    def _download(self, release: Release) -> None:
         folder = self._folder()
-        portable = mode is UpdateMode.PORTABLE
-        asset = release.portable if portable else release.installer
+        asset = release.package
 
         def work(report: Callable[[float], None]) -> Path:
-            share = PORTABLE_DOWNLOAD_SHARE if portable else 1.0
+            share = PORTABLE_DOWNLOAD_SHARE
             path = download(asset, folder, lambda fraction: report(fraction * share))
-            if portable:
-                extract(path, staging_folder(folder),
-                        lambda fraction: report(share + fraction * (1.0 - share)))
+            extract(path, staging_folder(folder),
+                    lambda fraction: report(share + fraction * (1.0 - share)))
             return path
 
         def downloaded(path: Path) -> None:
-            self._prepare_apply(release.version_text, asset, path, folder, portable)
+            self._prepare_apply(release.version_text, asset, folder)
 
         self._run_task(work, DOWNLOAD_TEXTS, downloaded, folder, replace=True)
 
-    def _prepare_apply(self, version: str, asset: Asset, path: Path, folder: Path, portable: bool) -> None:
+    def _prepare_apply(self, version: str, asset: Asset, folder: Path) -> None:
         try:
             write_pending(folder, version, asset)
         except UpdateInstallError as error:
             clear_folder(folder)
-            self._manager.announcer.error(_(INSTALL_FAILED_TEXT), UPDATE_PROGRAM, error)
+            self._manager.announcer.error(_(APPLY_FAILED_TEXT), UPDATE_PROGRAM, error)
             return
-        if portable:
-            self._manager.announcer.done(_(CLOSING_PORTABLE_TEXT))
-            self._start_portable(folder)
-            return
-        self._manager.announcer.done(formatted(CLOSING_TEXT, versão=version))
-        self._start_installer(path, asset.size, asset.sha256, folder)
-
-    def _start_installer(self, installer: Path, size: int, sha256: str, folder: Path) -> None:
-        manager = self._manager
-        if not is_intact(installer, size, sha256):
-            clear_folder(folder)
-            manager.announcer.error(_(DOWNLOAD_MESSAGES[DownloadFailure.INTEGRITY]), UPDATE_PROGRAM)
-            return
-        with log_operation(UPDATE_PROGRAM):
-            try:
-                self._install(installer)
-            except UpdateInstallError as error:
-                clear_folder(folder)
-                manager.announcer.error(_(INSTALL_FAILED_TEXT), UPDATE_PROGRAM, error)
-                return
-        logger.info("Instalador da atualização iniciado. O programa será fechado.")
-        manager.close_now()
+        self._manager.announcer.done(_(CLOSING_PORTABLE_TEXT))
+        self._start_portable(folder)
 
     def _start_portable(self, folder: Path) -> None:
         manager = self._manager
@@ -449,8 +407,7 @@ class Updates:
         values = {"versão": pending.version_text}
         if pending_result(pending, installed) is PendingResult.SUCCESS:
             logger.info("Atualização para a versão %s concluída.", pending.version_text)
-            if pending.portable:
-                remove_backups(self._program())
+            remove_backups(self._program())
             clear_folder(folder)
             self._manager.announcer.done(_(UPDATED_TEXT))
             return
@@ -458,10 +415,7 @@ class Updates:
 
         def retry() -> None:
             self._manager.pop()
-            if pending.portable:
-                self._prepare_portable_again(pending, folder)
-                return
-            self._start_installer(pending.file, pending.size, pending.sha256, folder)
+            self._prepare_portable_again(pending, folder)
 
         self._confirm(RETRY_TEXT, values, retry)
 

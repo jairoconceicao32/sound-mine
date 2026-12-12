@@ -6,10 +6,11 @@ import urllib.error
 
 import sound_mine
 from src.models.update_check import (
-    MAX_INSTALLER_BYTES,
     MAX_NOTES_CHARS,
+    MAX_PACKAGE_BYTES,
     MAX_RESPONSE_BYTES,
     RELEASES_URL,
+    Asset,
     CheckFailure,
     Release,
     UpdateCheckError,
@@ -23,7 +24,7 @@ from src.models.update_check import (
 DIGEST = "a" * 64
 
 
-def release_data(tag="v0.2.0", name="SoundMine-0.2.0-setup.exe", **asset_changes) -> dict:
+def release_data(tag="v0.2.0", name="SoundMine-0.2.0-portable.zip", **asset_changes) -> dict:
     asset = {
         "name": name,
         "browser_download_url": f"https://github.com/jairoconceicao32/sound-mine/releases/download/{tag}/{name}",
@@ -91,9 +92,9 @@ class ReleaseTests(unittest.TestCase):
         release = release_from(release_data())
         self.assertEqual(release.version, (0, 2, 0))
         self.assertEqual(release.version_text, "0.2.0")
-        self.assertEqual(release.asset_name, "SoundMine-0.2.0-setup.exe")
-        self.assertEqual(release.size, 40_000_000)
-        self.assertEqual(release.sha256, DIGEST)
+        self.assertEqual(release.package.name, "SoundMine-0.2.0-portable.zip")
+        self.assertEqual(release.package.size, 40_000_000)
+        self.assertEqual(release.package.sha256, DIGEST)
 
     def assert_invalid(self, data) -> None:
         with self.assertRaises(UpdateCheckError) as caught:
@@ -112,7 +113,7 @@ class ReleaseTests(unittest.TestCase):
                 data[key] = True
                 self.assert_invalid(data)
 
-    def test_rejects_missing_or_duplicated_installer(self):
+    def test_rejects_missing_or_duplicated_package(self):
         data = release_data()
         data["assets"] = data["assets"][:1]
         self.assert_invalid(data)
@@ -120,18 +121,18 @@ class ReleaseTests(unittest.TestCase):
         data["assets"].append(dict(data["assets"][1]))
         self.assert_invalid(data)
 
-    def test_rejects_installer_of_another_version(self):
-        self.assert_invalid(release_data(name="SoundMine-0.1.9-setup.exe"))
+    def test_rejects_package_of_another_version(self):
+        self.assert_invalid(release_data(name="SoundMine-0.1.9-portable.zip"))
 
     def test_rejects_download_outside_repository(self):
-        for url in ("http://github.com/jairoconceicao32/sound-mine/releases/download/v0.2.0/x.exe",
-                    "https://example.com/releases/download/v0.2.0/SoundMine-0.2.0-setup.exe",
-                    "https://github.com/outro/sound-mine/releases/download/v0.2.0/x.exe"):
+        for url in ("http://github.com/jairoconceicao32/sound-mine/releases/download/v0.2.0/x.zip",
+                    "https://example.com/releases/download/v0.2.0/SoundMine-0.2.0-portable.zip",
+                    "https://github.com/outro/sound-mine/releases/download/v0.2.0/x.zip"):
             with self.subTest(url=url):
                 self.assert_invalid(release_data(browser_download_url=url))
 
     def test_rejects_invalid_size(self):
-        for size in (0, -1, MAX_INSTALLER_BYTES + 1, "10", 1.5, True):
+        for size in (0, -1, MAX_PACKAGE_BYTES + 1, "10", 1.5, True):
             with self.subTest(size=size):
                 self.assert_invalid(release_data(size=size))
 
@@ -145,36 +146,22 @@ class ReleaseTests(unittest.TestCase):
             with self.subTest(data=data):
                 self.assert_invalid(data)
 
-    def test_portable_package_is_optional(self):
-        self.assertIsNone(release_from(release_data()).portable)
+    def test_release_with_only_installer_is_invalid(self):
+        self.assert_invalid(release_data(name="SoundMine-0.2.0-setup.exe"))
 
-    def test_reads_portable_package(self):
+    def test_installer_published_with_the_package_is_ignored(self):
         data = release_data()
         data["assets"].append({
-            "name": "SoundMine-0.2.0-portable.zip",
+            "name": "SoundMine-0.2.0-setup.exe",
             "browser_download_url": "https://github.com/jairoconceicao32/sound-mine/releases/download/"
-                                    "v0.2.0/SoundMine-0.2.0-portable.zip",
-            "size": 60_000_000,
+                                    "v0.2.0/SoundMine-0.2.0-setup.exe",
+            "size": 30_000_000,
             "digest": "sha256:" + "c" * 64,
         })
-        portable = release_from(data).portable
-        self.assertEqual(portable.name, "SoundMine-0.2.0-portable.zip")
-        self.assertEqual(portable.size, 60_000_000)
-        self.assertEqual(portable.sha256, "c" * 64)
-        self.assertEqual(release_from(data).installer.name, "SoundMine-0.2.0-setup.exe")
-
-    def test_invalid_portable_package_is_rejected(self):
-        for change in ({"digest": None}, {"name": "SoundMine-0.1.9-portable.zip"},
-                       {"browser_download_url": "https://example.com/x.zip"}):
-            with self.subTest(change=change):
-                data = release_data()
-                data["assets"].append({
-                    "name": "SoundMine-0.2.0-portable.zip",
-                    "browser_download_url": "https://github.com/jairoconceicao32/sound-mine/releases/download/"
-                                            "v0.2.0/SoundMine-0.2.0-portable.zip",
-                    "size": 10, "digest": "sha256:" + "c" * 64, **change,
-                })
-                self.assert_invalid(data)
+        package = release_from(data).package
+        self.assertEqual(package.name, "SoundMine-0.2.0-portable.zip")
+        self.assertEqual(package.size, 40_000_000)
+        self.assertEqual(package.sha256, DIGEST)
 
     def test_reads_release_notes(self):
         data = release_data()
@@ -234,7 +221,7 @@ class FetchTests(unittest.TestCase):
 
 class AvailableUpdateTests(unittest.TestCase):
     def release(self, version) -> Release:
-        return Release(version, "v", "n", "u", 1, DIGEST)
+        return Release(version, "v", Asset("n", "u", 1, DIGEST))
 
     def test_offers_newer_version(self):
         release = self.release((0, 2, 0))

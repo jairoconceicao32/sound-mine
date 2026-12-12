@@ -1,22 +1,19 @@
 import json
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 from src.models.settings_store import settings_path
-from src.models.update_check import Release
+from src.models.update_check import Asset
 from src.models.update_install import (
     MARKER_NAME,
     MAX_MARKER_BYTES,
-    UNINSTALLER_NAME,
     InstallKind,
     PendingResult,
     UpdateInstallError,
     clear_folder,
     has_marker,
     install_kind,
-    launch,
     pending_result,
     read_pending,
     update_folder,
@@ -24,8 +21,8 @@ from src.models.update_install import (
 )
 
 DIGEST = "b" * 64
-NAME = "SoundMine-0.2.0-setup.exe"
-RELEASE = Release((0, 2, 0), "v0.2.0", NAME, "https://github.com/x", 1234, DIGEST)
+NAME = "SoundMine-0.2.0-portable.zip"
+PACKAGE = Asset(NAME, "https://github.com/x", 1234, DIGEST)
 
 
 class TempCase(unittest.TestCase):
@@ -37,14 +34,14 @@ class TempCase(unittest.TestCase):
 
 class InstallKindTests(TempCase):
     def test_running_from_source(self):
-        self.assertIs(install_kind(False, self.root), InstallKind.SOURCE)
+        self.assertIs(install_kind(False), InstallKind.SOURCE)
 
-    def test_installed_copy_has_the_uninstaller(self):
-        (self.root / UNINSTALLER_NAME).write_bytes(b"x")
-        self.assertIs(install_kind(True, self.root), InstallKind.INSTALLED)
+    def test_packaged_copy_is_portable(self):
+        self.assertIs(install_kind(True), InstallKind.PORTABLE)
 
-    def test_copy_without_uninstaller_is_portable(self):
-        self.assertIs(install_kind(True, self.root), InstallKind.PORTABLE)
+    def test_packaged_copy_with_old_uninstaller_is_still_portable(self):
+        (self.root / "unins000.exe").write_bytes(b"x")
+        self.assertIs(install_kind(True), InstallKind.PORTABLE)
 
 
 class FolderTests(TempCase):
@@ -78,12 +75,11 @@ class FolderTests(TempCase):
 
 class PendingTests(TempCase):
     def test_round_trip(self):
-        write_pending(self.root, "0.2.0", RELEASE.installer)
+        write_pending(self.root, "0.2.0", PACKAGE)
         self.assertTrue(has_marker(self.root))
         pending = read_pending(self.root)
         self.assertEqual(pending.version, (0, 2, 0))
         self.assertEqual(pending.file, self.root / NAME)
-        self.assertFalse(pending.portable)
         self.assertEqual(pending.size, 1234)
         self.assertEqual(pending.sha256, DIGEST)
 
@@ -99,6 +95,7 @@ class PendingTests(TempCase):
             {**valid, "versao": "0.2"},
             {**valid, "arquivo": "..\\outro.exe"},
             {**valid, "arquivo": "C:\\Windows\\x.exe"},
+            {**valid, "arquivo": "SoundMine-0.2.0-setup.exe"},
             {**valid, "tamanho": 0},
             {**valid, "tamanho": "1234"},
             {**valid, "sha256": "x"},
@@ -116,46 +113,14 @@ class PendingTests(TempCase):
 
     def test_write_failure(self):
         with self.assertRaises(UpdateInstallError):
-            write_pending(self.root / "nao_existe", "0.2.0", RELEASE.installer)
+            write_pending(self.root / "nao_existe", "0.2.0", PACKAGE)
 
     def test_result_compares_installed_version(self):
-        write_pending(self.root, "0.2.0", RELEASE.installer)
+        write_pending(self.root, "0.2.0", PACKAGE)
         pending = read_pending(self.root)
         self.assertIs(pending_result(pending, (0, 2, 0)), PendingResult.SUCCESS)
         self.assertIs(pending_result(pending, (0, 3, 0)), PendingResult.SUCCESS)
         self.assertIs(pending_result(pending, (0, 1, 0)), PendingResult.FAILED)
-
-
-class LaunchTests(TempCase):
-    def test_runs_installer_without_shell_and_with_update_arguments(self):
-        calls = []
-        installer = self.root / NAME
-        launch(installer, popen=lambda args, **kwargs: calls.append((args, kwargs)), startfile=None)
-        args, kwargs = calls[0]
-        self.assertEqual(args[0], str(installer))
-        for argument in ("/SILENT", "/SP-", "/SUPPRESSMSGBOXES", "/NORESTART", "/ATUALIZACAO=1"):
-            self.assertIn(argument, args)
-        self.assertIn(f"/LOG={self.root / 'instalacao.log'}", args)
-        self.assertNotIn("shell", kwargs)
-
-    def test_failure_to_start_is_reported(self):
-        def popen(args, **kwargs):
-            raise FileNotFoundError()
-        with self.assertRaises(UpdateInstallError):
-            launch(self.root / NAME, popen=popen, startfile=None)
-
-    def test_elevation_required_uses_windows_launch(self):
-        def popen(args, **kwargs):
-            error = OSError("elevação")
-            error.winerror = 740
-            raise error
-        calls = []
-        launch(self.root / NAME, popen=popen, startfile=lambda *args: calls.append(args))
-        path, operation, arguments = calls[0]
-        self.assertEqual(path, str(self.root / NAME))
-        self.assertEqual(operation, "open")
-        self.assertIn("/SILENT", arguments)
-        self.assertEqual(subprocess.list2cmdline(["/SILENT"]), "/SILENT")
 
 
 if __name__ == "__main__":

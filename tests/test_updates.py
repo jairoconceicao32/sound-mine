@@ -1,7 +1,9 @@
 import hashlib
+import io
 import logging
 import tempfile
 import threading
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -17,10 +19,10 @@ from src.controllers.updates import (
     CLOSING_PORTABLE_TEXT,
     DOWNLOAD_CANCELED_TEXT,
     DOWNLOAD_MESSAGES,
-    INSTALL_FAILED_TEXT,
     NO_NOTES_TEXT,
     NOTES_OPTION,
     OFFER_INSTALL,
+    PORTABLE_DOWNLOAD_SHARE,
     PORTABLE_MESSAGES,
     UPDATED_TEXT,
     UP_TO_DATE_TEXT,
@@ -36,11 +38,23 @@ from src.view.notes_screen import NotesScreen
 from src.view.save_screen import SaveScreen
 from tests.test_exit_flow import FakeAnnouncer, MainMenu, ScreenFlowCase, flush
 from tests.test_save_screen import wait_until
+from tests.test_update_portable import NEW_FILES, make_program
 
 _app: wx.App | None = None
 
-PAYLOAD = b"instalador" * 1000
-NAME = "SoundMine-0.2.0-setup.exe"
+NAME = "SoundMine-0.2.0-portable.zip"
+
+
+def zip_payload() -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("Sound Mine/", b"")
+        for name, data in NEW_FILES.items():
+            archive.writestr(name, data)
+    return buffer.getvalue()
+
+
+PAYLOAD = zip_payload()
 
 
 def setUpModule() -> None:
@@ -48,12 +62,12 @@ def setUpModule() -> None:
     _app = wx.GetApp() or wx.App(False)
 
 
-def release(version=(0, 2, 0), notes: str = "") -> Release:
+def release(version=(0, 2, 0), notes: str = "", data: bytes = PAYLOAD) -> Release:
     text = ".".join(map(str, version))
-    name = f"SoundMine-{text}-setup.exe"
-    return Release(version, f"v{text}", name,
-                   f"https://github.com/jairoconceicao32/sound-mine/releases/download/v{text}/{name}",
-                   len(PAYLOAD), hashlib.sha256(PAYLOAD).hexdigest(), notes)
+    name = f"SoundMine-{text}-portable.zip"
+    return Release(version, f"v{text}", Asset(
+        name, f"https://github.com/jairoconceicao32/sound-mine/releases/download/v{text}/{name}",
+        len(data), hashlib.sha256(data).hexdigest()), notes)
 
 
 class UpdateSettings:
@@ -76,12 +90,14 @@ class UpdatesCase(ScreenFlowCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name) / "Sound Mine" / "atualizacao"
-        self.kind = InstallKind.INSTALLED
+        self.kind = InstallKind.PORTABLE
+        self.program = make_program(self.folder.parent.parent / "portatil", "antigo")
+        self.writable = True
+        self.applied: list[tuple[Path, Path]] = []
+        self.apply_error: BaseException | None = None
         self.result: Release | None = None
         self.error: BaseException | None = None
         self.checks = 0
-        self.installed: list[Path] = []
-        self.install_error: BaseException | None = None
         self.now = 100.0
         self.delays: list[int] = []
 
@@ -95,16 +111,17 @@ class UpdatesCase(ScreenFlowCase):
             raise self.error
         return self.result
 
-    def install(self, installer: Path) -> None:
-        if self.install_error is not None:
-            raise self.install_error
-        self.installed.append(installer)
+    def apply_portable(self, staging: Path, program: Path) -> None:
+        if self.apply_error is not None:
+            raise self.apply_error
+        self.applied.append((staging, program))
 
     def updates(self, installed: str = "0.1.0", background=None) -> Updates:
         return Updates(self.manager, installed, check=self.check, kind=lambda: self.kind,
                        folder=lambda: self.folder, background=background or (lambda work: work()),
-                       schedule=wx.CallAfter, install=self.install,
-                       later=self.later, clock=lambda: self.now)
+                       schedule=wx.CallAfter,
+                       program=lambda: self.program, writable=lambda folder: self.writable,
+                       apply_portable=self.apply_portable, later=self.later, clock=lambda: self.now)
 
     def start(self, updates: Updates) -> None:
         updates.main_menu_shown()
@@ -213,20 +230,17 @@ class CheckTests(UpdatesCase):
 
 
 class PortableTests(UpdatesCase):
-    def test_copy_that_cannot_update_itself_gets_no_offer(self):
-        for kind in (InstallKind.PORTABLE, InstallKind.SOURCE):
-            with self.subTest(kind=kind):
-                self.log.clear()
-                self.kind = kind
-                self.result = release()
-                updates = self.updates()
-                self.start(updates)
-                updates.check_now()
-                flush()
-                self.assertNotIn(f"fala: {OFFER_INSTALL}", self.log)
-                self.assertEqual(self.installed, [])
-                self.assertFalse(self.folder.exists())
-                self.assertIs(self.manager.current, self.main_menu)
+    def test_copy_running_from_source_gets_no_offer(self):
+        self.kind = InstallKind.SOURCE
+        self.result = release()
+        updates = self.updates()
+        self.start(updates)
+        updates.check_now()
+        flush()
+        self.assertNotIn(f"fala: {OFFER_INSTALL}", self.log)
+        self.assertEqual(self.applied, [])
+        self.assertFalse(self.folder.exists())
+        self.assertIs(self.manager.current, self.main_menu)
 
 
 class DownloadFlowTests(UpdatesCase):
@@ -251,16 +265,6 @@ class DownloadFlowTests(UpdatesCase):
         self.start(self.updates())
         self.choose("Sim")
 
-    def test_successful_download_starts_installer_and_closes(self):
-        self.fake_download()
-        self.accept()
-        self.assertTrue(wait_until(lambda: self.installed))
-        self.assertEqual(self.installed, [self.folder / NAME])
-        self.assertTrue(any(line.startswith("concluído: Download concluído.") for line in self.log))
-        self.assertTrue((self.folder / MARKER_NAME).exists())
-        self.assertTrue((self.folder / NAME).exists())
-        self.assertTrue(wait_until(self.program_closed))
-
     def test_download_screen_shows_progress_bar_and_blocks_closing(self):
         gate = threading.Event()
         self.addCleanup(gate.set)
@@ -269,10 +273,11 @@ class DownloadFlowTests(UpdatesCase):
         self.assertTrue(wait_until(lambda: isinstance(self.manager.current, SaveScreen)))
         screen = self.manager.current
         self.assertIsNotNone(screen._bar)
-        self.assertTrue(wait_until(lambda: screen._sync() or screen._bar.fraction == 0.5))
+        expected = 0.5 * PORTABLE_DOWNLOAD_SHARE
+        self.assertTrue(wait_until(lambda: screen._sync() or screen._bar.fraction == expected))
         self.assertTrue(screen.refuses_close())
         gate.set()
-        self.assertTrue(wait_until(lambda: self.installed))
+        self.assertTrue(wait_until(lambda: self.applied))
 
     def test_cancel_with_escape(self):
         gate = threading.Event()
@@ -283,7 +288,7 @@ class DownloadFlowTests(UpdatesCase):
         self.press(wx.WXK_ESCAPE)
         gate.set()
         self.assertTrue(wait_until(lambda: f"fala: {DOWNLOAD_CANCELED_TEXT}" in self.log))
-        self.assertEqual(self.installed, [])
+        self.assertEqual(self.applied, [])
         self.assertFalse(self.folder.exists())
         self.assertFalse(self.closed())
 
@@ -299,17 +304,21 @@ class DownloadFlowTests(UpdatesCase):
                     self.choose("Sim")
                     message = f"erro [{UPDATE_PROGRAM}]: {DOWNLOAD_MESSAGES[failure]}"
                     self.assertTrue(wait_until(lambda: message in self.log))
-                self.assertEqual(self.installed, [])
+                self.assertEqual(self.applied, [])
                 self.assertFalse(self.folder.exists())
                 self.assertFalse(self.closed())
                 self.assertIs(self.manager.current, self.main_menu)
 
-    def test_installer_failure_keeps_program_open(self):
+    def test_marker_write_failure_keeps_program_open(self):
         self.fake_download()
-        self.install_error = UpdateInstallError("FileNotFoundError")
+        patcher = mock.patch.object(updates_module, "write_pending",
+                                    side_effect=UpdateInstallError("PermissionError"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.accept()
-        message = f"erro [{UPDATE_PROGRAM}]: {INSTALL_FAILED_TEXT}"
+        message = f"erro [{UPDATE_PROGRAM}]: {APPLY_FAILED_TEXT}"
         self.assertTrue(wait_until(lambda: message in self.log))
+        self.assertEqual(self.applied, [])
         self.assertFalse(self.folder.exists())
         self.assertFalse(self.closed())
 
@@ -320,14 +329,14 @@ class DownloadFlowTests(UpdatesCase):
         self.choose("Não")
         flush()
         self.assertIs(self.manager.current, self.main_menu)
-        self.assertEqual(self.installed, [])
+        self.assertEqual(self.applied, [])
 
 
 class PendingTests(UpdatesCase):
     def prepare(self, payload: bytes = PAYLOAD) -> None:
         self.folder.mkdir(parents=True)
         (self.folder / NAME).write_bytes(payload)
-        write_pending(self.folder, "0.2.0", release().installer)
+        write_pending(self.folder, "0.2.0", release().package)
 
     def test_success_is_announced_and_files_removed(self):
         self.prepare()
@@ -336,32 +345,14 @@ class PendingTests(UpdatesCase):
         self.assertFalse(self.folder.exists())
         self.assertEqual(self.checks, 0)
 
-    def test_failure_offers_retry_with_same_installer(self):
-        self.prepare()
-        self.start(self.updates("0.1.0"))
-        self.choose("Sim")
-        flush()
-        self.assertEqual(self.installed, [self.folder / NAME])
-        self.assertTrue(wait_until(self.program_closed))
-
-    def test_failure_declined_keeps_installer(self):
+    def test_failure_declined_keeps_package(self):
         self.prepare()
         self.start(self.updates("0.1.0"))
         self.choose("Não")
         flush()
         self.assertTrue((self.folder / NAME).exists())
         self.assertTrue((self.folder / MARKER_NAME).exists())
-        self.assertEqual(self.installed, [])
-
-    def test_damaged_installer_is_never_run(self):
-        self.prepare(b"alterado")
-        self.start(self.updates("0.1.0"))
-        self.choose("Sim")
-        flush()
-        self.assertEqual(self.installed, [])
-        self.assertIn(f"erro [{UPDATE_PROGRAM}]: {DOWNLOAD_MESSAGES[DownloadFailure.INTEGRITY]}", self.log)
-        self.assertFalse(self.folder.exists())
-        self.assertFalse(self.closed())
+        self.assertEqual(self.applied, [])
 
     def test_invalid_marker_is_cleaned(self):
         self.folder.mkdir(parents=True)
@@ -375,11 +366,14 @@ class PendingTests(UpdatesCase):
         self.start(self.updates())
         self.assertFalse(self.folder.exists())
 
-    def test_portable_copy_discards_installer_marker(self):
-        self.kind = InstallKind.PORTABLE
-        self.prepare()
+    def test_old_installer_marker_is_discarded(self):
+        self.folder.mkdir(parents=True)
+        old = Asset("SoundMine-0.2.0-setup.exe", "https://github.com/x", len(PAYLOAD),
+                    hashlib.sha256(PAYLOAD).hexdigest())
+        (self.folder / old.name).write_bytes(PAYLOAD)
+        write_pending(self.folder, "0.2.0", old)
         self.start(self.updates("0.1.0"))
-        self.assertEqual(self.installed, [])
+        self.assertEqual(self.applied, [])
         self.assertFalse(self.folder.exists())
         self.assertIs(self.manager.current, self.main_menu)
 
@@ -430,7 +424,7 @@ class NotesTests(UpdatesCase):
         self.letter("S")
         self.assertEqual(self.confirmation().selected, "Sim")
         self.press(wx.WXK_RETURN)
-        self.assertTrue(wait_until(lambda: self.installed))
+        self.assertTrue(wait_until(lambda: self.applied))
 
     def test_text_keys_go_to_the_text_field(self):
         screen = self.open_notes()
@@ -466,38 +460,8 @@ class SettingsTests(UpdatesCase):
 
 
 class PortableFlowTests(UpdatesCase):
-    def setUp(self) -> None:
-        super().setUp()
-        from tests.test_update_portable import NEW_FILES, make_program, write_zip
-        self.kind = InstallKind.PORTABLE
-        self.program = make_program(Path(self.folder.parent.parent) / "portatil", "antigo")
-        self.zip_bytes = write_zip(Path(self.folder.parent.parent) / "modelo.zip", NEW_FILES).read_bytes()
-        self.writable = True
-        self.applied: list[tuple[Path, Path]] = []
-        self.apply_error: BaseException | None = None
-
-    def portable_release(self, zip_bytes: bytes | None = None) -> Release:
-        data = self.zip_bytes if zip_bytes is None else zip_bytes
-        base = release()
-        asset = Asset("SoundMine-0.2.0-portable.zip", base.download_url.replace("setup.exe", "portable.zip"),
-                      len(data), hashlib.sha256(data).hexdigest())
-        return Release(base.version, base.tag, base.asset_name, base.download_url, base.size, base.sha256,
-                       "", asset)
-
-    def apply_portable(self, staging: Path, program: Path) -> None:
-        if self.apply_error is not None:
-            raise self.apply_error
-        self.applied.append((staging, program))
-
-    def updates(self, installed: str = "0.1.0", background=None) -> Updates:
-        return Updates(self.manager, installed, check=self.check, kind=lambda: self.kind,
-                       folder=lambda: self.folder, background=background or (lambda work: work()),
-                       schedule=wx.CallAfter, install=self.install,
-                       program=lambda: self.program, writable=lambda folder: self.writable,
-                       apply_portable=self.apply_portable, later=self.later, clock=lambda: self.now)
-
     def serve(self, data: bytes | None = None) -> None:
-        payload = self.zip_bytes if data is None else data
+        payload = PAYLOAD if data is None else data
 
         def fake(asset, folder, report):
             folder.mkdir(parents=True, exist_ok=True)
@@ -512,7 +476,7 @@ class PortableFlowTests(UpdatesCase):
 
     def accept(self, data: bytes | None = None) -> None:
         self.serve(data)
-        self.result = self.portable_release()
+        self.result = release()
         self.start(self.updates())
         self.assertIn(f"fala: {OFFER_INSTALL}", self.log)
         self.choose("Sim")
@@ -530,12 +494,6 @@ class PortableFlowTests(UpdatesCase):
 
     def test_read_only_folder_gets_no_offer(self):
         self.writable = False
-        self.result = self.portable_release()
-        self.start(self.updates())
-        self.assertNotIn(f"fala: {OFFER_INSTALL}", self.log)
-        self.assertIs(self.manager.current, self.main_menu)
-
-    def test_release_without_portable_package_gets_no_offer(self):
         self.result = release()
         self.start(self.updates())
         self.assertNotIn(f"fala: {OFFER_INSTALL}", self.log)
@@ -559,8 +517,8 @@ class PortableFlowTests(UpdatesCase):
 
     def prepare_pending(self, data: bytes | None = None) -> None:
         self.folder.mkdir(parents=True)
-        asset = self.portable_release().portable
-        (self.folder / asset.name).write_bytes(self.zip_bytes if data is None else data)
+        asset = release().package
+        (self.folder / asset.name).write_bytes(PAYLOAD if data is None else data)
         write_pending(self.folder, "0.2.0", asset)
 
     def test_success_removes_backups_and_announces(self):
@@ -600,7 +558,7 @@ class SourceTests(UpdatesCase):
         self.kind = InstallKind.SOURCE
         self.folder.mkdir(parents=True)
         (self.folder / NAME).write_bytes(PAYLOAD)
-        write_pending(self.folder, "0.2.0", release().installer)
+        write_pending(self.folder, "0.2.0", release().package)
         self.start(self.updates())
         self.assertTrue((self.folder / MARKER_NAME).exists())
         self.assertTrue((self.folder / NAME).exists())

@@ -365,7 +365,6 @@ Atualização do Sound Mine
 Verificando atualizações.
 A verificação de atualizações já está em andamento.
 Você já está usando a versão mais recente do Sound Mine.
-Download concluído. O Sound Mine será fechado para instalar a versão {versão} e abrirá de novo ao terminar.
 A atualização para a versão {versão} não foi concluída. Deseja tentar instalar novamente?
 Download cancelado. Nada foi instalado.
 Baixando a atualização
@@ -384,7 +383,6 @@ O download da atualização foi interrompido. Confira a conexão com a internet 
 O arquivo baixado está danificado e foi descartado. Nada foi instalado. Tente novamente.
 Não foi possível gravar a atualização no computador. Confira o espaço livre no disco e tente novamente.
 Não foi possível baixar a atualização. Tente novamente.
-Não foi possível iniciar a instalação da atualização. Nada foi alterado no Sound Mine.
 Baixando: {porcentagem} por cento.
 Uma nova versão do programa está disponível para download. Deseja baixar e instalar agora?
 Conferir novidades

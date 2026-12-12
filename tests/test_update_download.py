@@ -9,7 +9,7 @@ from unittest import mock
 
 from src.models import update_download
 from src.models.audio_save import SaveCanceled
-from src.models.update_check import Release
+from src.models.update_check import Asset, Release
 from src.models.update_download import (
     PART_SUFFIX,
     DownloadFailure,
@@ -22,14 +22,14 @@ from src.models.update_download import (
 )
 
 PAYLOAD = bytes(range(256)) * 1024
-NAME = "SoundMine-0.2.0-setup.exe"
+NAME = "SoundMine-0.2.0-portable.zip"
 
 
 def release_for(payload: bytes = PAYLOAD, size: int | None = None, sha256: str | None = None) -> Release:
-    return Release((0, 2, 0), "v0.2.0", NAME,
-                   f"https://github.com/jairoconceicao32/sound-mine/releases/download/v0.2.0/{NAME}",
-                   len(payload) if size is None else size,
-                   hashlib.sha256(payload).hexdigest() if sha256 is None else sha256)
+    return Release((0, 2, 0), "v0.2.0", Asset(
+        NAME, f"https://github.com/jairoconceicao32/sound-mine/releases/download/v0.2.0/{NAME}",
+        len(payload) if size is None else size,
+        hashlib.sha256(payload).hexdigest() if sha256 is None else sha256))
 
 
 class Response(io.BytesIO):
@@ -72,7 +72,7 @@ class DownloadTests(unittest.TestCase):
         self.progress: list[float] = []
 
     def run_download(self, opener, release: Release | None = None) -> Path:
-        return download((release or release_for()).installer, self.folder, self.progress.append, opener)
+        return download((release or release_for()).package, self.folder, self.progress.append, opener)
 
     def files(self) -> list[str]:
         return sorted(path.name for path in self.folder.iterdir()) if self.folder.exists() else []
@@ -83,7 +83,7 @@ class DownloadTests(unittest.TestCase):
         self.assertIs(caught.exception.failure, failure)
         self.assertEqual(self.files(), [])
 
-    def test_downloads_and_checks_the_installer(self):
+    def test_downloads_and_checks_the_package(self):
         path = self.run_download(opener_for(Response(PAYLOAD)))
         self.assertEqual(path, self.folder / NAME)
         self.assertEqual(path.read_bytes(), PAYLOAD)
@@ -95,7 +95,7 @@ class DownloadTests(unittest.TestCase):
     def test_request_goes_to_published_address(self):
         opener = opener_for(Response(PAYLOAD))
         self.run_download(opener)
-        self.assertEqual(opener.request.full_url, release_for().download_url)
+        self.assertEqual(opener.request.full_url, release_for().package.download_url)
 
     def test_wrong_digest_discards_the_file(self):
         self.assert_failure(DownloadFailure.INTEGRITY, opener_for(Response(PAYLOAD)),
@@ -128,7 +128,7 @@ class DownloadTests(unittest.TestCase):
             if fraction > 0.3:
                 raise SaveCanceled()
         with self.assertRaises(SaveCanceled):
-            download(release_for().installer, self.folder, report, opener_for(Response(PAYLOAD)))
+            download(release_for().package, self.folder, report, opener_for(Response(PAYLOAD)))
         self.assertEqual(self.files(), [])
 
     def test_not_enough_disk_space(self):
@@ -148,7 +148,7 @@ class DownloadTests(unittest.TestCase):
 
     def test_partial_file_uses_temporary_name(self):
         seen: list[list[str]] = []
-        download(release_for().installer, self.folder, lambda fraction: seen.append(self.files()),
+        download(release_for().package, self.folder, lambda fraction: seen.append(self.files()),
                  opener_for(Response(PAYLOAD)))
         self.assertEqual(seen[0], [NAME + PART_SUFFIX])
 
