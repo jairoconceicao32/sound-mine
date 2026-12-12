@@ -16,9 +16,9 @@ Windows 10 ou 11 de 64 bits. O Sound Mine não tem versão de 32 bits.
 
 ## Compatibilidade com leitores de tela
 
-O Sound Mine buscará oferecer compatibilidade com NVDA, JAWS e outras tecnologias assistivas disponíveis no mercado.
+O Sound Mine busca oferecer compatibilidade com NVDA, JAWS e outras tecnologias assistivas disponíveis no mercado.
 
-## Funcionalidades previstas
+## Funcionalidades do programa
 
 - **Abertura de arquivos:** seleção de arquivos por meio do Explorador de Arquivos do Windows.
 - **Formatos suportados:** MP3, M4A, WAV e OGG.
@@ -52,9 +52,10 @@ A correção fica em `%LOCALAPPDATA%\Sound Mine\lang` e não precisa de permiss�
 As traduções ficam na pasta `lang`: `catalogo.txt` lista as frases originais, e `en.lang` e `es.lang` guardam as traduções. O editor de traduções, acessível pelo teclado e com o NVDA, é aberto com:
 
 ```
-python tradutor.py
+tradutor.exe
 ```
 
+Fornecido pelo responsável do programa a quem for contribuir com traduções pro software.
 Para traduzir, peça o guia do tradutor ao responsável do projeto. Ele explica o editor e as regras de tradução.
 
 ## Registro de erros
@@ -73,7 +74,7 @@ O registro ajuda a investigar problemas e pode ser enviado a quem desenvolve o p
 
 ## Status do projeto
 
-O Sound Mine está em fase de planejamento e desenvolvimento. As funcionalidades serão implementadas gradualmente, conforme a evolução das regras de negócio.
+O Sound Mine está em constante evolução. Novas funcionalidades, melhorias e ajustes serão implementados gradualmente, conforme o desenvolvimento do projeto e o retorno dos usuários.
 
 ## Licença
 
