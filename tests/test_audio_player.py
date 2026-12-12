@@ -83,6 +83,25 @@ class PlayerCase(unittest.TestCase):
         self.outputs.check()
 
 
+class AutomaticMemoryTests(PlayerCase):
+    def test_automatic_budget_stays_stable_after_opening(self):
+        budget = self.player._memory_limit()
+        with mock.patch("src.models.memory_budget.available_memory_bytes", return_value=0):
+            self.player.wait_loaded()
+            self.player.edit(lambda data, cursor, mark: (data, cursor))
+            self.assertEqual(self.player._memory_limit(), budget)
+
+    def test_manual_limit_remains_authoritative(self):
+        self.player._memory_mb = 512
+        with mock.patch("src.models.memory_budget.available_memory_bytes", return_value=0):
+            self.assertEqual(self.player._memory_limit(), 512 * 1024 ** 2)
+
+    def test_additional_audio_checks_current_available_memory(self):
+        with mock.patch.object(audio_player, "load_audio", return_value=(self.player.data, RATE)) as load:
+            self.player.load_compatible(Path("outro.wav"))
+        load.assert_called_once_with(Path("outro.wav"), 0, RATE)
+
+
 class PlayerOutputTests(PlayerCase):
     def test_player_opens_output_at_its_rate(self):
         self.assertTrue(self.player.has_output)

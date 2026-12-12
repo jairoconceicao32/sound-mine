@@ -359,6 +359,7 @@ Erro
 Erro ao {operação}
 verificar atualizações
 atualizar o programa
+Feche outros programas para liberar memória e abra o arquivo novamente.
 
 [Atualizações]
 Atualização do Sound Mine

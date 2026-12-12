@@ -112,7 +112,7 @@ Os efeitos serão aplicados ao áudio quando as operações de edição forem im
 |---|---|---|---|
 | Memória em megabytes | Caixa de edição | 0 a 4096 (0 = Automático) | 0 (Automático) |
 
-- **Memória em megabytes:** limita o tamanho do áudio na memória, ao abrir e ao editar. Em Automático (0), o limite é de 1024 MB.
+- **Memória em megabytes:** limita o tamanho do áudio na memória, ao abrir e ao editar. Em Automático (0), o programa consulta o Windows e usa metade da memória disponível, deixando margem para o sistema e os outros programas. Se a consulta falhar, usa 1024 MB. Um valor maior que zero mantém o limite manual, até 4096 MB. O tamanho considerado é o áudio descompactado, não o tamanho do arquivo no disco.
 - As opções **Buffers para tocar** e **Buffers para gravar** foram retiradas. O Sound Mine não terá gravação de áudio, e nenhuma das duas era usada pelo programa (DT08).
 
 #### Tipos de campo

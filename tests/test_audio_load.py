@@ -147,11 +147,13 @@ class LargeFileTests(unittest.TestCase):
     def tearDownClass(cls):
         cls._folder.cleanup()
 
-    def test_ct03_automatic_memory_uses_default_limit(self):
-        self.assertEqual(memory_limit_bytes(0), 1073741824)
+    def test_ct03_automatic_memory_uses_available_memory(self):
+        with mock.patch("src.models.memory_budget.available_memory_bytes", return_value=6 * 1024 ** 3):
+            self.assertEqual(memory_limit_bytes(0), 3 * 1024 ** 3)
 
     def test_ct03_negative_memory_uses_default_limit(self):
-        self.assertEqual(memory_limit_bytes(-1), 1073741824)
+        with mock.patch("src.models.memory_budget.available_memory_bytes", return_value=None):
+            self.assertEqual(memory_limit_bytes(-1), 1073741824)
 
     def test_ct03_positive_memory_is_converted_to_bytes(self):
         for memory_mb, expected in ((1, 1048576), (512, 536870912), (2048, 2147483648)):
@@ -163,6 +165,15 @@ class LargeFileTests(unittest.TestCase):
             with self.assertRaises(AudioLoadError) as context:
                 load_audio(self.path, self.SMALL_MEMORY_MB)
         self.assertEqual(str(context.exception), self.MEMORY_MESSAGE)
+        resampler.assert_not_called()
+
+    def test_automatic_limit_refuses_audio_before_decoding_when_memory_is_low(self):
+        with mock.patch("src.models.memory_budget.available_memory_bytes", return_value=1024), \
+                mock.patch("av.AudioResampler", wraps=av.AudioResampler) as resampler:
+            with self.assertRaises(AudioLoadError) as context:
+                load_audio(self.path)
+        self.assertEqual(str(context.exception), self.MEMORY_MESSAGE)
+        self.assertIn("Feche outros programas", context.exception.hint)
         resampler.assert_not_called()
 
     def test_ct03_decoded_size_above_memory_limit_is_refused(self):

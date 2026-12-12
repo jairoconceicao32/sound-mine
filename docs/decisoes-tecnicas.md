@@ -203,6 +203,8 @@ Erros em ações de menu são registrados no log (DT11) e anunciados ao usuário
 | Qualquer opção | Erro inesperado | Ocorreu um erro inesperado na opção *X*. Tente novamente. |
 | Abertura do programa | Fala indisponível | A fala pelo leitor de tela não está disponível. Instale as dependências com: python -m pip install -r requirements.txt |
 
+Nos erros de memória, a orientação para aumentar o limite vale para a configuração manual. Em Automático, a orientação é: "Feche outros programas para liberar memória e abra o arquivo novamente."
+
 O comando de instalação nas duas últimas mensagens de dependências faz sentido enquanto o programa roda pelo código-fonte (versão DEV) e deve ser revisto na distribuição.
 
 ## DT06 — Dependências
@@ -382,7 +384,9 @@ O player usa o **PyAV** (FFmpeg) para ler o arquivo e a **sounddevice** para toc
 - Só são aceitas as quatro extensões previstas. Arquivos inexistentes ou vazios são recusados antes de chegar ao FFmpeg.
 - O formato real, identificado pelo FFmpeg, precisa corresponder à extensão. Um WAV renomeado para `.ogg` ou um M4A renomeado para `.mp3`, por exemplo, são recusados.
 - Só a primeira faixa de áudio é decodificada. Capas e vídeo são ignorados, e um arquivo sem áudio é recusado.
-- Limite de memória: a duração declarada é conferida antes de decodificar, e o tamanho real é conferido durante a decodificação, caso a duração declarada seja falsa. O limite é o campo **Memória em megabytes** das configurações. Em Automático (0), é 1024 MB (`DEFAULT_MEMORY_MB`).
+- Limite de memória: a duração declarada, a taxa de amostragem de destino e os canais permitem estimar o tamanho descompactado antes de decodificar. O tamanho real é conferido antes de copiar cada bloco, caso a duração declarada seja falsa. O limite é o campo **Memória em megabytes** das configurações. Um valor positivo continua sendo um limite manual, até 4096 MB.
+- Em Automático (0), `src/models/memory_budget.py` consulta `GlobalMemoryStatusEx` do Windows, sem dependências adicionais. O orçamento é metade do menor valor entre a RAM disponível, a capacidade disponível de comprometimento de memória e o espaço de endereçamento disponível. Não há piso nem teto de 1024 MB: pouca memória reduz o orçamento, e máquinas com mais memória podem trabalhar acima do antigo limite. Apenas se a consulta falhar, o limite de reserva é 1024 MB (`DEFAULT_MEMORY_MB`).
+- A abertura captura um orçamento antes de decodificar. O editor também captura seu orçamento ao abrir, mantendo-o estável durante edições, efeitos e prévias: a memória consumida pelo próprio áudio não diminui esse orçamento. Arquivos adicionais consultam a disponibilidade atual antes de carregar e o resultado da edição continua sujeito ao orçamento do editor. Essa estimativa não reserva RAM nem limita as alocações temporárias das bibliotecas; outros programas podem consumir memória depois da consulta.
 - Limite de tempo: a decodificação é cancelada depois de 60 segundos (`DECODE_TIME_LIMIT_SECONDS`), para que um arquivo malformado não trave o programa.
 - Qualquer erro do FFmpeg vira a mensagem "O arquivo está corrompido ou não é um áudio válido.", sem fechar o programa.
 - A reprodução roda em uma thread de áudio que só copia amostras já carregadas, protegida por trava. Ela não lê arquivos nem chama a interface.

@@ -30,6 +30,11 @@ class SoundMineError(Exception):
 
 
 MEMORY_HINT = N_("Aumente o valor de Memória em megabytes, em Configurações, guia Desempenho.")
+AUTOMATIC_MEMORY_HINT = N_("Feche outros programas para liberar memória e abra o arquivo novamente.")
+
+
+def memory_hint(memory_mb: int) -> str:
+    return MEMORY_HINT if memory_mb > 0 else AUTOMATIC_MEMORY_HINT
 
 
 def _translated(text: str, values: Mapping[str, object]) -> str:

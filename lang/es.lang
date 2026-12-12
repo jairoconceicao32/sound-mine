@@ -363,6 +363,7 @@ Erro=Error
 Erro ao {operação}=Error al {operação}
 verificar atualizações=Buscar actualizaciones
 atualizar o programa=Actualizar el programa
+Feche outros programas para liberar memória e abra o arquivo novamente.=Cierre otros programas para liberar memoria y vuelva a abrir el archivo.
 
 [Atualizações]
 Atualização do Sound Mine=Actualización de Sound Mine

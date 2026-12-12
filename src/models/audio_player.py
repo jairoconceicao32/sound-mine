@@ -13,7 +13,8 @@ from src.models.audio_edit import INTERNAL_ERROR, EditError
 from src.models.audio_output import OutputStatus
 from src.models.audio_save import Progress, save_audio
 from src.models.effects.volume import level_bytes, original_levels
-from src.models.errors import MEMORY_HINT, SoundMineError
+from src.models.errors import MEMORY_HINT, SoundMineError, memory_hint
+from src.models.memory_budget import memory_limit_bytes
 from src.translator.language import N_
 
 logger = logging.getLogger(__name__)
@@ -23,7 +24,6 @@ VOLUME_MIN = 0
 VOLUME_MAX = 100
 VOLUME_STEP = 10
 BYTES_PER_SAMPLE = 4
-DEFAULT_MEMORY_MB = 1024
 DECODE_TIME_LIMIT_SECONDS = 60
 CAPACITY_MARGIN_SECONDS = 0.1
 GROWTH_FACTOR = 1.5
@@ -52,11 +52,6 @@ class AudioLoadError(SoundMineError):
 
 class PlaybackError(SoundMineError):
     pass
-
-
-def memory_limit_bytes(memory_mb: int) -> int:
-    megabytes = memory_mb if memory_mb > 0 else DEFAULT_MEMORY_MB
-    return megabytes * 1024 * 1024
 
 
 class LoadCanceled(Exception):
@@ -93,10 +88,14 @@ def _audio_library():
 
 
 @contextlib.contextmanager
-def _reading_errors(extension: str):
+def _reading_errors(extension: str, memory_mb: int):
     try:
         yield
-    except (AudioLoadError, LoadCanceled):
+    except AudioLoadError as error:
+        if error.reason == MEMORY_MESSAGE:
+            raise AudioLoadError(error.reason, memory_hint(memory_mb)) from None
+        raise
+    except LoadCanceled:
         raise
     except PermissionError as error:
         logger.warning("Sem permissão para ler o arquivo de áudio (extensão %s, errno %s).",
@@ -114,6 +113,7 @@ class AudioLoading:
     def __init__(self, path: Path, memory_mb: int = 0, rate: int | None = None,
                  time_limit: float = DECODE_TIME_LIMIT_SECONDS) -> None:
         self._extension = _checked_extension(path)
+        self._memory_mb = memory_mb
         self._av = _audio_library()
         self._limit = memory_limit_bytes(memory_mb)
         self._time_limit = time_limit
@@ -126,7 +126,7 @@ class AudioLoading:
         self._error: AudioLoadError | None = None
         self._canceled = False
         self._samples: _Samples | None = None
-        with _reading_errors(self._extension):
+        with _reading_errors(self._extension, self._memory_mb):
             container = self._av.open(str(path), mode="r")
             try:
                 self._stream, self.rate, self.estimated_frames, self.channels = _prepare(
@@ -153,7 +153,7 @@ class AudioLoading:
 
     def run(self) -> tuple[np.ndarray, int]:
         try:
-            with _reading_errors(self._extension):
+            with _reading_errors(self._extension, self._memory_mb):
                 self._samples = _Samples(self.estimated_frames, self.rate, self._limit, self.channels)
                 data = _decode(self._container, self._stream, self.rate, self._samples,
                                self._limit, self._time_limit, self._av, self._cancel, self.channels)
@@ -310,10 +310,10 @@ def _decode(container, stream, rate: int, samples: _Samples, limit: int,
         nonlocal total_bytes
         for frame in frames:
             block = _frame_samples(frame)[:, :channels]
+            if total_bytes + block.nbytes > limit:
+                raise AudioLoadError(MEMORY_MESSAGE, MEMORY_HINT)
             samples.add(block)
             total_bytes += block.nbytes
-        if total_bytes > limit:
-            raise AudioLoadError(MEMORY_MESSAGE, MEMORY_HINT)
         if time.monotonic() > deadline:
             raise AudioLoadError(N_("A leitura do arquivo demorou demais e foi cancelada."),
                                  N_("O arquivo pode estar danificado."))
@@ -336,6 +336,7 @@ class AudioPlayer:
         self.file_name = path.name
         self.volume = VOLUME_MAX
         self._memory_mb = memory_mb
+        self._automatic_memory_limit = memory_limit_bytes(memory_mb)
         self._lock = threading.Lock()
         self._frame = 0
         self._marked: int | None = None
@@ -434,6 +435,11 @@ class AudioPlayer:
             used += self._data.nbytes
         return used
 
+    def _memory_limit(self) -> int:
+        if self._memory_mb > 0:
+            return memory_limit_bytes(self._memory_mb)
+        return self._automatic_memory_limit
+
     @property
     def previewing(self) -> bool:
         with self._lock:
@@ -444,8 +450,8 @@ class AudioPlayer:
         with self._lock:
             if self._preview is not None or not 0 <= start < end <= len(candidate):
                 raise EditError(*INTERNAL_ERROR)
-            if self._memory_in_use(candidate) > memory_limit_bytes(self._memory_mb):
-                raise EditError(EDIT_MEMORY_MESSAGE, MEMORY_HINT)
+            if self._memory_in_use(candidate) > self._memory_limit():
+                raise EditError(EDIT_MEMORY_MESSAGE, memory_hint(self._memory_mb))
             self._playing = False
             self._editor_frame = self._frame
             self._frame = 0
@@ -498,8 +504,8 @@ class AudioPlayer:
             used = self._saved.nbytes + level_bytes(levels)
             if not np.may_share_memory(data, self._saved):
                 used += data.nbytes
-            if used > memory_limit_bytes(self._memory_mb):
-                raise EditError(EDIT_MEMORY_MESSAGE, MEMORY_HINT)
+            if used > self._memory_limit():
+                raise EditError(EDIT_MEMORY_MESSAGE, memory_hint(self._memory_mb))
             self._data = data
             self._levels = levels
             self._frame = cursor
@@ -522,9 +528,9 @@ class AudioPlayer:
             used = self._saved.nbytes + level_bytes(levels)
             if not np.may_share_memory(candidate, self._saved):
                 used += candidate.nbytes
-            limit = memory_limit_bytes(self._memory_mb)
+            limit = self._memory_limit()
             if used > limit:
-                raise EditError(EDIT_MEMORY_MESSAGE, MEMORY_HINT)
+                raise EditError(EDIT_MEMORY_MESSAGE, memory_hint(self._memory_mb))
             before = self._before_effect if replacing else None
             if family is not None and not replacing:
                 kept = self._data.nbytes + level_bytes(self._levels)
