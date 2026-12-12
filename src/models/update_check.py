@@ -18,7 +18,7 @@ MAX_NOTES_CHARS = 20000
 
 VERSION_PATTERN = re.compile(r"(\d{1,4})\.(\d{1,4})\.(\d{1,4})")
 TAG_PATTERN = re.compile(r"v(\d{1,4}\.\d{1,4}\.\d{1,4})")
-PORTABLE_PATTERN = re.compile(r"SoundMine-(\d{1,4}\.\d{1,4}\.\d{1,4})-portable\.zip")
+PORTABLE_NAME = "SoundMine.zip"
 DIGEST_PATTERN = re.compile(r"sha256:([0-9a-f]{64})")
 
 Version = tuple[int, int, int]
@@ -77,20 +77,16 @@ def _invalid(detail: str) -> UpdateCheckError:
     return UpdateCheckError(CheckFailure.INVALID, detail)
 
 
-def _asset(assets: object, pattern: re.Pattern, version: Version, label: str) -> Asset:
+def _asset(assets: object, name: str, tag: str, label: str) -> Asset:
     if not isinstance(assets, list):
         raise _invalid("lista de arquivos ausente")
-    found = [asset for asset in assets
-             if isinstance(asset, Mapping) and isinstance(asset.get("name"), str)
-             and pattern.fullmatch(asset["name"])]
+    found = [asset for asset in assets if isinstance(asset, Mapping) and asset.get("name") == name]
     if len(found) != 1:
         raise _invalid(f"{len(found)} arquivos de {label} na versão")
     asset = found[0]
-    if parse_version(pattern.fullmatch(asset["name"])[1]) != version:
-        raise _invalid(f"versão do {label} diferente da versão publicada")
     url = asset.get("browser_download_url")
-    if not isinstance(url, str) or not url.startswith(DOWNLOAD_PREFIX):
-        raise _invalid(f"endereço do {label} fora do repositório")
+    if url != f"{DOWNLOAD_PREFIX}{tag}/{name}":
+        raise _invalid(f"endereço do {label} fora da versão publicada")
     size = asset.get("size")
     if type(size) is not int or not 0 < size <= MAX_PACKAGE_BYTES:
         raise _invalid(f"tamanho do {label} inválido")
@@ -112,7 +108,7 @@ def release_from(data: object) -> Release:
         raise _invalid("marcação de versão fora do padrão")
     version = parse_version(match[1])
     assets = data.get("assets")
-    package = _asset(assets, PORTABLE_PATTERN, version, "portable")
+    package = _asset(assets, PORTABLE_NAME, tag, "portable")
     return Release(version, tag, package, _notes(data.get("body")))
 
 

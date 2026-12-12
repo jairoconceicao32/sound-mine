@@ -24,7 +24,7 @@ from src.models.update_check import (
 DIGEST = "a" * 64
 
 
-def release_data(tag="v0.2.0", name="SoundMine-0.2.0-portable.zip", **asset_changes) -> dict:
+def release_data(tag="v0.2.0", name="SoundMine.zip", **asset_changes) -> dict:
     asset = {
         "name": name,
         "browser_download_url": f"https://github.com/jairoconceicao32/sound-mine/releases/download/{tag}/{name}",
@@ -92,7 +92,7 @@ class ReleaseTests(unittest.TestCase):
         release = release_from(release_data())
         self.assertEqual(release.version, (0, 2, 0))
         self.assertEqual(release.version_text, "0.2.0")
-        self.assertEqual(release.package.name, "SoundMine-0.2.0-portable.zip")
+        self.assertEqual(release.package.name, "SoundMine.zip")
         self.assertEqual(release.package.size, 40_000_000)
         self.assertEqual(release.package.sha256, DIGEST)
 
@@ -122,11 +122,18 @@ class ReleaseTests(unittest.TestCase):
         self.assert_invalid(data)
 
     def test_rejects_package_of_another_version(self):
-        self.assert_invalid(release_data(name="SoundMine-0.1.9-portable.zip"))
+        self.assert_invalid(release_data(
+            browser_download_url="https://github.com/jairoconceicao32/sound-mine/releases/download/"
+                                 "v0.1.9/SoundMine.zip"))
+
+    def test_rejects_package_with_another_name(self):
+        for name in ("SoundMine-0.2.0-portable.zip", "Sound.Mine.zip", "soundmine.zip"):
+            with self.subTest(name=name):
+                self.assert_invalid(release_data(name=name))
 
     def test_rejects_download_outside_repository(self):
         for url in ("http://github.com/jairoconceicao32/sound-mine/releases/download/v0.2.0/x.zip",
-                    "https://example.com/releases/download/v0.2.0/SoundMine-0.2.0-portable.zip",
+                    "https://example.com/releases/download/v0.2.0/SoundMine.zip",
                     "https://github.com/outro/sound-mine/releases/download/v0.2.0/x.zip"):
             with self.subTest(url=url):
                 self.assert_invalid(release_data(browser_download_url=url))
@@ -159,7 +166,7 @@ class ReleaseTests(unittest.TestCase):
             "digest": "sha256:" + "c" * 64,
         })
         package = release_from(data).package
-        self.assertEqual(package.name, "SoundMine-0.2.0-portable.zip")
+        self.assertEqual(package.name, "SoundMine.zip")
         self.assertEqual(package.size, 40_000_000)
         self.assertEqual(package.sha256, DIGEST)
 

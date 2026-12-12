@@ -42,7 +42,7 @@ from tests.test_update_portable import NEW_FILES, make_program
 
 _app: wx.App | None = None
 
-NAME = "SoundMine-0.2.0-portable.zip"
+NAME = "SoundMine.zip"
 
 
 def zip_payload() -> bytes:
@@ -64,7 +64,7 @@ def setUpModule() -> None:
 
 def release(version=(0, 2, 0), notes: str = "", data: bytes = PAYLOAD) -> Release:
     text = ".".join(map(str, version))
-    name = f"SoundMine-{text}-portable.zip"
+    name = "SoundMine.zip"
     return Release(version, f"v{text}", Asset(
         name, f"https://github.com/jairoconceicao32/sound-mine/releases/download/v{text}/{name}",
         len(data), hashlib.sha256(data).hexdigest()), notes)

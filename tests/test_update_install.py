@@ -21,7 +21,7 @@ from src.models.update_install import (
 )
 
 DIGEST = "b" * 64
-NAME = "SoundMine-0.2.0-portable.zip"
+NAME = "SoundMine.zip"
 PACKAGE = Asset(NAME, "https://github.com/x", 1234, DIGEST)
 
 
@@ -96,6 +96,7 @@ class PendingTests(TempCase):
             {**valid, "arquivo": "..\\outro.exe"},
             {**valid, "arquivo": "C:\\Windows\\x.exe"},
             {**valid, "arquivo": "SoundMine-0.2.0-setup.exe"},
+            {**valid, "arquivo": "SoundMine-0.2.0-portable.zip"},
             {**valid, "tamanho": 0},
             {**valid, "tamanho": "1234"},
             {**valid, "sha256": "x"},

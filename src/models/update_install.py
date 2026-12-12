@@ -8,7 +8,7 @@ from pathlib import Path
 
 from src.models.update_check import (
     DIGEST_PATTERN,
-    PORTABLE_PATTERN,
+    PORTABLE_NAME,
     Asset,
     Version,
     parse_version,
@@ -94,7 +94,7 @@ def read_pending(folder: Path | None) -> Pending | None:
     size = data.get("tamanho")
     sha256 = data.get("sha256")
     if (version is None or not isinstance(name, str)
-            or not PORTABLE_PATTERN.fullmatch(name)
+            or name != PORTABLE_NAME
             or type(size) is not int or size <= 0
             or not isinstance(sha256, str) or not DIGEST_PATTERN.fullmatch("sha256:" + sha256)):
         return None

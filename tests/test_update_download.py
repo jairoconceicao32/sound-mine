@@ -22,7 +22,7 @@ from src.models.update_download import (
 )
 
 PAYLOAD = bytes(range(256)) * 1024
-NAME = "SoundMine-0.2.0-portable.zip"
+NAME = "SoundMine.zip"
 
 
 def release_for(payload: bytes = PAYLOAD, size: int | None = None, sha256: str | None = None) -> Release:
