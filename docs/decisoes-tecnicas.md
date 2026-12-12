@@ -499,12 +499,12 @@ Etapa 3 do BUG04, seguindo a seção 6 do relatório técnico da etapa 1. Códig
 
 - O arquivo é `sound_mine.log`, em UTF-8, na pasta `logs` dentro da pasta do Sound Mine (`PROGRAM_LOG_FOLDER`). A pasta `logs/` está no `.gitignore`.
 - Se a pasta do programa não aceitar gravação, como numa instalação em `C:\Program Files`, o log vai automaticamente para `%LOCALAPPDATA%\Sound Mine\logs`. Se nenhuma das duas aceitar, os erros ficam só no console, com um único aviso, sem caminho.
-- No programa empacotado (`sys.frozen`), a pasta do programa é a do `Sound Mine.exe` (`sys.executable`), e não a `_internal`, que é trocada a cada atualização. O log fica em `logs`, ao lado do `Sound Mine.exe`, e a atualização do portable não toca nessa pasta: ela troca só o `Sound Mine.exe` e a `_internal`. O `%LOCALAPPDATA%\Sound Mine\logs` vale só como reserva, quando a pasta do programa não aceita gravação (decisão de 2026-12-11). Logs antigos que já estejam no `%LOCALAPPDATA%` não são movidos nem apagados. O `empacotamento/conferir_build.py` proíbe a pasta `logs` no programa gerado, para que um log de teste nunca vá junto no zip publicado.
-- A pasta é escolhida no primeiro registro, criando e apagando um arquivo temporário nela. A permissão do Windows não é confiável numa simples consulta (`os.access`) em pastas protegidas.
+- No programa empacotado (`sys.frozen`), a pasta do programa é a do `Sound Mine.exe` (`sys.executable`), e não a `_internal`, que é trocada a cada atualização. O log fica em `logs`, ao lado do `Sound Mine.exe`, e a atualização do portable não toca nessa pasta: ela troca só o `Sound Mine.exe`, a `_internal` e a `docs` (DT15). O `%LOCALAPPDATA%\Sound Mine\logs` vale só como reserva, quando a pasta do programa não aceita gravação (decisão de 2026-12-11). Logs antigos que já estejam no `%LOCALAPPDATA%` não são movidos nem apagados. O `empacotamento/conferir_build.py` proíbe a pasta `logs` no programa gerado, para que um log de teste nunca vá junto no zip publicado.
+- A pasta é escolhida e criada ao abrir o programa (`SessionFileHandler.prepare`, chamado por `setup_logging`), criando e apagando um arquivo temporário nela. Assim a pasta `logs` existe sempre, mesmo vazia (decisão de 2026-12-12; antes, a pasta só aparecia no primeiro registro). O editor de traduções usa o mesmo registro e segue a mesma regra. A permissão do Windows não é confiável numa simples consulta (`os.access`) em pastas protegidas.
 - A localização está no `readme.md`.
 - **Mudança em relação à seção 6.5 do relatório**, que previa só o `%LOCALAPPDATA%`: a pasta do programa foi escolhida pelo responsável do projeto, pela facilidade de achar o log, mantendo o `%LOCALAPPDATA%` como reserva para a versão instalada. **Risco aceito:** o log acompanha cópias e compactações da pasta do programa. Ele não contém dados pessoais.
 - A rotação usa o `RotatingFileHandler` da biblioteca padrão: 1 MB por arquivo e 3 arquivos antigos (cerca de 4 MB no máximo). Não há dependência nova.
-- O arquivo só é criado no primeiro registro (`delay=True`). Nada é enviado pela rede.
+- O arquivo `sound_mine.log` só é criado no primeiro registro (`delay=True`). Nada é enviado pela rede.
 - O nível continua `WARNING`. Os registros também aparecem no console.
 
 **Conteúdo de cada registro:** data e hora, nível, versão, módulo, função e linha, operação (`operação=salvar`), extensão e tamanho do arquivo de áudio quando houver um envolvido (`arquivo=(.mp3, 4521 bytes)`), a mensagem e o traceback com os caminhos tratados.
@@ -781,3 +781,19 @@ Frase que saiu do programa=Phrase removed from the program
 - O GitHub Actions roda os testes com o Python de 64 bits (`architecture: x64`).
 
 O código do programa não tem nenhum caminho próprio para 32 bits. A escolha da DLL de 32 ou 64 bits de cada leitor de tela é feita pela própria `accessible_output2`.
+
+## DT15 — Manuais e novidades no pacote
+
+**Decisão (2026-12-12):** o portable leva os manuais e as novidades em português, inglês e espanhol na pasta `docs`, ao lado do `Sound Mine.exe`. Esses arquivos só chegam ao usuário junto com uma nova versão do programa. Não há atualização separada para eles.
+
+- Os arquivos ficam no repositório na pasta `documentação/`, com os nomes definidos pelo responsável do projeto: `changelog.txt`, `changelogES.txt`, `changes_en.txt`, `manual_de_uso.txt`, `manual_de_utilización.txt` e `user_manual.txt`. A pasta `docs/` do repositório continua sendo a documentação de desenvolvimento e não vai para o pacote.
+- `empacotamento/sound_mine.spec` copia os `.txt` de `documentação/` para `Sound Mine\docs` depois do PyInstaller, porque os arquivos de dados do PyInstaller sempre vão para a `_internal`. O build para com erro se não houver nenhum manual.
+- `empacotamento/conferir_build.py` compara cada arquivo de `docs` com o original pelo SHA-256 e acusa qualquer arquivo a mais.
+- A atualização do portable (`src/models/update_portable.py`) troca a pasta `docs` com a mesma proteção do `Sound Mine.exe` e da `_internal`: a pasta anterior vira `docs.antigo`, é restaurada se a troca falhar e é recuperada se a troca for interrompida. Um portable sem `docs` ganha a pasta na atualização. Um pacote sem `docs` não mexe na pasta que o usuário já tem.
+- Em caso de falha, a restauração desfaz só o que foi de fato movido. Antes, se um `.antigo` de uma atualização anterior não pudesse ser apagado, o programa em uso podia ser trocado pela cópia antiga.
+
+**Nome do pacote (decisão de 2026-12-12):** o pacote publicado na release do GitHub se chama `SoundMine.zip`, sem a versão no nome. A versão vem só da tag (`vX.Y.Z`). O nome não tem espaço porque o GitHub troca espaços por pontos nos arquivos de uma release.
+
+- `src/models/update_check.py` aceita só o arquivo `SoundMine.zip` e exige que o endereço dele seja exatamente `https://github.com/jairoconceicao32/sound-mine/releases/download/<tag>/SoundMine.zip`. Isso substitui a antiga comparação da versão do nome com a tag: um arquivo de outra versão ou de outro repositório é recusado. A conferência pelo SHA-256 informado pelo GitHub continua.
+- Cópias geradas com a regra anterior (`SoundMine-X.Y.Z-portable.zip`) não reconhecem releases com o nome novo. Como nenhuma release tinha sido publicada, ninguém ficou sem atualização.
+- O script de geração de versão, fora do repositório, grava o pacote em `versoes\X.Y.Z\SoundMine.zip`. A pasta local por versão continua, para que um build novo não sobrescreva o anterior.

@@ -15,10 +15,11 @@ Verificar se os erros do Sound Mine são gravados no arquivo de log com a opera�
 
 ## Passos para a reprodução:
 
-**Arquivo só criado no primeiro erro:**
+**Pasta criada ao abrir, arquivo só no primeiro erro:**
 
 1. Abrir o Sound Mine, navegar pelos menus e fechar sem provocar erros;
-2. Verificar que não foi criada a pasta `logs` dentro da pasta do Sound Mine, nem o arquivo `sound_mine.log` em `%LOCALAPPDATA%\Sound Mine\logs`.
+2. Verificar que a pasta `logs` foi criada dentro da pasta do Sound Mine e está vazia;
+3. Verificar que não foi criado o arquivo `sound_mine.log` em `%LOCALAPPDATA%\Sound Mine\logs`.
 
 **Erros com operação:**
 

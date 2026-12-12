@@ -67,7 +67,7 @@ Se a pasta do programa não permitir gravação (por exemplo, uma pasta dentro d
 %LOCALAPPDATA%\Sound Mine\logs\sound_mine.log
 ```
 
-Para abrir essa pasta de reserva, pressione `Windows + R`, digite `%LOCALAPPDATA%\Sound Mine\logs` e pressione Enter. O arquivo só é criado depois do primeiro erro.
+Para abrir essa pasta de reserva, pressione `Windows + R`, digite `%LOCALAPPDATA%\Sound Mine\logs` e pressione Enter. A pasta `logs` é criada ao abrir o programa e fica vazia enquanto não houver erros. O arquivo `sound_mine.log` só é criado depois do primeiro erro.
 
 O registro ajuda a investigar problemas e pode ser enviado a quem desenvolve o programa. Ele fica apenas no seu computador e não guarda nomes de arquivos, nomes de pastas pessoais, o conteúdo dos áudios, os textos falados pelo programa nem o nome dos dispositivos de som. Do arquivo de áudio, registra apenas a extensão e o tamanho. O arquivo é limitado a 1 MB, com até 3 cópias anteriores. O registro é sempre gravado em português, qualquer que seja o idioma escolhido.
 
