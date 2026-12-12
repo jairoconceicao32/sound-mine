@@ -1,0 +1,18 @@
+V 1.0.0
+
+Novidades
+- Criada a estrutura do Sound Mine.
+- Implementadas as funcionalidades básicas de edição de áudio.
+- Criado o sistema de efeitos, com player de prévia.
+- Criada a estrutura para permitir a tradução do Sound Mine para outros idiomas.
+- Cada ação do editor pode ser executada tanto pelas setas quanto pelas teclas correspondentes.
+
+Correções
+- Corrigidos problemas identificados durante o desenvolvimento.
+
+Melhorias
+- Aprimorados o desempenho e a estabilidade durante as operações de edição de áudio.
+- Adicionadas mensagens de erro para informar quando uma operação falha.
+
+Notas
+O Sound Mine foi criado com o objetivo de oferecer um editor de áudio simples e de fácil compreensão. Sugestões, relatos de bugs e propostas de novos recursos serão sempre bem-vindos e poderão contribuir para a evolução do projeto em versões futuras.

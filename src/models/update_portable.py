@@ -13,6 +13,7 @@ from pathlib import Path, PurePosixPath
 
 PROGRAM_EXE = "Sound Mine.exe"
 INTERNAL = "_internal"
+DOCS = "docs"
 TOP_FOLDER = "Sound Mine"
 STAGING_NAME = "nova_versao"
 BACKUP_SUFFIX = ".antigo"
@@ -152,8 +153,9 @@ def is_program_folder(folder: Path) -> bool:
     return (folder / PROGRAM_EXE).is_file() and (folder / INTERNAL).is_dir()
 
 
-def backups(program: Path) -> tuple[Path, Path]:
-    return program / (PROGRAM_EXE + BACKUP_SUFFIX), program / (INTERNAL + BACKUP_SUFFIX)
+def backups(program: Path) -> tuple[Path, Path, Path]:
+    return (program / (PROGRAM_EXE + BACKUP_SUFFIX), program / (INTERNAL + BACKUP_SUFFIX),
+            program / (DOCS + BACKUP_SUFFIX))
 
 
 def _remove(path: Path) -> None:
@@ -175,11 +177,13 @@ def _rename(source: Path, target: Path, attempts: int, pause: float) -> None:
 
 
 def recover(program: Path) -> None:
-    exe_backup, internal_backup = backups(program)
+    exe_backup, internal_backup, docs_backup = backups(program)
     if not (program / PROGRAM_EXE).is_file() and exe_backup.is_file():
         exe_backup.rename(program / PROGRAM_EXE)
     if not (program / INTERNAL).is_dir() and internal_backup.is_dir():
         internal_backup.rename(program / INTERNAL)
+    if not (program / DOCS).exists() and docs_backup.is_dir():
+        docs_backup.rename(program / DOCS)
 
 
 def remove_backups(program: Path) -> bool:
@@ -198,22 +202,32 @@ def apply(staging: Path, program: Path, attempts: int = RENAME_ATTEMPTS,
     recover(program)
     if not is_program_folder(program):
         raise PortableUpdateError(PortableFailure.APPLY, "pasta do programa não reconhecida")
-    exe_backup, internal_backup = backups(program)
+    exe_backup, internal_backup, docs_backup = backups(program)
+    new_docs = (staging / DOCS).is_dir()
+    had_docs = (program / DOCS).exists()
+    moves = [(program / PROGRAM_EXE, exe_backup), (program / INTERNAL, internal_backup)]
+    if new_docs and had_docs:
+        moves.append((program / DOCS, docs_backup))
+    moved = []
     try:
-        for path in (exe_backup, internal_backup):
+        for path in backups(program):
             _remove(path)
-        _rename(program / PROGRAM_EXE, exe_backup, attempts, pause)
-        _rename(program / INTERNAL, internal_backup, attempts, pause)
+        for current, backup in moves:
+            _rename(current, backup, attempts, pause)
+            moved.append(current)
         shutil.copytree(staging / INTERNAL, program / INTERNAL)
+        if new_docs:
+            shutil.copytree(staging / DOCS, program / DOCS)
         shutil.copy2(staging / PROGRAM_EXE, program / PROGRAM_EXE)
     except OSError as error:
         logger.exception("Falha ao aplicar a nova versão. Restaurando a versão anterior.")
-        for backup, current in ((exe_backup, program / PROGRAM_EXE), (internal_backup, program / INTERNAL)):
-            if backup.exists():
-                try:
-                    _remove(current)
-                except OSError:
-                    logger.exception("Falha ao remover a cópia incompleta de %s.", current.name)
+        if new_docs and not had_docs:
+            moved.append(program / DOCS)
+        for current in moved:
+            try:
+                _remove(current)
+            except OSError:
+                logger.exception("Falha ao remover a cópia incompleta de %s.", current.name)
         try:
             recover(program)
         except OSError:

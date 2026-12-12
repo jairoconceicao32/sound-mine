@@ -26,6 +26,8 @@ FORBIDDEN_FILES = {
     "catalogo.txt",
 }
 FORBIDDEN_DIRS = ("logs", "tests", "venv")
+DOCS_SOURCE = "documentação"
+DOCS_TARGET = "docs"
 
 
 class Report:
@@ -92,6 +94,20 @@ def check_resources(report: Report, dist: Path, internal: Path, root: Path) -> N
                     report.line(False, "PROIBIDO", path.relative_to(dist).as_posix())
 
 
+def check_docs(report: Report, dist: Path, root: Path) -> None:
+    sources = sorted((root / DOCS_SOURCE).glob("*.txt"))
+    target = dist / DOCS_TARGET
+    if not sources:
+        report.line(False, "FALTA", f"manuais em {DOCS_SOURCE}")
+    for source in sources:
+        compare(report, source, target / source.name, f"{DOCS_TARGET}/{source.name}")
+    expected = {source.name for source in sources}
+    if target.is_dir():
+        for path in sorted(target.iterdir()):
+            if path.name not in expected:
+                report.line(False, "PROIBIDO", path.relative_to(dist).as_posix())
+
+
 def check_forbidden(report: Report, dist: Path, internal: Path) -> None:
     found = [path for path in dist.rglob("*") if path.is_file() and path.name.lower() in FORBIDDEN_FILES]
     found += [folder / name for folder in (dist, internal) for name in FORBIDDEN_DIRS if (folder / name).exists()]
@@ -117,6 +133,7 @@ def main() -> int:
         check_metadata(report, internal)
         check_av_libs(report, internal)
         check_resources(report, dist, internal, root)
+        check_docs(report, dist, root)
         check_forbidden(report, dist, internal)
     print(f"\nproblemas: {report.problems}")
     return 1 if report.problems else 0

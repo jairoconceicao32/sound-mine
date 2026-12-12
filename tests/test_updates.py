@@ -523,9 +523,10 @@ class PortableFlowTests(UpdatesCase):
 
     def test_success_removes_backups_and_announces(self):
         self.prepare_pending()
-        exe_backup, internal_backup = backups(self.program)
+        exe_backup, internal_backup, docs_backup = backups(self.program)
         exe_backup.write_bytes(b"x")
         internal_backup.mkdir()
+        docs_backup.mkdir()
         self.start(self.updates("0.2.0"))
         self.assertIn(f"concluído: {UPDATED_TEXT}", self.log)
         self.assertFalse(any(path.exists() for path in backups(self.program)))

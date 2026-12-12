@@ -11,6 +11,7 @@ from src.models import update_portable
 from src.models.audio_save import SaveCanceled
 from src.models.update_portable import (
     APPLY_FLAG,
+    DOCS,
     INTERNAL,
     PROGRAM_EXE,
     STAGING_NAME,
@@ -29,6 +30,7 @@ from src.models.update_portable import (
     start_apply,
 )
 
+MANUAL = "manual_de_utilización.txt"
 NEW_FILES = {
     "Sound Mine/Sound Mine.exe": b"novo exe",
     "Sound Mine/_internal/base_library.zip": b"nova biblioteca",
@@ -53,6 +55,12 @@ def make_program(folder: Path, label: str) -> Path:
     return folder
 
 
+def make_docs(folder: Path, label: str) -> None:
+    (folder / DOCS).mkdir()
+    (folder / DOCS / MANUAL).write_text(f"{label} manual", encoding="utf-8")
+    (folder / DOCS / f"{label}.txt").write_text(label, encoding="utf-8")
+
+
 class TempCase(unittest.TestCase):
     def setUp(self) -> None:
         logging.disable(logging.CRITICAL)
@@ -74,6 +82,12 @@ class ExtractTests(TempCase):
             self.extract(files, **kwargs)
         self.assertIs(caught.exception.failure, PortableFailure.INVALID)
         self.assertFalse((self.staging / PROGRAM_EXE).exists())
+
+    def test_keeps_accented_manual_names(self):
+        files = dict(NEW_FILES)
+        files[f"Sound Mine/{DOCS}/{MANUAL}"] = "manual novo".encode()
+        extract(write_zip(self.root / "pacote.zip", files), self.staging, self.progress.append)
+        self.assertEqual((self.staging / DOCS / MANUAL).read_text(encoding="utf-8"), "manual novo")
 
     def test_extracts_program_without_top_folder(self):
         self.extract(NEW_FILES)
@@ -153,7 +167,7 @@ class ApplyTests(TempCase):
         self.assertEqual((self.program / PROGRAM_EXE).read_bytes(), b"novo exe")
         self.assertEqual((self.program / INTERNAL / "lang" / "en.lang").read_bytes(), b"novo idioma")
         self.assertEqual((self.program / "minhas notas.txt").read_text(), "do usuário")
-        exe_backup, internal_backup = backups(self.program)
+        exe_backup, internal_backup, docs_backup = backups(self.program)
         self.assertEqual(exe_backup.read_bytes(), b"antigo exe")
         self.assertTrue(internal_backup.is_dir())
 
@@ -215,7 +229,7 @@ class ApplyTests(TempCase):
             apply(self.staging, other, attempts=1, pause=0)
 
     def test_interrupted_previous_apply_is_recovered(self):
-        exe_backup, internal_backup = backups(self.program)
+        exe_backup, internal_backup, docs_backup = backups(self.program)
         (self.program / PROGRAM_EXE).rename(exe_backup)
         (self.program / INTERNAL).rename(internal_backup)
         recover(self.program)
@@ -226,6 +240,91 @@ class ApplyTests(TempCase):
         self.assertTrue(remove_backups(self.program))
         self.assertFalse(any(path.exists() for path in backups(self.program)))
         self.assertTrue(is_program_folder(self.program))
+
+    def test_replaces_docs_and_keeps_old_docs_as_backup(self):
+        make_docs(self.program, "antigo")
+        make_docs(self.staging, "novo")
+        apply(self.staging, self.program, attempts=1, pause=0)
+        self.assertEqual((self.program / DOCS / MANUAL).read_text(encoding="utf-8"), "novo manual")
+        self.assertFalse((self.program / DOCS / "antigo.txt").exists())
+        self.assertEqual((backups(self.program)[2] / MANUAL).read_text(encoding="utf-8"), "antigo manual")
+
+    def test_creates_docs_when_program_has_none(self):
+        make_docs(self.staging, "novo")
+        apply(self.staging, self.program, attempts=1, pause=0)
+        self.assertEqual((self.program / DOCS / MANUAL).read_text(encoding="utf-8"), "novo manual")
+        self.assertFalse(backups(self.program)[2].exists())
+
+    def test_package_without_docs_keeps_program_docs(self):
+        make_docs(self.program, "antigo")
+        apply(self.staging, self.program, attempts=1, pause=0)
+        self.assertEqual((self.program / DOCS / MANUAL).read_text(encoding="utf-8"), "antigo manual")
+        self.assertFalse(backups(self.program)[2].exists())
+
+    def test_failure_restores_old_docs(self):
+        make_docs(self.program, "antigo")
+        make_docs(self.staging, "novo")
+        with mock.patch.object(update_portable.shutil, "copy2", side_effect=PermissionError()):
+            with self.assertRaises(PortableUpdateError):
+                apply(self.staging, self.program, attempts=1, pause=0)
+        self.assert_old_version()
+        self.assertEqual((self.program / DOCS / MANUAL).read_text(encoding="utf-8"), "antigo manual")
+        self.assertTrue((self.program / DOCS / "antigo.txt").exists())
+        self.assertFalse(backups(self.program)[2].exists())
+
+    def test_failure_removes_docs_the_program_did_not_have(self):
+        make_docs(self.staging, "novo")
+        with mock.patch.object(update_portable.shutil, "copy2", side_effect=PermissionError()):
+            with self.assertRaises(PortableUpdateError):
+                apply(self.staging, self.program, attempts=1, pause=0)
+        self.assert_old_version()
+        self.assertFalse((self.program / DOCS).exists())
+
+    def test_locked_docs_keep_old_version(self):
+        make_docs(self.program, "antigo")
+        make_docs(self.staging, "novo")
+        real_rename = Path.rename
+
+        def rename(path, target):
+            if path.name == DOCS:
+                raise PermissionError("em uso")
+            return real_rename(path, target)
+
+        with mock.patch.object(Path, "rename", rename):
+            with self.assertRaises(PortableUpdateError):
+                apply(self.staging, self.program, attempts=2, pause=0)
+        self.assert_old_version()
+        self.assertEqual((self.program / DOCS / MANUAL).read_text(encoding="utf-8"), "antigo manual")
+
+    def test_stale_backup_that_cannot_be_removed_keeps_current_program(self):
+        exe_backup = backups(self.program)[0]
+        exe_backup.write_bytes(b"velho exe")
+        real_unlink = Path.unlink
+
+        def unlink(path, *args, **kwargs):
+            if path == exe_backup:
+                raise PermissionError("em uso")
+            return real_unlink(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "unlink", unlink):
+            with self.assertRaises(PortableUpdateError):
+                apply(self.staging, self.program, attempts=1, pause=0)
+        self.assert_old_version()
+        self.assertEqual(exe_backup.read_bytes(), b"velho exe")
+
+    def test_interrupted_previous_apply_recovers_docs(self):
+        make_docs(self.program, "antigo")
+        (self.program / DOCS).rename(backups(self.program)[2])
+        recover(self.program)
+        self.assertEqual((self.program / DOCS / MANUAL).read_text(encoding="utf-8"), "antigo manual")
+
+    def test_remove_backups_includes_docs(self):
+        make_docs(self.program, "antigo")
+        make_docs(self.staging, "novo")
+        apply(self.staging, self.program, attempts=1, pause=0)
+        self.assertTrue(remove_backups(self.program))
+        self.assertFalse(backups(self.program)[2].exists())
+        self.assertTrue((self.program / DOCS / MANUAL).is_file())
 
     def assert_old_version(self) -> None:
         self.assertEqual((self.program / PROGRAM_EXE).read_bytes(), b"antigo exe")

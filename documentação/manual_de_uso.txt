@@ -1,0 +1,149 @@
+1- O que é o Sound Mine?
+
+O Sound Mine é um editor de áudio simples e intuitivo, desenvolvido para auxiliar usuários na realização de edições básicas de áudio. Suas opções de edição têm como inspiração o Mine Grave, do DOSVOX, trazendo praticidade e simplicidade na hora de realizar modificações em arquivos de áudio.
+
+2- Menu principal:
+
+Navegável pelas setas para cima e para baixo.
+
+2.1- Abrir arquivo:
+Abre um arquivo de áudio utilizando o Explorador de Arquivos do Windows e carrega-o no editor.
+
+2.2- Configurações:
+Abre as configurações do programa, permitindo personalizá-lo de acordo com suas preferências.
+
+2.3- Sair:
+Fecha o programa. A tecla Escape executa a mesma função quando pressionada no menu principal.
+
+3- Menu de configurações:
+
+Navegável pelas teclas Tab, Shift + Tab e pelas setas para cima e para baixo.
+
+O Sound Mine é dividido em três categorias de configurações:
+
+3.1- Geral:
+Contém as configurações gerais do programa.
+
+Idioma: Define o idioma de exibição do programa. Se estiver configurado como padrão do sistema, será utilizado o idioma predeterminado no Windows.
+
+Formato em que o arquivo de áudio será salvo: Define o formato utilizado para salvar os arquivos de áudio modificados pelo programa.
+
+Tipo de canal em que o arquivo será salvo: Define o tipo de canal utilizado ao salvar o arquivo.
+
+Taxa de amostragem em que o áudio será salvo: Define a taxa de amostragem utilizada ao salvar o arquivo.
+
+Desativar sons da interface: Desativa os sons da interface.
+
+Desativar dicas do programa: Desativa algumas dicas apresentadas pelo programa, como as exibidas no menu principal.
+
+Desativar verificação automática de atualizações: Desativa a verificação de atualizações realizada pelo programa ao ser iniciado.
+
+3.2- Efeitos:
+Contém configurações relacionadas aos efeitos.
+
+Milissegundos para o eco: Define a duração do eco em milissegundos.
+
+Percentual do eco: Define o percentual do eco.
+
+Milissegundos para a reverberação: Define a duração da reverberação em milissegundos.
+
+Percentual da reverberação: Define o percentual da reverberação.
+
+3.3- Desempenho:
+Contém configurações relacionadas ao desempenho do Sound Mine.
+
+Memória em megabytes: Permite definir a memória que o Sound Mine utilizará para realizar operações e abrir arquivos.
+
+4- Editor:
+
+Contém as funções de edição do programa.
+
+4.1- Tocar arquivo:
+Reproduz o arquivo de áudio aberto no editor.
+
+4.2- Efeitos:
+Aqui temos as opções de efeitos disponíveis:
+
+Aumentar o volume: Aumenta o volume do áudio em incrementos de 25%.
+
+Diminuir o volume: Diminui o volume do áudio em incrementos de 25%.
+
+Fade in: Aplica o efeito de aumento gradual do volume no início do áudio. Ao selecionar essa opção, um campo é aberto para definir a duração do efeito entre 1 e 60 segundos. Atalho: I.
+
+Fade out: Aplica o efeito de diminuição gradual do volume no final do áudio. Ao selecionar essa opção, um campo é aberto para definir a duração do efeito entre 1 e 60 segundos. Atalho: O.
+
+Eco: Aplica o efeito de eco no arquivo.
+
+Super eco: Aplica o efeito de super eco no arquivo.
+
+Reverberação: Aplica o efeito de reverberação no áudio.
+
+Super reverberação: Aplica o efeito de super reverberação no áudio.
+
+4.3- Remover:
+Remove um trecho do áudio.
+
+Antes do cursor: Remove o trecho anterior à posição do cursor.
+
+Depois do cursor: Remove o trecho posterior à posição do cursor.
+
+Entre o cursor e o ponto memorizado: Remove o trecho localizado entre a posição atual do cursor e o ponto memorizado.
+
+4.4- Misturar:
+Permite adicionar outro áudio ou colocar uma música de fundo no arquivo aberto.
+
+Adição de áudio: Adiciona outro arquivo de áudio ao áudio aberto no editor. É possível inserir o áudio no início, na posição do cursor ou no final do arquivo.
+
+Fundo sonoro: Adiciona uma música de fundo ao áudio. É possível inserir o fundo sonoro no início, na posição do cursor ou no final do arquivo. Após selecionar o áudio, navegue com a tecla Tab até os campos Volume original e Volume da música de fundo. Defina os valores desejados e, em seguida, selecione a opção Adicionar.
+
+4.5- Desfazer:
+Desfaz a última operação realizada, recuperando o estado anterior do arquivo.
+
+4.6- Salvar:
+Salva o arquivo de áudio.
+
+5- Player:
+
+O Sound Mine conta com o Mine Player para gerenciar a reprodução do áudio que está sendo editado.
+
+F2: Verifica o tempo do áudio.
+
+F3: Diminui o volume do áudio.
+
+F4: Aumenta o volume do áudio.
+
+Barra de espaço: Pausa e reproduz o áudio.
+
+Home: Vai para o início do áudio.
+
+End: Vai para o final do áudio.
+
+M: Memoriza a posição atual do cursor.
+
+Seta para a esquerda: Retrocede cinco segundos no áudio.
+
+Seta para a direita: Avança cinco segundos no áudio.
+
+6- Prévia:
+
+A prévia está disponível nos efeitos e permite ouvir o resultado antes de aplicar definitivamente a alteração no áudio. Ela possui o mesmo sistema de funcionamento do player.
+
+Ao pressionar Escape durante a prévia, são apresentadas três opções:
+
+Aplicar: Aplica o efeito ao áudio.
+
+Não aplicar: Cancela a aplicação do efeito, mantendo o áudio como está.
+
+Ouvir novamente: Reproduz a prévia novamente, caso deseje ouvi-la mais uma vez.
+
+7- Outros comandos:
+
+F1: Exibe as ajudas correspondentes a cada menu em que o editor está.
+
+Letras: No editor, algumas letras executam ações específicas, como reproduzir o arquivo ou acessar os efeitos. Para quem não tem familiaridade com o Mine Grave, recomenda-se explorar os menus e conhecer os atalhos disponíveis.
+
+Exemplos:
+
+T: Tocar arquivo.
+
+E: Efeitos.

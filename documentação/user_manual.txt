@@ -1,0 +1,149 @@
+1- What is Sound Mine?
+
+Sound Mine is a simple and intuitive audio editor, developed to help users perform basic audio editing tasks. Its editing features are inspired by Mine Grave, from DOSVOX, bringing practicality and simplicity to audio file modifications.
+
+2- Main menu:
+
+Navigable using the Up and Down arrow keys.
+
+2.1- Open file:
+Opens an audio file using the Windows File Explorer and loads it into the editor.
+
+2.2- Settings:
+Opens the program settings, allowing you to customize it according to your preferences.
+
+2.3- Exit:
+Closes the program. The Escape key performs the same function when pressed in the main menu.
+
+3- Settings menu:
+
+Navigable using the Tab, Shift + Tab, and Up and Down arrow keys.
+
+Sound Mine is divided into three settings categories:
+
+3.1- General:
+Contains the program's general settings.
+
+Language: Defines the program's display language. If set to the system default, the language configured in Windows will be used.
+
+Format in which the audio file will be saved: Defines the format used to save audio files modified by the program.
+
+Channel type in which the file will be saved: Defines the channel type used when saving the audio file.
+
+Sample rate at which the audio file will be saved: Defines the sample rate used when saving the audio file.
+
+Disable interface sounds: Disables the interface sounds.
+
+Disable program tips: Disables some tips displayed by the program, such as those shown in the main menu.
+
+Disable automatic update checks: Disables the update checks performed by the program when it starts.
+
+3.2- Effects:
+Contains settings related to effects.
+
+Echo duration in milliseconds: Defines the echo duration in milliseconds.
+
+Echo percentage: Defines the echo percentage.
+
+Reverb duration in milliseconds: Defines the reverb duration in milliseconds.
+
+Reverb percentage: Defines the reverb percentage.
+
+3.3- Performance:
+Contains settings related to Sound Mine's performance.
+
+Memory in megabytes: Allows you to define the amount of memory Sound Mine will use to perform operations and open files.
+
+4- Editor:
+
+Contains the program's editing functions.
+
+4.1- Play file:
+Plays the audio file opened in the editor.
+
+4.2- Effects:
+Here are the available effect options:
+
+Increase volume: Increases the audio volume in 25% increments.
+
+Decrease volume: Decreases the audio volume in 25% increments.
+
+Fade in: Applies a gradual volume increase at the beginning of the audio. When this option is selected, a field opens to define the effect duration between 1 and 60 seconds. Shortcut: I.
+
+Fade out: Applies a gradual volume decrease at the end of the audio. When this option is selected, a field opens to define the effect duration between 1 and 60 seconds. Shortcut: O.
+
+Echo: Applies the echo effect to the file.
+
+Super echo: Applies the super echo effect to the file.
+
+Reverb: Applies the reverb effect to the audio.
+
+Super reverb: Applies the super reverb effect to the audio.
+
+4.3- Remove:
+Removes a section of the audio.
+
+Before cursor: Removes the section before the cursor position.
+
+After cursor: Removes the section after the cursor position.
+
+Between cursor and memorized point: Removes the section located between the current cursor position and the memorized point.
+
+4.4- Mix:
+Allows you to add another audio file or place background music in the opened file.
+
+Add audio: Adds another audio file to the audio currently open in the editor. You can insert the audio at the beginning, at the cursor position, or at the end of the file.
+
+Background music: Adds background music to the audio. You can insert the background music at the beginning, at the cursor position, or at the end of the file. After selecting the audio file, press Tab to navigate to the Original volume and Background music volume fields. Set the desired values and then select the Add option.
+
+4.5- Undo:
+Undoes the last operation performed, restoring the previous state of the file.
+
+4.6- Save:
+Saves the audio file.
+
+5- Player:
+
+Sound Mine includes Mine Player to manage the playback of the audio being edited.
+
+F2: Checks the audio duration.
+
+F3: Decreases the audio volume.
+
+F4: Increases the audio volume.
+
+Spacebar: Pauses and plays the audio.
+
+Home: Goes to the beginning of the audio.
+
+End: Goes to the end of the audio.
+
+M: Memorizes the current cursor position.
+
+Left arrow: Rewinds the audio by five seconds.
+
+Right arrow: Advances the audio by five seconds.
+
+6- Preview:
+
+The preview is available in the effects and allows you to listen to the result before permanently applying the changes to the audio. It uses the same operating system as the player.
+
+When pressing Escape during the preview, three options are presented:
+
+Apply: Applies the effect to the audio.
+
+Do not apply: Cancels the effect application, keeping the audio unchanged.
+
+Listen again: Plays the preview again if you want to listen to it once more.
+
+7- Other commands:
+
+F1: Displays the help information corresponding to each menu in which the editor is located.
+
+Letters: In the editor, some letters perform specific actions, such as playing the file or accessing the effects. For users who are not familiar with Mine Grave, it is recommended to explore the menus and learn the available shortcuts.
+
+Examples:
+
+T: Play file.
+
+E: Effects.
