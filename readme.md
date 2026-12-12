@@ -14,6 +14,39 @@ O Sound Mine está sendo desenvolvido com foco na simplicidade de utilização, 
 
 Windows 10 ou 11 de 64 bits. O Sound Mine não tem versão de 32 bits.
 
+## Preparar o ambiente de desenvolvimento
+
+Use Python de 64 bits. A matriz de testes do projeto cobre Python 3.12, 3.13 e 3.14.
+Na pasta do projeto, execute:
+
+```powershell
+python preparar_ambiente.py
+```
+
+O comando cria a pasta `.venv` com a versão do Python usada para executá-lo e
+instala as dependências de `requirements.txt` compatíveis com essa versão.
+É necessário acesso à internet na primeira instalação. Para escolher uma versão
+específica, se o lançador `py` estiver instalado, use, por exemplo:
+
+```powershell
+py -3.14 preparar_ambiente.py --venv .venv314
+```
+
+Cada máquina deve criar seu próprio ambiente. Não copie a pasta `venv` nem
+extraia um `venv.zip`: os caminhos e as bibliotecas compiladas dependem da
+instalação local do Python. Se uma pasta de ambiente já usar outra versão, o
+comando avisa e a preserva; escolha uma pasta diferente com `--venv`.
+
+Para abrir o programa e executar os testes com o ambiente padrão:
+
+```powershell
+.\.venv\Scripts\python.exe sound_mine.py
+.\.venv\Scripts\python.exe -m unittest
+```
+
+Não é necessário ativar o ambiente. Para abri-lo em uma sessão do PowerShell,
+use `. .\.venv\Scripts\Activate.ps1`.
+
 ## Compatibilidade com leitores de tela
 
 O Sound Mine busca oferecer compatibilidade com NVDA, JAWS e outras tecnologias assistivas disponíveis no mercado.
