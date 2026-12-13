@@ -414,15 +414,9 @@ Esc: cancela a preparação. Nada é alterado no Sound Mine.
 Preparando: {porcentagem} por cento.
 
 [Novas frases]
-# Encontrada em src/models/load_feedback.py, linha 8.
 Carregando o arquivo.
-# Encontrada em src/models/load_feedback.py, linha 12.
 Carregando: {porcentagem} por cento.
-# Encontrada em src/models/audio_buffer.py, linha 21.
 Não há espaço livre suficiente no disco para este áudio.
-# Encontrada em src/models/audio_buffer.py, linha 22.
 Libere espaço no disco do Windows e tente novamente.
-# Encontrada em src/models/audio_buffer.py, linha 23.
 Não foi possível usar a pasta temporária do Windows.
-# Encontrada em src/models/audio_buffer.py, linha 24.
 Verifique se a pasta temporária existe e permite gravação.

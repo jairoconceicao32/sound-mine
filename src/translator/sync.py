@@ -220,11 +220,7 @@ def update_catalog(catalog: Catalog, extraction: Extraction) -> tuple[int, int]:
         if phrase.text in known:
             continue
         title = FILE_SECTIONS.get(phrase.file, NEW_SECTION)
-        hint = phrase.hint
-        if title == NEW_SECTION:
-            location = f"Encontrada em {phrase.file}, linha {phrase.line}."
-            hint = f"{hint} {location}" if hint else location
-        catalog.section(title).phrases.append(CatalogPhrase(phrase.text, hint))
+        catalog.section(title).phrases.append(CatalogPhrase(phrase.text, phrase.hint))
         known.add(phrase.text)
         added += 1
     return added, removed

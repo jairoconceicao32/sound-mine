@@ -134,10 +134,11 @@ class SynchronizeTests(SyncCase):
             self.assertEqual(lang.problems, ())
         self.assertEqual(report.languages[0].pending, 7)
 
-    def test_new_section_phrases_get_location_hint(self):
+    def test_new_section_phrases_have_no_source_location(self):
         self.sync()
         hints = [phrase.hint for phrase in self.catalog().sections[1].phrases]
-        self.assertEqual(hints[0], "Encontrada em src/outro.py, linha 7.")
+        self.assertEqual(hints[0], "")
+        self.assertNotIn("src/", read_text(self.lang / "en.lang"))
 
     def test_letter_phrase_gets_hint(self):
         self.sync()
