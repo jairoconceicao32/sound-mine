@@ -801,3 +801,13 @@ O código do programa não tem nenhum caminho próprio para 32 bits. A escolha d
 - `src/models/update_check.py` aceita só o arquivo `SoundMine.zip` e exige que o endereço dele seja exatamente `https://github.com/jairoconceicao32/sound-mine/releases/download/<tag>/SoundMine.zip`. Isso substitui a antiga comparação da versão do nome com a tag: um arquivo de outra versão ou de outro repositório é recusado. A conferência pelo SHA-256 informado pelo GitHub continua.
 - Cópias geradas com a regra anterior (`SoundMine-X.Y.Z-portable.zip`) não reconhecem releases com o nome novo. Como nenhuma release tinha sido publicada, ninguém ficou sem atualização.
 - O script de geração de versão, fora do repositório, grava o pacote em `versoes\X.Y.Z\SoundMine.zip`. A pasta local por versão continua, para que um build novo não sobrescreva o anterior.
+
+## DT16 — Novidades da atualização no idioma do programa
+
+**Decisão (2026-12-13):** a opção "Conferir novidades" mostra só o trecho da descrição da release no idioma em uso no programa.
+
+- Na descrição da release no GitHub, cada idioma começa por uma linha de marcação com o código do arquivo `.lang`, sozinha na linha: `[pt]`, `[en]` e `[es]`. O texto vai até a próxima marcação.
+- `notes_for` em `src/models/update_check.py` escolhe o trecho de `current_language()`. Se o trecho do idioma não existir ou estiver vazio, mostra o trecho em português. Se também não houver trecho em português, aparece a mensagem de que não há novidades.
+- Uma descrição sem nenhuma marcação aparece inteira, como antes. O texto antes da primeira marcação é ignorado. Uma marcação no meio de uma linha é tratada como texto comum.
+- O limite de 20.000 caracteres vale para o trecho mostrado, e não para a descrição inteira.
+- Quem consulta as novidades é a versão instalada. Por isso a versão 1.0.0 mostra a descrição inteira, com as marcações, ao consultar as novidades da 1.0.1. A escolha do idioma vale a partir da 1.0.1.
