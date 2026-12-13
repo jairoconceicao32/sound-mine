@@ -490,7 +490,7 @@ Antes de confirmar o processamento definitivo, o sistema deverá analisar o áud
 
 O sistema não deverá simplesmente cortar os picos do sinal como estratégia de proteção. A estratégia inicial é a normalização automática, utilizada quando necessária, que ajusta o ganho do áudio processado para manter os picos dentro do limite digital.
 
-Quando houver risco de clipping, a normalização é aplicada ao áudio inteiro, mesmo que o efeito tenha sido aplicado somente a um trecho. Essa abordagem pode reduzir também o volume das partes não alteradas pelo efeito e foi adotada inicialmente por ser mais simples e previsível.
+Quando houver risco de clipping, a normalização é aplicada somente ao trecho alterado pelo efeito, incluindo a cauda do eco e da reverberação. As partes não alteradas pelo efeito mantêm o volume. Por isso, o trecho normalizado pode ficar mais baixo que o restante do áudio. Essa abordagem substitui a normalização do áudio inteiro, que tornava os efeitos lentos em arquivos grandes, e será avaliada na versão alpha a partir dos relatos dos usuários.
 
 A normalização deverá preservar a dinâmica relativa do áudio e não deverá alterar o volume quando não houver risco de clipping.
 
@@ -503,7 +503,8 @@ Caso não seja possível concluir o processamento com segurança, o sistema deve
 **Critérios de aceitabilidade:**
 
 - Analisar o áudio resultante antes da confirmação definitiva.
-- Aplicar a normalização ao áudio inteiro somente quando houver risco de clipping.
+- Aplicar a normalização somente ao trecho alterado pelo efeito, incluindo a cauda, e somente quando houver risco de clipping.
+- Manter o volume das partes não alteradas pelo efeito.
 - Preservar a dinâmica relativa do áudio.
 - Informar o usuário e preservar o estado anterior quando o processamento não puder ser concluído com segurança.
 
