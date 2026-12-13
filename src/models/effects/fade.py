@@ -2,6 +2,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
+from src.models import audio_buffer
 from src.models.effects.contract import SOURCE_ASKED, EffectParameter, EffectSpec
 from src.models.effects.errors import EffectError
 from src.translator.language import N_
@@ -23,23 +24,36 @@ DURATION_PARAMETER = EffectParameter(
 
 
 def _curve(data: np.ndarray, rate: int, parameters: Mapping[str, int], rising: bool) -> np.ndarray:
-    frames = parameters[DURATION] * rate
-    if frames > len(data):
-        raise EffectError(*TOO_LONG)
+    frames = _frames(len(data), rate, parameters)
     start, end = (0.0, 1.0) if rising else (1.0, 0.0)
     return np.linspace(start, end, frames, dtype=np.float32)
 
 
+def _frames(length: int, rate: int, parameters: Mapping[str, int]) -> int:
+    frames = parameters[DURATION] * rate
+    if frames > length:
+        raise EffectError(*TOO_LONG)
+    return frames
+
+
+def fade_in_region(length: int, rate: int, parameters: Mapping[str, int]) -> tuple[int, int]:
+    return 0, _frames(length, rate, parameters)
+
+
+def fade_out_region(length: int, rate: int, parameters: Mapping[str, int]) -> tuple[int, int]:
+    return length - _frames(length, rate, parameters), length
+
+
 def fade_in(data: np.ndarray, rate: int, parameters: Mapping[str, int]) -> np.ndarray:
     curve = _curve(data, rate, parameters, rising=True)
-    result = data.copy()
+    result = audio_buffer.copy(data)
     result[:len(curve)] *= curve[:, np.newaxis]
     return result
 
 
 def fade_out(data: np.ndarray, rate: int, parameters: Mapping[str, int]) -> np.ndarray:
     curve = _curve(data, rate, parameters, rising=False)
-    result = data.copy()
+    result = audio_buffer.copy(data)
     result[len(result) - len(curve):] *= curve[:, np.newaxis]
     return result
 
@@ -53,6 +67,7 @@ FADE_IN = EffectSpec(
     parameters=(DURATION_PARAMETER,),
     help_text="Aumenta gradativamente o volume a partir do silêncio, no início do áudio ou do trecho selecionado.",
     process=fade_in,
+    region=fade_in_region,
 )
 
 FADE_OUT = EffectSpec(
@@ -64,4 +79,5 @@ FADE_OUT = EffectSpec(
     parameters=(DURATION_PARAMETER,),
     help_text="Reduz gradativamente o volume até o silêncio, no final do áudio ou do trecho selecionado.",
     process=fade_out,
+    region=fade_out_region,
 )

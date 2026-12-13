@@ -31,10 +31,13 @@ class SoundMineError(Exception):
 
 MEMORY_HINT = N_("Aumente o valor de Memória em megabytes, em Configurações, guia Desempenho.")
 AUTOMATIC_MEMORY_HINT = N_("Feche outros programas para liberar memória e abra o arquivo novamente.")
+LARGE_FILES_HINT = N_("Marque a opção Permitir edição de arquivos grandes, em Configurações, guia Desempenho.")
 
 
-def memory_hint(memory_mb: int) -> str:
-    return MEMORY_HINT if memory_mb > 0 else AUTOMATIC_MEMORY_HINT
+def memory_hint(memory_mb: int, large_file_editing: bool = True) -> str:
+    if memory_mb > 0:
+        return MEMORY_HINT
+    return AUTOMATIC_MEMORY_HINT if large_file_editing else LARGE_FILES_HINT
 
 
 def _translated(text: str, values: Mapping[str, object]) -> str:

@@ -28,13 +28,13 @@ class WholeAudioTests(unittest.TestCase):
     def test_increase_goes_to_next_level_without_transitions(self):
         candidate, levels = apply(self.data, self.levels, UP)
         np.testing.assert_allclose(candidate, self.data * 1.25, rtol=1e-6)
-        self.assertTrue(np.all(levels == 125))
+        self.assertTrue(np.all(np.asarray(levels) == 125))
 
     def test_scale_goes_up_to_200_and_then_refuses(self):
         data, levels = self.data, self.levels
         for expected in (125, 150, 175, 200):
             data, levels = apply(frames(200, 0.1), levels, UP)
-            self.assertTrue(np.all(levels == expected))
+            self.assertTrue(np.all(np.asarray(levels) == expected))
         with self.assertRaises(EffectError) as raised:
             apply(frames(200, 0.1), levels, UP)
         self.assertEqual(raised.exception.reason, volume.MAX_MESSAGE)
@@ -43,7 +43,7 @@ class WholeAudioTests(unittest.TestCase):
         data, levels = self.data, self.levels
         for expected in (75, 50, 25):
             data, levels = apply(data, levels, DOWN)
-            self.assertTrue(np.all(levels == expected))
+            self.assertTrue(np.all(np.asarray(levels) == expected))
         with self.assertRaises(EffectError) as raised:
             apply(data, levels, DOWN)
         self.assertEqual(raised.exception.reason, volume.MIN_MESSAGE)
@@ -52,12 +52,12 @@ class WholeAudioTests(unittest.TestCase):
         data, levels = apply(self.data, self.levels, UP)
         data, levels = apply(data, levels, UP)
         data, levels = apply(data, levels, DOWN)
-        self.assertTrue(np.all(levels == 125))
+        self.assertTrue(np.all(np.asarray(levels) == 125))
         data, levels = apply(data, levels, DOWN)
         data, levels = apply(data, levels, DOWN)
-        self.assertTrue(np.all(levels == 75))
+        self.assertTrue(np.all(np.asarray(levels) == 75))
         data, levels = apply(data, levels, UP)
-        self.assertTrue(np.all(levels == 100))
+        self.assertTrue(np.all(np.asarray(levels) == 100))
 
     def test_original_volume_is_the_fixed_reference(self):
         data, levels = apply(self.data, self.levels, UP)
@@ -66,7 +66,7 @@ class WholeAudioTests(unittest.TestCase):
         np.testing.assert_allclose(data, self.data * 1.25, rtol=1e-5)
 
     def test_inputs_are_not_changed(self):
-        data, levels = self.data.copy(), self.levels.copy()
+        data, levels = self.data.copy(), np.array(self.levels)
         apply(self.data, self.levels, UP)
         np.testing.assert_array_equal(self.data, data)
         np.testing.assert_array_equal(self.levels, levels)
@@ -100,7 +100,7 @@ class ClippingTests(unittest.TestCase):
 
     def test_decrease_is_never_refused_for_clipping(self):
         candidate, levels = apply(frames(100, 1.0), volume.original_levels(100), DOWN)
-        self.assertTrue(np.all(levels == 75))
+        self.assertTrue(np.all(np.asarray(levels) == 75))
 
 
 class SelectionTests(unittest.TestCase):
@@ -145,26 +145,26 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(levels[100], 125)
 
     def test_increase_levels_by_highest_part(self):
-        levels = self.levels.copy()
+        levels = np.array(self.levels)
         levels[200:] = 150
         _, updated = apply(self.data, levels, UP, 150, 250)
         self.assertTrue(np.all(updated[150 + TRANSITION:250 - TRANSITION] == 175))
 
     def test_decrease_levels_by_lowest_part(self):
-        levels = self.levels.copy()
+        levels = np.array(self.levels)
         levels[200:] = 150
         _, updated = apply(self.data, levels, DOWN, 150, 250)
         self.assertTrue(np.all(updated[150 + TRANSITION:250 - TRANSITION] == 75))
 
     def test_part_at_maximum_refuses_increase(self):
-        levels = self.levels.copy()
+        levels = np.array(self.levels)
         levels[200:] = 200
         with self.assertRaises(EffectError) as raised:
             apply(self.data, levels, UP, 150, 250)
         self.assertEqual(raised.exception.reason, volume.MAX_MESSAGE)
 
     def test_part_at_minimum_refuses_decrease(self):
-        levels = self.levels.copy()
+        levels = np.array(self.levels)
         levels[200:] = 25
         with self.assertRaises(EffectError) as raised:
             apply(self.data, levels, DOWN, 150, 250)
@@ -173,7 +173,7 @@ class SelectionTests(unittest.TestCase):
     def test_change_stays_continuous_over_previous_transition(self):
         data, levels = apply(self.data, self.levels, UP, 200, 400)
         data, levels = apply(data, levels, UP, 100, 300)
-        ratio = levels / 100
+        ratio = np.asarray(levels) / 100
         np.testing.assert_allclose(data, self.data * ratio[:, np.newaxis], rtol=1e-5)
         self.assertLess(float(np.abs(np.diff(levels)).max()), 50 / TRANSITION + 1e-3)
 
@@ -184,7 +184,7 @@ class InvalidInputTests(unittest.TestCase):
         levels = volume.original_levels(10)
         cases = [
             (data.astype(np.float64), levels, RATE, 0, 10, UP),
-            (data, levels.astype(np.float64), RATE, 0, 10, UP),
+            (data, np.asarray(levels).astype(np.float64), RATE, 0, 10, UP),
             (data, volume.original_levels(9), RATE, 0, 10, UP),
             (data, np.zeros(10, dtype=np.float32), RATE, 0, 10, UP),
             (data, np.full(10, np.nan, dtype=np.float32), RATE, 0, 10, UP),

@@ -70,8 +70,8 @@ class EffectsMenuTests(ScreenFlowCase):
         self.letter("A")
         self.assertIn("fala: Prévia do efeito Aumentar o volume", self.log)
         self.apply_preview()
-        np.testing.assert_allclose(self.player.data, self.original * 1.25, rtol=1e-6)
-        self.assertTrue(np.all(self.player.levels == 125))
+        np.testing.assert_allclose(self.player.data, np.asarray(self.original) * 1.25, rtol=1e-6)
+        self.assertTrue(np.all(np.asarray(self.player.levels) == 125))
         self.assertIs(self.manager.current, self.screen)
 
     def test_volume_limit_is_reported(self):

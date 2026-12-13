@@ -406,6 +406,7 @@ def build_settings_form(manager, path: Path = SETTINGS_PATH) -> SettingsForm:
         manager.settings.reverb_percent = form.values["reverb_percent"]
         manager.settings.reverb_delay = form.values["reverb_delay"]
         manager.settings.memory_mb = form.values["memory_mb"]
+        manager.settings.large_file_editing = form.values["large_file_editing"]
         manager.settings.disable_sounds = form.values["disable_sounds"]
         manager.settings.disable_tips = form.values["disable_tips"]
         manager.settings.disable_update_check = form.values["disable_update_check"]
@@ -458,6 +459,7 @@ def build_settings_form(manager, path: Path = SETTINGS_PATH) -> SettingsForm:
                             minimum=RANGES["memory_mb"].minimum,
                             maximum=RANGES["memory_mb"].maximum,
                             suffix=f" {MEGABYTES}", slider=False, zero_text=N_("Automático")),
+                ToggleField("large_file_editing", N_("Permitir edição de arquivos grandes")),
             ])
         ],
 
@@ -475,6 +477,7 @@ def build_settings_form(manager, path: Path = SETTINGS_PATH) -> SettingsForm:
             "reverb_percent": manager.settings.reverb_percent,
             "reverb_delay": manager.settings.reverb_delay,
             "memory_mb": manager.settings.memory_mb,
+            "large_file_editing": manager.settings.large_file_editing,
             "disable_sounds": manager.settings.disable_sounds,
             "disable_tips": manager.settings.disable_tips,
             "disable_update_check": manager.settings.disable_update_check,

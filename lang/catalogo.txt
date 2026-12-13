@@ -77,6 +77,7 @@ Não foi possível instalar a tradução. Verifique se há espaço livre no disc
 Não há traduções instaladas.
 Não foi possível restaurar as traduções originais.
 Desativar verificação automática de atualizações
+Permitir edição de arquivos grandes
 
 [Fundo sonoro]
 Volumes
@@ -185,6 +186,11 @@ Espaço: informa o andamento do salvamento.
 Esc: cancela o salvamento. O arquivo de destino não é alterado.
 O andamento em porcentagem é informado apenas quando o salvamento é demorado.
 O Sound Mine não pode ser fechado enquanto o arquivo está sendo salvo.
+Carregando o arquivo
+Cancelando o carregamento.
+Carregamento em andamento. Aguarde o término ou pressione Esc para cancelar.
+Espaço: progresso   Esc: cancelar o carregamento
+Carregamento cancelado. O áudio não foi alterado.
 
 [Efeitos]
 Ouvir prévia
@@ -360,6 +366,7 @@ Erro ao {operação}
 verificar atualizações
 atualizar o programa
 Feche outros programas para liberar memória e abra o arquivo novamente.
+Marque a opção Permitir edição de arquivos grandes, em Configurações, guia Desempenho.
 
 [Atualizações]
 Atualização do Sound Mine
@@ -405,3 +412,17 @@ Espaço: progresso   Esc: cancelar   F1: ajuda
 Espaço: informa o andamento da preparação.
 Esc: cancela a preparação. Nada é alterado no Sound Mine.
 Preparando: {porcentagem} por cento.
+
+[Novas frases]
+# Encontrada em src/models/load_feedback.py, linha 8.
+Carregando o arquivo.
+# Encontrada em src/models/load_feedback.py, linha 12.
+Carregando: {porcentagem} por cento.
+# Encontrada em src/models/audio_buffer.py, linha 21.
+Não há espaço livre suficiente no disco para este áudio.
+# Encontrada em src/models/audio_buffer.py, linha 22.
+Libere espaço no disco do Windows e tente novamente.
+# Encontrada em src/models/audio_buffer.py, linha 23.
+Não foi possível usar a pasta temporária do Windows.
+# Encontrada em src/models/audio_buffer.py, linha 24.
+Verifique se a pasta temporária existe e permite gravação.

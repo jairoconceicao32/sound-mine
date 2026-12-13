@@ -40,6 +40,7 @@ class Settings:
     reverb_percent: int = 80
     reverb_delay: int = 1200
     memory_mb: int = 0
+    large_file_editing: bool = False
     disable_sounds: bool = False
     disable_tips: bool = False
     disable_update_check: bool = False
@@ -54,6 +55,9 @@ def is_valid(key: str, value: object) -> bool:
     return type(value) is bool
 
 
+SILENT_NEW_FIELDS = frozenset({"large_file_editing"})
+
+
 def settings_from(data: Mapping[str, object]) -> tuple[Settings, tuple[str, ...]]:
     defaults = Settings()
     values = {}
@@ -64,6 +68,8 @@ def settings_from(data: Mapping[str, object]) -> tuple[Settings, tuple[str, ...]
             value = LEGACY_LANGUAGES.get(value, value)
         if field.name in data and is_valid(field.name, value):
             values[field.name] = value
+        elif field.name not in data and field.name in SILENT_NEW_FIELDS:
+            values[field.name] = getattr(defaults, field.name)
         else:
             values[field.name] = getattr(defaults, field.name)
             corrected.append(field.name)

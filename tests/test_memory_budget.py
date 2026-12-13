@@ -19,6 +19,12 @@ class MemoryBudgetTests(unittest.TestCase):
             ):
                 self.assertEqual(memory_limit_bytes(0), available // 2)
 
+    def test_automatic_without_large_files_is_fixed_and_does_not_query_windows(self):
+        with mock.patch.object(memory_budget, "available_memory_bytes") as query:
+            self.assertEqual(memory_limit_bytes(0, large_file_editing=False), 1024 ** 3)
+            self.assertEqual(memory_limit_bytes(512, large_file_editing=False), 512 * 1024 ** 2)
+        query.assert_not_called()
+
     def test_failed_query_preserves_the_previous_default(self):
         with mock.patch.object(memory_budget, "available_memory_bytes", return_value=None):
             self.assertEqual(memory_limit_bytes(0), 1024 ** 3)

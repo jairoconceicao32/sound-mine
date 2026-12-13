@@ -73,6 +73,9 @@ class FakePlayer:
     def when_loaded(self, listener) -> None:
         listener(None)
 
+    def watch_loads(self, listener) -> None:
+        self.when_loaded(listener)
+
     def wait_loaded(self) -> None:
         pass
 

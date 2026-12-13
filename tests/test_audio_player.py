@@ -34,8 +34,11 @@ def loading_from(load):
     class FakeLoading:
         done = True
         progressive = True
+        elapsed = 0.0
+        fraction = 1.0
 
-        def __init__(self, path, memory_mb, rate):
+        def __init__(self, path, memory_mb, rate, large_file_editing=True):
+            self.large_file_editing = large_file_editing
             self._data, self.rate = load(path, memory_mb, rate)
             self.estimated_frames = len(self._data)
 
@@ -99,7 +102,7 @@ class AutomaticMemoryTests(PlayerCase):
     def test_additional_audio_checks_current_available_memory(self):
         with mock.patch.object(audio_player, "load_audio", return_value=(self.player.data, RATE)) as load:
             self.player.load_compatible(Path("outro.wav"))
-        load.assert_called_once_with(Path("outro.wav"), 0, RATE)
+        load.assert_called_once_with(Path("outro.wav"), 0, RATE, large_file_editing=False)
 
 
 class PlayerOutputTests(PlayerCase):
@@ -209,21 +212,21 @@ class PlayerOutputTests(PlayerCase):
         self.assertFalse(self.player.has_changes)
 
     def test_levels_follow_audio_on_edit_save_and_undo(self):
-        self.assertTrue(np.all(self.player.levels == 100))
+        self.assertTrue(np.all(np.asarray(self.player.levels) == 100))
         raised = np.full(len(self.player.data), 150, dtype=np.float32)
-        self.player.edit(lambda data, cursor, marked: (data * 1.5, cursor),
+        self.player.edit(lambda data, cursor, marked: (np.asarray(data) * 1.5, cursor),
                          lambda levels, cursor, marked: raised)
-        self.assertIs(self.player.levels, raised)
+        np.testing.assert_array_equal(self.player.levels, raised)
         self.player.undo()
-        self.assertTrue(np.all(self.player.levels == 100))
-        self.player.edit(lambda data, cursor, marked: (data * 1.5, cursor),
+        self.assertTrue(np.all(np.asarray(self.player.levels) == 100))
+        self.player.edit(lambda data, cursor, marked: (np.asarray(data) * 1.5, cursor),
                          lambda levels, cursor, marked: raised)
         with mock.patch.object(audio_player, "save_audio", return_value=RATE):
             self.player.save(Path("musica_editado.wav"), "wav", "Estéreo", RATE)
         self.player.edit(lambda data, cursor, marked: (data, cursor),
                          lambda levels, cursor, marked: np.full_like(levels, 175))
         self.player.undo()
-        self.assertIs(self.player.levels, raised)
+        np.testing.assert_array_equal(self.player.levels, raised)
 
     def test_close_releases_only_player_output(self):
         output = self.player_output()

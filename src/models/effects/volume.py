@@ -1,5 +1,7 @@
 import numpy as np
 
+from src.models import audio_buffer
+from src.models.audio_track import AudioTrack, concat, distinct_bytes
 from src.models.effects.contract import CHANNELS
 from src.models.effects.engine import PEAK_LIMIT, SCAN_FRAMES, all_finite, peak
 from src.models.effects.errors import INTERNAL_ERROR, EffectError
@@ -17,36 +19,69 @@ MIN_MESSAGE = N_("O volume mínimo permitido foi atingido.")
 DISTORTION_MESSAGE = N_("O volume não pode ser aumentado sem causar distorção.")
 
 
-def original_levels(length: int) -> np.ndarray:
-    return np.broadcast_to(np.float32(ORIGINAL_LEVEL), (length,))
+def _constant(value, length: int) -> np.ndarray:
+    return np.broadcast_to(np.float32(value), (length,))
+
+
+def as_levels(levels: "AudioTrack | np.ndarray") -> AudioTrack:
+    if isinstance(levels, AudioTrack):
+        return levels
+    if isinstance(levels, np.ndarray) and levels.ndim == 1 and levels.dtype == np.float32:
+        return AudioTrack.wrap(levels)
+    raise EffectError(*INTERNAL_ERROR)
+
+
+def original_levels(length: int) -> AudioTrack:
+    return AudioTrack((_constant(ORIGINAL_LEVEL, length),), None)
+
+
+def _is_constant(block: np.ndarray) -> bool:
+    return block.strides == (0,)
 
 
 def is_original(levels: object) -> bool:
-    return (isinstance(levels, np.ndarray) and levels.ndim == 1 and levels.strides == (0,)
-            and (len(levels) == 0 or float(levels[0]) == ORIGINAL_LEVEL))
+    if isinstance(levels, np.ndarray):
+        return (levels.ndim == 1 and _is_constant(levels)
+                and (len(levels) == 0 or float(levels[0]) == ORIGINAL_LEVEL))
+    return (isinstance(levels, AudioTrack) and levels.channels is None
+            and all(_is_constant(block) and float(block[0]) == ORIGINAL_LEVEL for block in levels.blocks))
 
 
-def level_bytes(levels: np.ndarray) -> int:
-    return 0 if is_original(levels) else levels.nbytes
+def level_bytes(levels: "AudioTrack | np.ndarray") -> int:
+    if is_original(levels):
+        return 0
+    if isinstance(levels, AudioTrack):
+        return distinct_bytes(levels)
+    return audio_buffer.ram_bytes(levels)
 
 
-def extend_levels(levels: np.ndarray, length: int) -> np.ndarray:
+def _last(levels: AudioTrack) -> np.float32:
+    return levels.blocks[-1][-1] if len(levels) else np.float32(ORIGINAL_LEVEL)
+
+
+def extend_levels(levels: "AudioTrack | np.ndarray", length: int) -> AudioTrack:
+    levels = as_levels(levels)
     if length <= len(levels):
         return levels
     if is_original(levels):
         return original_levels(length)
-    last = levels[-1] if len(levels) else ORIGINAL_LEVEL
-    return np.concatenate((levels, np.full(length - len(levels), last, dtype=np.float32)))
+    return concat(levels, AudioTrack((_constant(_last(levels), length - len(levels)),), None))
 
 
-def target_level(current: np.ndarray, direction: str) -> int:
+def _extreme(levels: AudioTrack, highest: bool) -> float:
+    values = [float(block.max() if highest else block.min()) for block in levels.blocks]
+    return max(values) if highest else min(values)
+
+
+def target_level(current: "AudioTrack | np.ndarray", direction: str) -> int:
+    current = as_levels(current)
     if direction == UP:
-        highest = float(current.max())
+        highest = _extreme(current, True)
         above = [level for level in SCALE if level > highest + TOLERANCE]
         if not above:
             raise EffectError(MAX_MESSAGE)
         return above[0]
-    lowest = float(current.min())
+    lowest = _extreme(current, False)
     below = [level for level in SCALE if level < lowest - TOLERANCE]
     if not below:
         raise EffectError(MIN_MESSAGE)
@@ -57,45 +92,66 @@ def transition_frames(rate: int, length: int) -> int:
     return min(round(rate * TRANSITION_SECONDS), length // 2)
 
 
-def new_levels(levels: np.ndarray, start: int, end: int, target: int, rate: int) -> np.ndarray:
-    updated = levels.copy()
-    section = updated[start:end]
-    section[:] = target
+def new_levels(levels: "AudioTrack | np.ndarray", start: int, end: int, target: int, rate: int) -> AudioTrack:
+    levels = as_levels(levels)
     size = transition_frames(rate, end - start)
-    if size > 0 and start > 0:
-        section[:size] = np.linspace(levels[start - 1], target, size + 2, dtype=np.float32)[1:-1]
-    if size > 0 and end < len(levels):
-        section[-size:] = np.linspace(target, levels[end], size + 2, dtype=np.float32)[1:-1]
-    return updated
+    rising = size > 0 and start > 0
+    falling = size > 0 and end < len(levels)
+    pieces = []
+    if rising:
+        pieces.append(np.linspace(levels.scratch(start - 1, start)[0], target, size + 2, dtype=np.float32)[1:-1])
+    pieces.append(_constant(target, end - start - size * rising - size * falling))
+    if falling:
+        pieces.append(np.linspace(target, levels.scratch(end, end + 1)[0], size + 2, dtype=np.float32)[1:-1])
+    return levels.replace(start, end, AudioTrack(pieces, None))
+
+
+def _all_finite(track: AudioTrack) -> bool:
+    return all(bool(np.isfinite(block).all()) for block in track.blocks)
 
 
 def _valid_input(data: object, levels: object, rate: object, start: int, end: int, direction: str) -> bool:
-    if not (isinstance(data, np.ndarray) and data.dtype == np.float32
-            and data.ndim == 2 and data.shape[1] in (1, CHANNELS)):
+    if not (isinstance(data, AudioTrack) and data.channels in (1, CHANNELS)):
         return False
-    if not (isinstance(levels, np.ndarray) and levels.dtype == np.float32
-            and levels.shape == (len(data),) and all_finite(levels)):
+    if not (isinstance(levels, AudioTrack) and levels.channels is None
+            and len(levels) == len(data) and _all_finite(levels)):
         return False
-    if len(levels) and (levels.min() < SCALE[0] - TOLERANCE or levels.max() > SCALE[-1] + TOLERANCE):
+    if len(levels) and (_extreme(levels, False) < SCALE[0] - TOLERANCE
+                        or _extreme(levels, True) > SCALE[-1] + TOLERANCE):
         return False
     return (type(rate) is int and rate > 0 and 0 <= start < end <= len(data)
             and direction in (UP, DOWN))
 
 
-def adjust(data: np.ndarray, levels: np.ndarray, rate: int, start: int, end: int,
-           direction: str) -> tuple[np.ndarray, np.ndarray]:
+def _track(data: object) -> object:
+    if isinstance(data, np.ndarray) and data.dtype == np.float32 and data.ndim == 2:
+        return AudioTrack.wrap(data)
+    return data
+
+
+def _levels_track(levels: object) -> object:
+    if isinstance(levels, np.ndarray) and levels.dtype == np.float32 and levels.ndim == 1:
+        return AudioTrack.wrap(levels)
+    return levels
+
+
+def adjust(data: "AudioTrack | np.ndarray", levels: "AudioTrack | np.ndarray", rate: int, start: int, end: int,
+           direction: str) -> tuple[AudioTrack, AudioTrack]:
+    data, levels = _track(data), _levels_track(levels)
     if not _valid_input(data, levels, rate, start, end, direction):
         raise EffectError(*INTERNAL_ERROR)
-    target = target_level(levels[start:end], direction)
+    target = target_level(levels.slice(start, end), direction)
     updated = new_levels(levels, start, end, target, rate)
-    candidate = data.copy()
-    section = candidate[start:end]
-    for offset in range(0, end - start, SCAN_FRAMES):
-        stop = min(offset + SCAN_FRAMES, end - start)
-        ratio = updated[start + offset:start + stop] / levels[start + offset:start + stop]
-        section[offset:stop] *= ratio[:, np.newaxis]
+    blocks = []
+    for offset in range(start, end, SCAN_FRAMES):
+        stop = min(offset + SCAN_FRAMES, end)
+        block = data.read(offset, stop)
+        ratio = updated.scratch(offset, stop) / levels.scratch(offset, stop)
+        block *= ratio[:, np.newaxis]
+        blocks.append(block)
+    section = AudioTrack(blocks, data.channels)
     if not all_finite(section):
         raise EffectError(*INTERNAL_ERROR)
     if direction == UP and peak(section) > CLIP_LIMIT:
         raise EffectError(DISTORTION_MESSAGE)
-    return candidate, updated
+    return data.replace(start, end, section), updated

@@ -12,18 +12,19 @@ from src.controllers.menu_model import LetterMode, Menu, MenuItem
 from src.models.app_log import operation as log_operation
 from src.models import audio_edit
 from src.models.audio_edit import AT_CURSOR, AT_END, AT_START, EditError
-from src.models.audio_player import AudioLoadError
+from src.models.audio_player import CORRUPTED_MESSAGE, AudioLoadError
 from src.models.audio_save import SAVE_FAILED_HINT, SAVE_FAILED_MESSAGE, AudioSaveError, SaveCanceled
 from src.models.effects.volume import original_levels
 from src.models.errors import (ADD_AUDIO, ADD_BACKGROUND, OPEN_FILE, REMOVE, RUN_OPTION, SAVE, UNDO,
                                unexpected_option_message, user_message)
+from src.models.load_feedback import LOADING_TEXT, loading_progress_text, run_loading
 from src.models.save_task import SaveTask
 from src.translator.language import N_, _, formatted
 from src.view.confirm_screen import ConfirmScreen
 from src.view.editor_screen import EditorScreen
 from src.view.file_dialog import choose_audio_file, choose_save_file
 from src.view.player_screen import PlayerScreen
-from src.view.save_screen import SaveScreen
+from src.view.save_screen import SaveScreen, TaskTexts
 from src.view.settings_screen import SettingsScreen
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,13 @@ QUESTION = N_("Qual sua opção?")
 SAVED_SUFFIX = "_editado"
 SAVE_CANCELED_MESSAGE = N_("Salvamento cancelado. Nenhum arquivo foi alterado.")
 LOADING_MESSAGE = N_("Carregando o arquivo. A opção será executada quando o carregamento terminar.")
+ADD_LOADING_TITLE = N_("Carregando o arquivo")
+ADD_LOADING_CANCELING_TEXT = N_("Cancelando o carregamento.")
+ADD_LOADING_CLOSE_REFUSED_TEXT = N_("Carregamento em andamento. Aguarde o término ou pressione Esc para cancelar.")
+ADD_LOADING_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar o carregamento")
+ADD_LOADING_CANCELED_MESSAGE = N_("Carregamento cancelado. O áudio não foi alterado.")
+ADD_LOADING_TEXTS = TaskTexts(ADD_LOADING_TITLE, LOADING_TEXT, ADD_LOADING_CANCELING_TEXT,
+                              ADD_LOADING_CLOSE_REFUSED_TEXT, ADD_LOADING_KEYS_TEXT, (), loading_progress_text)
 
 
 def _editor_menu(title: str, items: list[MenuItem], intro: str | None = None) -> Menu:
@@ -126,32 +134,52 @@ def build_editor_menu(manager, player) -> Menu:
         apply(audio_edit.remove_between, _("Trecho removido."), REMOVE,
               lambda levels, cursor, marked: audio_edit.remove_between(levels, cursor, marked)[0])
 
-    def choose_and_load(operation: str):
+    def choose_and_load(operation: str, then: Callable[[object], None]) -> None:
         path = choose_audio_file(manager.parent.GetTopLevelParent())
         if path is None:
-            return None
-        with log_operation(operation, path):
-            try:
-                return player.load_compatible(path)
-            except AudioLoadError as error:
-                manager.announcer.error(user_message(error), operation, error)
-                return None
+            return
+
+        def work(report: Callable[[float], None]) -> object:
+            return run_loading(player.compatible_loading(path), report)
+
+        def finished(result: object, error: BaseException | None) -> None:
+            screen = screen_ref()
+            if screen is None or not screen:
+                return
+            screen.finish(error is None)
+            manager.pop_through(screen)
+            if isinstance(error, SaveCanceled):
+                manager.speaker.speak(_(ADD_LOADING_CANCELED_MESSAGE))
+                return
+            if error is not None:
+                if not isinstance(error, AudioLoadError):
+                    logger.error("Falha inesperada ao carregar o arquivo para %s.", operation, exc_info=error)
+                    error = AudioLoadError(CORRUPTED_MESSAGE)
+                with log_operation(operation, path):
+                    manager.announcer.error(user_message(error), operation, error)
+                return
+            then(result)
+
+        task = SaveTask(work, finished, wx.CallAfter)
+        screen = SaveScreen(manager.parent, manager, task, path.name, ADD_LOADING_TEXTS)
+        screen_ref = weakref.ref(screen)
+        manager.push(screen)
+        task.start()
 
     def add_audio(where: str, text: str) -> None:
-        other = choose_and_load(ADD_AUDIO)
-        if other is None:
-            return
-        apply(lambda data, cursor, marked: audio_edit.insert(
-                  data, other, audio_edit.insert_position(data, where, cursor)),
-              formatted("Arquivo adicionado {posição}.", posição=_(text)), ADD_AUDIO,
-              lambda levels, cursor, marked: audio_edit.insert(
-                  levels, original_levels(len(other)), audio_edit.insert_position(levels, where, cursor))[0])
+        def insert(other) -> None:
+            apply(lambda data, cursor, marked: audio_edit.insert(
+                      data, other, audio_edit.insert_position(data, where, cursor)),
+                  formatted("Arquivo adicionado {posição}.", posição=_(text)), ADD_AUDIO,
+                  lambda levels, cursor, marked: audio_edit.insert(
+                      levels, original_levels(len(other)), audio_edit.insert_position(levels, where, cursor))[0])
+
+        choose_and_load(ADD_AUDIO, insert)
 
     def add_background(where: str, text: str) -> None:
-        other = choose_and_load(ADD_BACKGROUND)
-        if other is None:
-            return
+        choose_and_load(ADD_BACKGROUND, lambda other: show_background_form(other, where, text))
 
+    def show_background_form(other, where: str, text: str) -> None:
         def apply_volumes(main_volume: int, background_volume: int) -> None:
             apply(lambda data, cursor, marked: audio_edit.overlay(
                       data, other, audio_edit.background_start(data, other, where, cursor),
@@ -181,7 +209,13 @@ def build_editor_menu(manager, player) -> Menu:
         )))
 
     def confirm_undo() -> None:
-        player.undo()
+        with log_operation(UNDO):
+            try:
+                player.undo()
+            except EditError as error:
+                fail(user_message(error), UNDO, error)
+                wx.CallAfter(manager.pop)
+                return
         done(_("Última versão salva recuperada."))
         wx.CallAfter(manager.pop)
 
@@ -340,4 +374,4 @@ def open_editor(manager, player, replace: bool = False) -> None:
         manager.replace(screen)
     else:
         manager.push(screen)
-    player.when_loaded(lambda error: wx.CallAfter(load_finished, error))
+    player.watch_loads(lambda error: wx.CallAfter(load_finished, error))

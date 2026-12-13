@@ -1,9 +1,12 @@
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from types import MappingProxyType
 
 import numpy as np
 
+from src.models import audio_buffer
+from src.models.audio_buffer import StorageError
+from src.models.audio_track import AudioTrack, owner_of
 from src.models.effects import progress
 from src.models.effects.contract import CHANNELS, SOURCE_FIXED, EffectSpec
 from src.models.effects.errors import INTERNAL_ERROR, EffectError
@@ -14,6 +17,9 @@ PEAK_LIMIT = 0.98
 PEAK_TOLERANCE = 1e-6
 MAX_TAIL_SECONDS = 120
 SCAN_FRAMES = 1 << 18
+PROCESS_SHARE = 0.7
+PROTECT_START = 0.75
+SCAN_SHARE = 0.2
 
 
 def _is_audio(data: object) -> bool:
@@ -49,10 +55,15 @@ def validate_parameters(effect: EffectSpec, values: Mapping[str, object]) -> Map
     return MappingProxyType(validated)
 
 
-def peak(data: np.ndarray) -> float:
+def _blocks(data: "AudioTrack | np.ndarray"):
+    if isinstance(data, AudioTrack):
+        return data.blocks
+    return (data[start:start + SCAN_FRAMES] for start in range(0, len(data), SCAN_FRAMES))
+
+
+def peak(data: "AudioTrack | np.ndarray") -> float:
     highest = 0.0
-    for start in range(0, len(data), SCAN_FRAMES):
-        block = data[start:start + SCAN_FRAMES]
+    for block in _blocks(data):
         if not block.size:
             continue
         value = float(np.abs(block).max())
@@ -62,24 +73,54 @@ def peak(data: np.ndarray) -> float:
     return highest
 
 
-def all_finite(data: np.ndarray) -> bool:
-    return all(bool(np.isfinite(data[start:start + SCAN_FRAMES]).all())
-               for start in range(0, len(data), SCAN_FRAMES))
+def all_finite(data: "AudioTrack | np.ndarray") -> bool:
+    return all(bool(np.isfinite(block).all()) for block in _blocks(data))
 
 
-def protect(candidate: np.ndarray, original_peak: float) -> np.ndarray:
-    if not all_finite(candidate):
-        raise EffectError(*INTERNAL_ERROR)
-    current = peak(candidate)
-    if current > PEAK_LIMIT and current > original_peak:
-        candidate *= np.float32(PEAK_LIMIT / current)
-        if peak(candidate) > PEAK_LIMIT + PEAK_TOLERANCE:
+def _visiting(blocks: list[np.ndarray]):
+    stored = None
+    try:
+        for index, block in enumerate(blocks):
+            mapped = audio_buffer.mapped_file(block)
+            owner = None if mapped is None else owner_of(mapped)
+            if stored is not None and owner is not stored:
+                audio_buffer.release(stored)
+            stored = owner
+            yield index, block
+            progress.report((index + 1) / len(blocks))
+    finally:
+        if stored is not None:
+            audio_buffer.release(stored)
+
+
+def _protect_blocks(blocks: list[np.ndarray], original_peak: "float | Callable[[], float]") -> None:
+    highest = 0.0
+    with progress.stage(0.0, SCAN_SHARE):
+        for _, block in _visiting(blocks):
+            if block.size and not bool(np.isfinite(block).all()):
+                raise EffectError(*INTERNAL_ERROR)
+            highest = max(highest, peak(block))
+    if highest > PEAK_LIMIT and highest > (original_peak() if callable(original_peak) else original_peak):
+        gain = np.float32(PEAK_LIMIT / highest)
+        scaled = 0.0
+        with progress.stage(SCAN_SHARE, 1.0):
+            for _, block in _visiting(blocks):
+                block *= gain
+                scaled = max(scaled, peak(block))
+        if scaled > PEAK_LIMIT + PEAK_TOLERANCE:
             raise EffectError(*INTERNAL_ERROR)
-    return candidate
+
+
+def protect(region: np.ndarray, original_peak: "float | Callable[[], float]") -> np.ndarray:
+    _protect_blocks([region], original_peak)
+    return region
 
 
 def _valid_result(result: object, effect: EffectSpec, length: int, rate: int, channels: int) -> bool:
-    if not _is_audio(result) or not all_finite(result):
+    if isinstance(result, AudioTrack):
+        if not effect.blocks or result.channels not in (1, CHANNELS):
+            return False
+    elif not _is_audio(result) or not all_finite(result):
         return False
     if result.shape[1] != channels and not (channels == 1 and result.shape[1] == CHANNELS):
         return False
@@ -93,42 +134,109 @@ def _owned(result: np.ndarray, data: np.ndarray) -> bool:
             and not np.may_share_memory(result, data))
 
 
-def run(effect: EffectSpec, data: np.ndarray, rate: int, start: int, end: int,
-        values: Mapping[str, object]) -> np.ndarray:
+def _track(data: object) -> object:
+    if _is_audio(data):
+        return AudioTrack.wrap(data)
+    return data
+
+
+def _region(effect: EffectSpec, length: int, rate: int, parameters: Mapping[str, int]) -> tuple[int, int]:
+    if effect.region is None:
+        return 0, length
+    try:
+        region = effect.region(length, rate, parameters)
+    except EffectError:
+        raise
+    except Exception:
+        logger.exception("Falha ao calcular o trecho do efeito %s.", effect.effect_id)
+        raise EffectError(*INTERNAL_ERROR) from None
+    if (not isinstance(region, tuple) or len(region) != 2 or any(type(value) is not int for value in region)
+            or not 0 <= region[0] < region[1] <= length):
+        logger.warning("Trecho inválido do efeito %s.", effect.effect_id)
+        raise EffectError(*INTERNAL_ERROR)
+    return region
+
+
+def _writable_blocks(result: "AudioTrack | np.ndarray", data: AudioTrack, chunk: object) -> list[np.ndarray]:
+    if isinstance(result, np.ndarray):
+        return [result if _owned(result, chunk) else audio_buffer.copy(result)]
+    shared = data.owners()
+    seen: set[int] = set()
+    blocks = []
+    for block in result.blocks:
+        address = block.__array_interface__["data"][0]
+        writable = None
+        if address not in seen and id(owner_of(block)) not in shared:
+            writable = block.view()
+            try:
+                writable.flags.writeable = True
+            except ValueError:
+                writable = None
+        if writable is None:
+            writable = audio_buffer.copy(block)
+        else:
+            seen.add(address)
+        blocks.append(writable)
+    return blocks
+
+
+def _mix_following(blocks: list[np.ndarray], data: AudioTrack, start: int, data_start: int, end: int) -> None:
+    offset = 0
+    for block in blocks:
+        first, last = max(offset, start), min(offset + len(block), start + end - data_start)
+        for piece in range(first, last, SCAN_FRAMES):
+            stop = min(piece + SCAN_FRAMES, last)
+            block[piece - offset:stop - offset] += data.scratch(data_start + piece - start, data_start + stop - start)
+        offset += len(block)
+
+
+def _chunk(data: AudioTrack, start: int, end: int) -> np.ndarray:
+    pieces = list(data.chunks(start, end))
+    chunk = pieces[0] if len(pieces) == 1 else data.read(start, end)
+    chunk = chunk.view()
+    chunk.flags.writeable = False
+    return chunk
+
+
+def run(effect: EffectSpec, data: "AudioTrack | np.ndarray", rate: int, start: int, end: int,
+        values: Mapping[str, object]) -> AudioTrack:
     return apply(effect, data, rate, start, end, values)[0]
 
 
-def apply(effect: EffectSpec, data: np.ndarray, rate: int, start: int, end: int,
-          values: Mapping[str, object]) -> tuple[np.ndarray, int]:
-    if not _is_audio(data) or type(rate) is not int or rate <= 0 or not 0 <= start < end <= len(data):
+def apply(effect: EffectSpec, data: "AudioTrack | np.ndarray", rate: int, start: int, end: int,
+          values: Mapping[str, object]) -> tuple[AudioTrack, int]:
+    data = _track(data)
+    if (not isinstance(data, AudioTrack) or data.channels not in (1, CHANNELS)
+            or type(rate) is not int or rate <= 0 or not 0 <= start < end <= len(data)):
         raise EffectError(*INTERNAL_ERROR)
     parameters = validate_parameters(effect, values)
     progress.report(0.0)
-    chunk = data[start:end].view()
-    chunk.flags.writeable = False
+    offset, stop = _region(effect, end - start, rate, parameters)
+    region_start, region_end = start + offset, start + stop
+    chunk = data.slice(region_start, region_end) if effect.blocks else _chunk(data, region_start, region_end)
     try:
-        with progress.stage(0.05, 0.9):
+        with progress.stage(0.05, PROCESS_SHARE):
             result = effect.process(chunk, rate, parameters)
-    except (EffectError, progress.Canceled):
+    except (EffectError, StorageError, progress.Canceled):
         raise
     except Exception:
         logger.exception("Falha no processamento do efeito %s.", effect.effect_id)
         raise EffectError(*INTERNAL_ERROR) from None
-    if not _valid_result(result, effect, len(chunk), rate, data.shape[1]):
+    if not _valid_result(result, effect, len(chunk), rate, data.channels):
         logger.warning("Resultado inválido do efeito %s.", effect.effect_id)
         raise EffectError(*INTERNAL_ERROR)
-    progress.report(0.9)
+    progress.report(PROCESS_SHARE)
     tail = len(result) - len(chunk)
     effect_end = end + tail
-    if start == 0 and end == len(data) and _owned(result, data):
-        candidate = result
-    else:
-        candidate = np.zeros((max(len(data), effect_end), result.shape[1]), dtype=np.float32)
-        candidate[:len(data)] = data
-        candidate[start:end] = result[:len(chunk)]
-        if tail:
-            candidate[end:effect_end] += result[len(chunk):]
-    progress.report(0.95)
-    protected = protect(candidate, peak(data))
+    channels = result.shape[1]
+    blocks = _writable_blocks(result, data, chunk)
+    del result
+    overlap_end = min(region_end + tail, len(data))
+    _mix_following(blocks, data, len(chunk), region_end, overlap_end)
+    progress.report(PROTECT_START)
+    with progress.stage(PROTECT_START, 1.0):
+        _protect_blocks(blocks, lambda: peak(data))
+    changed = AudioTrack((piece for block in blocks for piece in AudioTrack.wrap(block).blocks), channels)
+    candidate = data.replace(region_start, overlap_end, changed)
     progress.report(1.0)
-    return protected, effect_end
+    return candidate, effect_end

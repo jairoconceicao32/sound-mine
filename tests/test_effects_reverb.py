@@ -227,7 +227,7 @@ class ReverbMenuTests(ScreenFlowCase):
         self.press(wx.WXK_UP)
         self.press(wx.WXK_RETURN)
         self.apply_preview()
-        expected, _ = engine.apply(reverb.SUPER_REVERB, self.original, RATE, 0, len(self.original),
+        expected, _ = engine.apply(reverb.SUPER_REVERB, np.asarray(self.original), RATE, 0, len(self.original),
                                    parameters(1200, 50))
         np.testing.assert_allclose(self.player.data, expected, rtol=1e-5, atol=1e-6)
         self.assertEqual(len(self.player.data), SECONDS * RATE + response_length(RATE, 1200) - 1)

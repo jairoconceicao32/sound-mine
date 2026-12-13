@@ -1,8 +1,10 @@
 import ctypes
+import math
 
 
 DEFAULT_MEMORY_MB = 1024
 MEGABYTE = 1024 * 1024
+SYSTEM_CEILING = 0.5
 
 
 class _MemoryStatus(ctypes.Structure):
@@ -19,7 +21,7 @@ class _MemoryStatus(ctypes.Structure):
     ]
 
 
-def available_memory_bytes() -> int | None:
+def _memory_status() -> _MemoryStatus | None:
     try:
         query = ctypes.WinDLL("kernel32", use_last_error=True).GlobalMemoryStatusEx
         query.argtypes = [ctypes.POINTER(_MemoryStatus)]
@@ -28,14 +30,31 @@ def available_memory_bytes() -> int | None:
         status.length = ctypes.sizeof(status)
         if not query(ctypes.byref(status)):
             return None
-        return min(status.available_physical, status.available_commit, status.available_virtual)
+        return status
     except (AttributeError, OSError):
         return None
 
 
-def memory_limit_bytes(memory_mb: int) -> int:
+def available_memory_bytes() -> int | None:
+    status = _memory_status()
+    if status is None:
+        return None
+    return min(status.available_physical, status.available_commit, status.available_virtual)
+
+
+def system_room_bytes() -> int | None:
+    status = _memory_status()
+    if status is None or status.total_physical == 0:
+        return None
+    kept = math.ceil(status.total_physical * (1 - SYSTEM_CEILING))
+    return min(status.available_physical, status.available_commit, status.available_virtual) - kept
+
+
+def memory_limit_bytes(memory_mb: int, large_file_editing: bool = True) -> int:
     if memory_mb > 0:
         return memory_mb * MEGABYTE
+    if not large_file_editing:
+        return DEFAULT_MEMORY_MB * MEGABYTE
     available = available_memory_bytes()
     if available is None:
         return DEFAULT_MEMORY_MB * MEGABYTE

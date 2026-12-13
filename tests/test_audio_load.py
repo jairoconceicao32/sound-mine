@@ -71,7 +71,7 @@ class ValidFormatTests(unittest.TestCase):
         self.assertEqual(data.dtype, np.float32)
         self.assertEqual(data.ndim, 2)
         self.assertEqual(data.shape[1], 1 if "mono" in name or name == "maiusculo.WAV" else 2)
-        self.assertTrue(data.flags["C_CONTIGUOUS"])
+        self.assertTrue(all(block.flags["C_CONTIGUOUS"] for block in data.blocks))
         self.assertAlmostEqual(len(data) / loaded_rate, DURATION_SECONDS, delta=DURATION_TOLERANCE)
 
     def test_ct01_wav_mono_is_loaded_as_mono(self):
@@ -176,6 +176,15 @@ class LargeFileTests(unittest.TestCase):
         self.assertIn("Feche outros programas", context.exception.hint)
         resampler.assert_not_called()
 
+    def test_automatic_without_large_files_refuses_above_fixed_limit_with_checkbox_hint(self):
+        with mock.patch("src.models.audio_player.memory_limit_bytes", return_value=1024), \
+                mock.patch("av.AudioResampler", wraps=av.AudioResampler) as resampler:
+            with self.assertRaises(AudioLoadError) as context:
+                load_audio(self.path, large_file_editing=False)
+        self.assertEqual(str(context.exception), self.MEMORY_MESSAGE)
+        self.assertIn("Permitir edição de arquivos grandes", context.exception.hint)
+        resampler.assert_not_called()
+
     def test_ct03_decoded_size_above_memory_limit_is_refused(self):
         real_open = av.open
         one_second = av.time_base
@@ -227,7 +236,7 @@ class LongFileTests(unittest.TestCase):
         self.assertEqual(data.dtype, np.float32)
         self.assertEqual(data.ndim, 2)
         self.assertEqual(data.shape[1], 2)
-        self.assertTrue(data.flags["C_CONTIGUOUS"])
+        self.assertTrue(all(block.flags["C_CONTIGUOUS"] for block in data.blocks))
         self.assertAlmostEqual(len(data) / rate, self.LONG_DURATION_SECONDS, delta=self.LONG_TOLERANCE)
         self.assertLessEqual(data.nbytes, memory_limit_bytes(0))
 

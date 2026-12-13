@@ -52,7 +52,7 @@ class PlayerRegistryTests(unittest.TestCase):
     def apply(self, factor: float, family: str | None = "eco", effect_id: str | None = "eco",
               replacing: bool = False) -> None:
         base = self.player.before_effect(family)[0] if replacing else self.player.data
-        self.player.apply_effect(base * np.float32(factor), None, family, effect_id, replacing)
+        self.player.apply_effect(np.asarray(base) * np.float32(factor), None, family, effect_id, replacing)
 
     def test_no_family_registered_at_start(self):
         self.assertEqual(self.player.effects, {})
@@ -67,17 +67,17 @@ class PlayerRegistryTests(unittest.TestCase):
     def test_substitution_does_not_stack(self):
         self.apply(1.5)
         self.apply(2.0, effect_id="super_eco", replacing=True)
-        np.testing.assert_allclose(self.player.data, self.original * 2.0, rtol=1e-6)
+        np.testing.assert_allclose(self.player.data, np.asarray(self.original) * 2.0, rtol=1e-6)
         self.assertEqual(self.player.effects, {"eco": "super_eco"})
         self.apply(1.5, replacing=True)
-        np.testing.assert_allclose(self.player.data, self.original * 1.5, rtol=1e-6)
+        np.testing.assert_allclose(self.player.data, np.asarray(self.original) * 1.5, rtol=1e-6)
 
     def test_substitution_preserves_changes_before_the_effect(self):
         self.apply(1.2, "reverberacao", "reverberacao")
         before = self.player.data
         self.apply(1.5)
         self.apply(2.0, effect_id="super_eco", replacing=True)
-        np.testing.assert_allclose(self.player.data, before * 2.0, rtol=1e-6)
+        np.testing.assert_allclose(self.player.data, np.asarray(before) * 2.0, rtol=1e-6)
         self.assertEqual(self.player.effects, {"reverberacao": "reverberacao", "eco": "super_eco"})
 
     def test_any_later_change_blocks_substitution(self):
@@ -188,7 +188,7 @@ class SubstitutionFlowTests(ScreenFlowCase):
         self.press(wx.WXK_RETURN)
         self.assertIsInstance(self.manager.current, PreviewScreen)
         self.apply_preview()
-        np.testing.assert_allclose(self.player.data, self.original * 2.0, rtol=1e-6)
+        np.testing.assert_allclose(self.player.data, np.asarray(self.original) * 2.0, rtol=1e-6)
         self.assertEqual(self.player.effects, {"eco": "super_eco"})
         self.assertIs(self.manager.current, self.menu_screen)
 

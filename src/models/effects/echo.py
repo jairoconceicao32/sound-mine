@@ -3,6 +3,8 @@ from collections.abc import Mapping
 
 import numpy as np
 
+from src.models import audio_buffer
+from src.models.audio_track import AudioTrack
 from src.models.effects import progress
 from src.models.effects.contract import CHANNELS, SOURCE_SETTINGS, EffectParameter, EffectSpec
 from src.models.settings import RANGES, Settings
@@ -33,21 +35,33 @@ def repetitions(mix: float, feedback: float) -> int:
     return math.floor(math.log(SILENCE / mix) / math.log(feedback)) + 1
 
 
-def _echo(data: np.ndarray, rate: int, parameters: Mapping[str, int],
-          mix_factor: float, feedback: float) -> np.ndarray:
+def _echo(data: "AudioTrack | np.ndarray", rate: int, parameters: Mapping[str, int],
+          mix_factor: float, feedback: float) -> AudioTrack:
+    data = AudioTrack.wrap(data)
     delay = max(1, round(parameters[DELAY] * rate / 1000))
     mix = min(1.0, parameters[MIX] / 100 * mix_factor)
     count = repetitions(mix, feedback)
-    result = np.zeros((len(data) + count * delay, data.shape[1]), dtype=np.float32)
-    result[:len(data)] = data
-    for index in range(count):
-        offset = (index + 1) * delay
-        gain = np.float32(mix * feedback ** index)
-        for start in range(0, len(data), BLOCK_FRAMES):
-            stop = min(start + BLOCK_FRAMES, len(data))
-            result[offset + start:offset + stop] += data[start:stop] * gain
-        progress.report((index + 1) / count)
-    return result
+    gains = [np.float32(mix * feedback ** index) for index in range(count)]
+    length = len(data)
+    total = length + count * delay
+    blocks = []
+    for start in range(0, total, BLOCK_FRAMES):
+        stop = min(start + BLOCK_FRAMES, total)
+        block = audio_buffer.empty((stop - start, data.channels))
+        own = min(stop, length)
+        if own > start:
+            data.read_into(start, block[:own - start])
+            block[own - start:] = 0
+        else:
+            block[...] = 0
+        for index, gain in enumerate(gains):
+            offset = (index + 1) * delay
+            first, last = max(start, offset), min(stop, offset + length)
+            if first < last:
+                block[first - start:last - start] += data.scratch(first - offset, last - offset) * gain
+        blocks.append(block)
+        progress.report(stop / total)
+    return AudioTrack(blocks, data.channels)
 
 
 def echo(data: np.ndarray, rate: int, parameters: Mapping[str, int]) -> np.ndarray:
@@ -69,6 +83,7 @@ ECHO = EffectSpec(
               "guia Efeitos de áudio.",
     process=echo,
     adds_tail=True,
+    blocks=True,
 )
 
 SUPER_ECHO = EffectSpec(
@@ -81,4 +96,5 @@ SUPER_ECHO = EffectSpec(
     help_text="Eco mais alto e mais longo, a partir dos mesmos valores das configurações.",
     process=super_echo,
     adds_tail=True,
+    blocks=True,
 )

@@ -1,3 +1,4 @@
+import contextlib
 import logging
 import weakref
 from collections.abc import Callable, Iterable, Mapping
@@ -11,6 +12,7 @@ from src.controllers.effect_form import build_effect_form
 from src.controllers.effect_preview import open_preview
 from src.controllers.menu_model import LetterMode, Menu, MenuItem
 from src.models.app_log import operation as log_operation
+from src.models.audio_buffer import StorageError
 from src.models.audio_edit import EditError
 from src.models.audio_player import SUBSTITUTION_NO_DATA, SUBSTITUTION_NONE, SUBSTITUTION_NOT_LAST
 from src.models.audio_save import SaveCanceled
@@ -27,6 +29,8 @@ from src.translator.language import N_, _, formatted
 from src.view.settings_screen import SettingsScreen
 
 logger = logging.getLogger(__name__)
+
+COMPUTE_SHARE = 0.95
 
 TITLE = N_("Qual efeito")
 QUESTION = N_("Qual sua opção?")
@@ -107,6 +111,21 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
     def fail(error: Exception) -> None:
         manager.announcer.error(user_message(error), APPLY_EFFECT, error)
 
+    @contextlib.contextmanager
+    def stored():
+        with player.allocation():
+            try:
+                yield
+            except StorageError as error:
+                raise EffectError(error.reason, error.hint) from None
+
+    def prepared(candidate, levels):
+        with progress.stage(COMPUTE_SHARE, 1.0):
+            try:
+                return player.prepare_effect(candidate, levels, progress.report)
+            except EditError as error:
+                raise EffectError(error.reason, error.hint) from None
+
     def run_inline(label: str, compute: Callable[[], object], on_result: Callable[[object], None]) -> None:
         with log_operation(APPLY_EFFECT):
             try:
@@ -176,7 +195,9 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
         data, levels, rate = player.data, player.levels, player.rate
 
         def compute():
-            return volume.adjust(data, levels, rate, start, end, direction)
+            with progress.stage(0.0, COMPUTE_SHARE), stored():
+                candidate, new_levels = volume.adjust(data, levels, rate, start, end, direction)
+            return prepared(candidate, new_levels), new_levels
 
         def show(result) -> None:
             candidate, new_levels = result
@@ -184,7 +205,7 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
 
         run(label, compute, show)
 
-    def process(effect: EffectSpec, values: Mapping[str, int], base: np.ndarray,
+    def process(effect: EffectSpec, values: Mapping[str, int], base: np.ndarray, base_levels,
                 on_result: Callable[[object], None]) -> None:
         with log_operation(APPLY_EFFECT):
             try:
@@ -195,8 +216,10 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
         rate = player.rate
 
         def compute():
-            candidate, effect_end = engine.apply(effect, base, rate, start, end, values)
-            return candidate, start, effect_end
+            with progress.stage(0.0, COMPUTE_SHARE), stored():
+                candidate, effect_end = engine.apply(effect, base, rate, start, end, values)
+                levels = volume.extend_levels(base_levels, len(candidate))
+            return prepared(candidate, levels), start, effect_end, levels
 
         run(effect.label, compute, on_result)
 
@@ -211,8 +234,7 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
                 return
 
         def preview(result) -> None:
-            candidate, start, end = result
-            levels = volume.extend_levels(base_levels, len(candidate))
+            candidate, start, end, levels = result
             open_preview(manager, player, effect.label, candidate, start, end, levels=levels,
                          family=effect.family, effect_id=effect.effect_id if effect.family else None,
                          replacing=replacing)
@@ -221,7 +243,7 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
                   for parameter in effect.parameters if parameter.source == SOURCE_SETTINGS}
         asked = [parameter for parameter in effect.parameters if parameter.source == SOURCE_ASKED]
         if not asked:
-            process(effect, values, base, preview)
+            process(effect, values, base, base_levels, preview)
             return
 
         def confirm(answers: Mapping[str, int]) -> None:
@@ -229,7 +251,7 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
                 manager.pop()
                 preview(result)
 
-            process(effect, {**values, **answers}, base, leave_form_then_preview)
+            process(effect, {**values, **answers}, base, base_levels, leave_form_then_preview)
 
         form = build_effect_form(effect, asked, confirm, manager.pop)
         manager.push(SettingsScreen(manager.parent, manager, form))

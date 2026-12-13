@@ -4,6 +4,8 @@ from functools import lru_cache
 
 import numpy as np
 
+from src.models import audio_buffer
+from src.models.audio_track import AudioTrack
 from src.models.effects import progress
 from src.models.effects.contract import CHANNELS, SOURCE_SETTINGS, EffectParameter, EffectSpec
 from src.models.settings import RANGES, Settings
@@ -110,20 +112,37 @@ def convolve(signal: np.ndarray, response: np.ndarray, out: np.ndarray | None = 
     return out
 
 
-def _reverb(data: np.ndarray, rate: int, parameters: Mapping[str, int],
-            mix_factor: float, duration_factor: float) -> np.ndarray:
+def _reverb(data: "AudioTrack | np.ndarray", rate: int, parameters: Mapping[str, int],
+            mix_factor: float, duration_factor: float) -> AudioTrack:
+    data = AudioTrack.wrap(data)
     mix = min(1.0, parameters[MIX] / 100 * mix_factor)
     if mix <= 0:
-        return data.copy()
+        return data
     response = impulse_response(rate, parameters[DURATION] * duration_factor)
-    if data.shape[1] == 1:
-        data = np.broadcast_to(data, (len(data), CHANNELS))
-    result = np.zeros((len(data) + len(response) - 1, CHANNELS), dtype=np.float32)
-    result[:len(data)] = data
-    for channel in range(CHANNELS):
-        with progress.stage(channel / CHANNELS, (channel + 1) / CHANNELS):
-            convolve(data[:, channel], response[:, channel], result[:, channel], mix)
-    return result
+    length, tail = len(data), len(response) - 1
+    size = 1 << math.ceil(math.log2(BLOCK_FRAMES + tail))
+    step = size - tail
+    spectra = [np.fft.rfft(response[:, channel], size) for channel in range(CHANNELS)]
+    pending = [np.zeros(tail) for _ in range(CHANNELS)]
+    blocks = []
+    for start in range(0, length, step):
+        segment = data.scratch(start, min(start + step, length))
+        used = len(segment) + tail
+        last = start + len(segment) >= length
+        done = used if last else len(segment)
+        block = audio_buffer.empty((done, CHANNELS))
+        own = min(done, length - start)
+        for channel in range(CHANNELS):
+            column = segment[:, min(channel, segment.shape[1] - 1)]
+            full = np.fft.irfft(np.fft.rfft(column.astype(np.float64), size) * spectra[channel], size)
+            full[:tail] += pending[channel]
+            wet = (full[:done] * mix).astype(np.float32)
+            np.add(column[:own], wet[:own], out=block[:own, channel])
+            block[own:, channel] = wet[own:]
+            pending[channel] = full[len(segment):used]
+        blocks.append(block)
+        progress.report((start + len(segment)) / length)
+    return AudioTrack(blocks, CHANNELS)
 
 
 def room_reverb(data: np.ndarray, rate: int, parameters: Mapping[str, int]) -> np.ndarray:
@@ -145,6 +164,7 @@ REVERB = EffectSpec(
               "direções, a partir dos valores definidos em Configurações, guia Efeitos de áudio.",
     process=hall_reverb,
     adds_tail=True,
+    blocks=True,
 )
 
 SUPER_REVERB = EffectSpec(
@@ -158,4 +178,5 @@ SUPER_REVERB = EffectSpec(
               "definidos em Configurações, guia Efeitos de áudio.",
     process=room_reverb,
     adds_tail=True,
+    blocks=True,
 )

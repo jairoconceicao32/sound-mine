@@ -81,6 +81,7 @@ Não foi possível instalar a tradução. Verifique se há espaço livre no disc
 Não há traduções instaladas.=No hay traducciones instaladas.
 Não foi possível restaurar as traduções originais.=No se pudieron restaurar las traducciones originales.
 Desativar verificação automática de atualizações=Desactivar la búsqueda automática de actualizaciones
+Permitir edição de arquivos grandes=Permitir edición de archivos grandes
 
 [Fundo sonoro]
 Volumes=Volúmenes
@@ -189,6 +190,11 @@ Espaço: informa o andamento do salvamento.=Espacio: informa del progreso del gu
 Esc: cancela o salvamento. O arquivo de destino não é alterado.=Esc: cancela el guardado. El archivo de destino no se modifica.
 O andamento em porcentagem é informado apenas quando o salvamento é demorado.=El progreso en porcentaje solo se informa cuando el guardado tarda mucho tiempo.
 O Sound Mine não pode ser fechado enquanto o arquivo está sendo salvo.=Sound Mine no se puede cerrar mientras se está guardando el archivo.
+Carregando o arquivo=Cargando el archivo
+Cancelando o carregamento.=Cancelando la carga.
+Carregamento em andamento. Aguarde o término ou pressione Esc para cancelar.=Carga en curso. Espere a que termine o pulse Esc para cancelar.
+Espaço: progresso   Esc: cancelar o carregamento=Espacio: progreso   Esc: cancelar la carga
+Carregamento cancelado. O áudio não foi alterado.=Carga cancelada. El audio no se modificó.
 
 [Efeitos]
 Ouvir prévia=Escuchar previa
@@ -364,6 +370,7 @@ Erro ao {operação}=Error al {operação}
 verificar atualizações=Buscar actualizaciones
 atualizar o programa=Actualizar el programa
 Feche outros programas para liberar memória e abra o arquivo novamente.=Cierre otros programas para liberar memoria y vuelva a abrir el archivo.
+Marque a opção Permitir edição de arquivos grandes, em Configurações, guia Desempenho.=Marque la opción Permitir edición de archivos grandes, en Configuraciones, pestaña Rendimiento.
 
 [Atualizações]
 Atualização do Sound Mine=Actualización de Sound Mine
@@ -409,3 +416,17 @@ Espaço: progresso   Esc: cancelar   F1: ajuda=Espacio: progreso Esc: cancelar F
 Espaço: informa o andamento da preparação.=Espacio: informa del progreso de la preparación.
 Esc: cancela a preparação. Nada é alterado no Sound Mine.=Esc: cancela la preparación. No se realiza ningún cambio en Sound Mine.
 Preparando: {porcentagem} por cento.=Preparando: {porcentagem} por ciento.
+
+[Novas frases]
+# Encontrada em src/models/load_feedback.py, linha 8.
+Carregando o arquivo.=Cargando el archivo.
+# Encontrada em src/models/load_feedback.py, linha 12.
+Carregando: {porcentagem} por cento.=Cargando: {porcentagem} por ciento.
+# Encontrada em src/models/audio_buffer.py, linha 21.
+Não há espaço livre suficiente no disco para este áudio.=No hay suficiente espacio libre en el disco para este audio.
+# Encontrada em src/models/audio_buffer.py, linha 22.
+Libere espaço no disco do Windows e tente novamente.=Libere espacio en el disco de Windows e inténtelo de nuevo.
+# Encontrada em src/models/audio_buffer.py, linha 23.
+Não foi possível usar a pasta temporária do Windows.=No se pudo usar la carpeta temporal de Windows.
+# Encontrada em src/models/audio_buffer.py, linha 24.
+Verifique se a pasta temporária existe e permite gravação.=Verifique que la carpeta temporal exista y permita escritura.

@@ -32,13 +32,13 @@ class NormalizationTests(unittest.TestCase):
         candidate = engine.run(multiply(2.0), data, RATE, 0, 100, {})
         np.testing.assert_array_equal(candidate, data * np.float32(2.0))
 
-    def test_whole_audio_is_normalized_when_effect_raises_peak(self):
+    def test_only_the_effect_region_is_normalized_when_effect_raises_peak(self):
         data = frames(100, 0.5)
         candidate = engine.run(multiply(3.0), data, RATE, 40, 60, {})
         self.assertAlmostEqual(engine.peak(candidate), engine.PEAK_LIMIT, places=6)
         factor = engine.PEAK_LIMIT / 1.5
-        np.testing.assert_allclose(candidate[:40], data[:40] * factor, rtol=1e-6)
-        np.testing.assert_allclose(candidate[60:], data[60:] * factor, rtol=1e-6)
+        np.testing.assert_array_equal(candidate[:40], data[:40])
+        np.testing.assert_array_equal(candidate[60:], data[60:])
         np.testing.assert_allclose(candidate[40:60], data[40:60] * 3.0 * factor, rtol=1e-6)
 
     def test_relative_dynamics_are_preserved(self):
@@ -63,7 +63,9 @@ class NormalizationTests(unittest.TestCase):
     def test_audio_already_above_limit_is_normalized_when_effect_raises_peak(self):
         data = frames(100, 0.99)
         candidate = engine.run(multiply(1.5), data, RATE, 40, 60, {})
-        self.assertAlmostEqual(engine.peak(candidate), engine.PEAK_LIMIT, places=6)
+        self.assertAlmostEqual(engine.peak(candidate[40:60]), engine.PEAK_LIMIT, places=6)
+        np.testing.assert_array_equal(candidate[:40], data[:40])
+        np.testing.assert_array_equal(candidate[60:], data[60:])
 
     def test_input_is_not_changed_by_normalization(self):
         data = frames(100, 0.5)

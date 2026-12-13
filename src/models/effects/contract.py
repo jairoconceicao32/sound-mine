@@ -12,6 +12,7 @@ CHANNELS = 2
 IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*")
 
 ProcessFunction = Callable[[np.ndarray, int, Mapping[str, int]], np.ndarray]
+RegionFunction = Callable[[int, int, Mapping[str, int]], tuple[int, int]]
 
 
 class EffectDefinitionError(ValueError):
@@ -62,6 +63,8 @@ class EffectSpec:
     help_text: str
     process: ProcessFunction
     adds_tail: bool = False
+    region: RegionFunction | None = None
+    blocks: bool = False
 
     def __post_init__(self) -> None:
         if type(self.adds_tail) is not bool:
@@ -86,6 +89,10 @@ class EffectSpec:
             raise EffectDefinitionError(f"O efeito {self.effect_id!r} não tem texto de ajuda.")
         if not callable(self.process):
             raise EffectDefinitionError(f"O efeito {self.effect_id!r} não tem uma função de processamento válida.")
+        if type(self.blocks) is not bool:
+            raise EffectDefinitionError(f"O uso de blocos pelo efeito {self.effect_id!r} deve ser verdadeiro ou falso.")
+        if self.region is not None and (not callable(self.region) or self.adds_tail):
+            raise EffectDefinitionError(f"O trecho alterado pelo efeito {self.effect_id!r} é inválido.")
         object.__setattr__(self, "key", self.key.upper())
         object.__setattr__(self, "parameters", parameters)
 

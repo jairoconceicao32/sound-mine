@@ -1,5 +1,7 @@
 import numpy as np
 
+from src.models import audio_buffer
+from src.models.audio_track import AudioTrack, concat
 from src.models.errors import SoundMineError
 from src.translator.language import N_
 
@@ -23,16 +25,33 @@ def _constant(part: np.ndarray) -> bool:
     return part.ndim >= 1 and part.strides[0] == 0
 
 
-def _joined(parts: tuple[np.ndarray, ...]) -> np.ndarray:
+def _joined(parts: tuple) -> "np.ndarray | AudioTrack":
+    if any(isinstance(part, AudioTrack) for part in parts):
+        return concat(*(AudioTrack.wrap(part) for part in parts))
     filled = [part for part in parts if len(part)]
     if filled and all(_constant(part) for part in filled):
         first = filled[0][0]
         if all(np.array_equal(part[0], first) for part in filled[1:]):
             return np.broadcast_to(first, (sum(len(part) for part in parts), *first.shape))
-    return np.concatenate(parts)
+    result = audio_buffer.empty((sum(len(part) for part in parts), *parts[0].shape[1:]))
+    offset = 0
+    for part in parts:
+        for start in range(0, len(part), BLOCK_FRAMES):
+            block = part[start:start + BLOCK_FRAMES]
+            result[offset:offset + len(block)] = block
+            offset += len(block)
+    return result
 
 
-def _same_channels(first: np.ndarray, second: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def _part(data, start: int, end: int):
+    if isinstance(data, AudioTrack):
+        return data.slice(start, end)
+    return data[start:end]
+
+
+def _same_channels(first, second):
+    if isinstance(first, AudioTrack) or isinstance(second, AudioTrack):
+        return first, second
     if first.ndim != 2 or second.ndim != 2 or first.shape[1] == second.shape[1]:
         return first, second
     channels = max(first.shape[1], second.shape[1])
@@ -52,7 +71,7 @@ def remove_before(data: np.ndarray, cursor: int) -> tuple[np.ndarray, int]:
                         N_("No player, posicione o cursor depois do trecho que deseja remover."))
     if cursor == len(data):
         raise EditError(*EMPTY_RESULT)
-    return data[cursor:], 0
+    return _part(data, cursor, len(data)), 0
 
 
 def remove_after(data: np.ndarray, cursor: int) -> tuple[np.ndarray, int]:
@@ -62,7 +81,7 @@ def remove_after(data: np.ndarray, cursor: int) -> tuple[np.ndarray, int]:
                         N_("No player, posicione o cursor antes do trecho que deseja remover."))
     if cursor == 0:
         raise EditError(*EMPTY_RESULT)
-    return data[:cursor], cursor
+    return _part(data, 0, cursor), cursor
 
 
 def remove_between(data: np.ndarray, cursor: int, marked: int | None) -> tuple[np.ndarray, int]:
@@ -76,7 +95,7 @@ def remove_between(data: np.ndarray, cursor: int, marked: int | None) -> tuple[n
     start, end = sorted((cursor, marked))
     if start == 0 and end == len(data):
         raise EditError(*EMPTY_RESULT)
-    return _joined((data[:start], data[end:])), start
+    return _joined((_part(data, 0, start), _part(data, end, len(data)))), start
 
 
 def insert(data: np.ndarray, other: np.ndarray, position: int) -> tuple[np.ndarray, int]:
@@ -84,7 +103,7 @@ def insert(data: np.ndarray, other: np.ndarray, position: int) -> tuple[np.ndarr
     if len(other) == 0:
         raise EditError(*NO_AUDIO)
     data, other = _same_channels(data, other)
-    return _joined((data[:position], other, data[position:])), position
+    return _joined((_part(data, 0, position), other, _part(data, position, len(data)))), position
 
 
 def overlay(data: np.ndarray, other: np.ndarray, start: int,
@@ -100,11 +119,12 @@ def overlay(data: np.ndarray, other: np.ndarray, start: int,
     end = min(len(data), start + len(other))
     main_gain = main_volume / VOLUME_MAX
     background_gain = background_volume / VOLUME_MAX
+    if isinstance(data, AudioTrack):
+        return _overlay_track(data, AudioTrack.wrap(other), start, end, main_gain, background_gain), start
     if data.shape[1] < other.shape[1]:
-        result = np.empty((len(data), other.shape[1]), dtype=np.float32)
-        result[:] = data
+        result = audio_buffer.copy(np.broadcast_to(data, (len(data), other.shape[1])))
     else:
-        result = data.copy()
+        result = audio_buffer.copy(data)
     for offset in range(start, end, BLOCK_FRAMES):
         stop = min(offset + BLOCK_FRAMES, end)
         block = result[offset:stop]
@@ -112,6 +132,21 @@ def overlay(data: np.ndarray, other: np.ndarray, start: int,
         block += other[offset - start:stop - start] * background_gain
         np.clip(block, -1.0, 1.0, out=block)
     return result, start
+
+
+def _overlay_track(data: AudioTrack, other: AudioTrack, start: int, end: int,
+                   main_gain: float, background_gain: float) -> AudioTrack:
+    channels = max(data.channels, other.channels)
+    blocks = []
+    for offset in range(start, end, BLOCK_FRAMES):
+        stop = min(offset + BLOCK_FRAMES, end)
+        block = audio_buffer.empty((stop - offset, channels))
+        block[...] = data.read(offset, stop)
+        block *= main_gain
+        block += other.read(offset - start, stop - start) * background_gain
+        np.clip(block, -1.0, 1.0, out=block)
+        blocks.append(block)
+    return data.replace(start, end, AudioTrack(blocks, channels))
 
 
 def background_start(data: np.ndarray, other: np.ndarray, where: str, cursor: int) -> int:

@@ -20,6 +20,10 @@ RATE = 48000
 SECONDS = 10
 LABEL = "Teste"
 
+def wraps(track, array) -> bool:
+    return bool(track.blocks) and all(np.shares_memory(block, array) for block in track.blocks)
+
+
 _app: wx.App | None = None
 
 
@@ -160,7 +164,7 @@ class PreviewFlowTests(ScreenFlowCase):
         self.options()
         self.press(wx.WXK_RETURN)
         self.assertIn("concluído: Efeito Teste aplicado.", self.log)
-        self.assertIs(self.player.data, self.candidate)
+        self.assertTrue(wraps(self.player.data, self.candidate))
         self.assertFalse(self.player.previewing)
         self.assertTrue(self.player.has_changes)
         self.assertEqual(self.player.position(), 3)
@@ -178,7 +182,7 @@ class PreviewFlowTests(ScreenFlowCase):
         self.assertEqual(self.finished, 0)
         self.assertNotIn("fala: Efeito não aplicado.", self.log)
         self.press(wx.WXK_RETURN)
-        self.assertIs(self.player.data, self.candidate)
+        self.assertTrue(wraps(self.player.data, self.candidate))
 
     def test_options_help_does_not_offer_escape(self):
         lines = self.options().help_lines()

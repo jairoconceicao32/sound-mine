@@ -115,6 +115,8 @@ class SaveScreen(Screen):
         return True
 
     def help_lines(self) -> list[str]:
+        if not self._texts.help:
+            return []
         return [f"{_(self._texts.title)}:", *(_(line) if line else line for line in self._texts.help)]
 
     def _on_timer(self, event: wx.TimerEvent) -> None:

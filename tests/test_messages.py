@@ -18,7 +18,8 @@ from src.models.audio_player import (
     load_audio,
 )
 from src.models.audio_save import AudioSaveError, save_audio
-from src.models.errors import MEMORY_HINT, SoundMineError, unexpected_option_message, user_message
+from src.models.errors import (AUTOMATIC_MEMORY_HINT, LARGE_FILES_HINT, MEMORY_HINT, SoundMineError, memory_hint,
+                               unexpected_option_message, user_message)
 from src.view.player_screen import PlayerScreen
 from tests.test_audio_player import FakeScreenPlayer
 from tests.test_exit_flow import ScreenFlowCase, flush
@@ -124,6 +125,14 @@ class MessageFormatTests(unittest.TestCase):
     def test_memory_hint_points_to_settings(self):
         self.assertIn("Memória em megabytes", MEMORY_HINT)
         self.assertIn("guia Desempenho", MEMORY_HINT)
+
+    def test_memory_hint_depends_on_value_and_large_files_option(self):
+        self.assertEqual(memory_hint(512, False), MEMORY_HINT)
+        self.assertEqual(memory_hint(512, True), MEMORY_HINT)
+        self.assertEqual(memory_hint(0, True), AUTOMATIC_MEMORY_HINT)
+        self.assertEqual(memory_hint(0, False), LARGE_FILES_HINT)
+        self.assertEqual(LARGE_FILES_HINT, "Marque a opção Permitir edição de arquivos grandes, "
+                                           "em Configurações, guia Desempenho.")
 
 
 class PlayerStatusTests(ScreenFlowCase):

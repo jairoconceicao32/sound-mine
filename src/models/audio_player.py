@@ -1,7 +1,6 @@
 import contextlib
 import contextvars
 import logging
-import math
 import threading
 import time
 from collections.abc import Callable
@@ -9,12 +8,15 @@ from pathlib import Path
 
 import numpy as np
 
+from src.models import audio_buffer
+from src.models.audio_buffer import Allocation, StorageError
 from src.models.audio_edit import INTERNAL_ERROR, EditError
 from src.models.audio_output import OutputStatus
 from src.models.audio_save import Progress, save_audio
-from src.models.effects.volume import level_bytes, original_levels
+from src.models.audio_track import BLOCK_FRAMES, AudioTrack, distinct_bytes, flush, on_disk, spilled
+from src.models.effects.volume import extend_levels, is_original, level_bytes, original_levels
 from src.models.errors import MEMORY_HINT, SoundMineError, memory_hint
-from src.models.memory_budget import memory_limit_bytes
+from src.models.memory_budget import memory_limit_bytes, system_room_bytes
 from src.translator.language import N_
 
 logger = logging.getLogger(__name__)
@@ -24,9 +26,8 @@ VOLUME_MIN = 0
 VOLUME_MAX = 100
 VOLUME_STEP = 10
 BYTES_PER_SAMPLE = 4
+FLUSH_SHARE = 0.3
 DECODE_TIME_LIMIT_SECONDS = 60
-CAPACITY_MARGIN_SECONDS = 0.1
-GROWTH_FACTOR = 1.5
 ACCEPTED_FORMATS = {
     ".wav": "wav",
     ".mp3": "mp3",
@@ -59,8 +60,9 @@ class LoadCanceled(Exception):
 
 
 def load_audio(path: Path, memory_mb: int = 0, rate: int | None = None,
-               time_limit: float = DECODE_TIME_LIMIT_SECONDS) -> tuple[np.ndarray, int]:
-    return AudioLoading(path, memory_mb, rate, time_limit).run()
+               time_limit: float = DECODE_TIME_LIMIT_SECONDS,
+               large_file_editing: bool = True) -> tuple[AudioTrack, int]:
+    return AudioLoading(path, memory_mb, rate, time_limit, large_file_editing).run()
 
 
 def _checked_extension(path: Path) -> str:
@@ -74,7 +76,7 @@ def _checked_extension(path: Path) -> str:
     return extension
 
 
-EMPTY_AUDIO = np.zeros((0, CHANNELS), dtype=np.float32)
+EMPTY_AUDIO = AudioTrack()
 
 
 def _audio_library():
@@ -88,12 +90,12 @@ def _audio_library():
 
 
 @contextlib.contextmanager
-def _reading_errors(extension: str, memory_mb: int):
+def _reading_errors(extension: str, hint: str):
     try:
         yield
     except AudioLoadError as error:
         if error.reason == MEMORY_MESSAGE:
-            raise AudioLoadError(error.reason, memory_hint(memory_mb)) from None
+            raise AudioLoadError(error.reason, hint) from None
         raise
     except LoadCanceled:
         raise
@@ -111,11 +113,11 @@ def _reading_errors(extension: str, memory_mb: int):
 
 class AudioLoading:
     def __init__(self, path: Path, memory_mb: int = 0, rate: int | None = None,
-                 time_limit: float = DECODE_TIME_LIMIT_SECONDS) -> None:
+                 time_limit: float = DECODE_TIME_LIMIT_SECONDS, large_file_editing: bool = True) -> None:
         self._extension = _checked_extension(path)
-        self._memory_mb = memory_mb
+        self._memory_hint = memory_hint(memory_mb, large_file_editing)
         self._av = _audio_library()
-        self._limit = memory_limit_bytes(memory_mb)
+        self._limit = memory_limit_bytes(memory_mb, large_file_editing)
         self._time_limit = time_limit
         self._cancel = threading.Event()
         self._done = threading.Event()
@@ -126,7 +128,7 @@ class AudioLoading:
         self._error: AudioLoadError | None = None
         self._canceled = False
         self._samples: _Samples | None = None
-        with _reading_errors(self._extension, self._memory_mb):
+        with _reading_errors(self._extension, self._memory_hint):
             container = self._av.open(str(path), mode="r")
             try:
                 self._stream, self.rate, self.estimated_frames, self.channels = _prepare(
@@ -144,6 +146,14 @@ class AudioLoading:
     def progressive(self) -> bool:
         return self.estimated_frames is not None
 
+    @property
+    def fraction(self) -> float | None:
+        if not self.estimated_frames:
+            return None
+        samples = self._samples
+        frames = 0 if samples is None else samples.frames
+        return min(frames / self.estimated_frames, 1.0)
+
     def available(self) -> np.ndarray:
         result = self._result
         if result is not None:
@@ -153,8 +163,8 @@ class AudioLoading:
 
     def run(self) -> tuple[np.ndarray, int]:
         try:
-            with _reading_errors(self._extension, self._memory_mb):
-                self._samples = _Samples(self.estimated_frames, self.rate, self._limit, self.channels)
+            with _reading_errors(self._extension, self._memory_hint):
+                self._samples = _Samples(self.channels)
                 data = _decode(self._container, self._stream, self.rate, self._samples,
                                self._limit, self._time_limit, self._av, self._cancel, self.channels)
         finally:
@@ -212,65 +222,42 @@ class AudioLoading:
                 listener(self._error)
 
 
-def _resized(data: np.ndarray, frames: int) -> np.ndarray:
-    try:
-        data.resize((frames, data.shape[1]))
-        return data
-    except ValueError:
-        resized = np.empty((frames, data.shape[1]), dtype=np.float32)
-        kept = min(frames, len(data))
-        resized[:kept] = data[:kept]
-        return resized
-
-
 class _Samples:
-    def __init__(self, estimated_frames: float | None, rate: int, limit: int, channels: int = CHANNELS) -> None:
+    def __init__(self, channels: int = CHANNELS, block_frames: int = BLOCK_FRAMES) -> None:
         self.frames = 0
+        self._channels = channels
+        self._block_frames = block_frames
         self._lock = threading.Lock()
-        self._limit_frames = limit // (channels * BYTES_PER_SAMPLE)
-        self._blocks: list[np.ndarray] | None = None
-        self._data: np.ndarray | None = None
-        if estimated_frames is None:
-            self._blocks = []
-            return
-        margin = math.ceil(rate * CAPACITY_MARGIN_SECONDS)
-        capacity = min(math.ceil(estimated_frames) + margin, self._limit_frames)
-        self._data = np.empty((capacity, channels), dtype=np.float32)
+        self._blocks: list[np.ndarray] = []
+        self._current = np.empty((block_frames, channels), dtype=np.float32)
+        self._filled = 0
 
     def add(self, block: np.ndarray) -> None:
-        end = self.frames + len(block)
-        if self._blocks is not None:
-            self._blocks.append(block.copy())
-            self.frames = end
-            return
-        if end > len(self._data):
+        offset = 0
+        while offset < len(block):
+            count = min(len(block) - offset, self._block_frames - self._filled)
+            self._current[self._filled:self._filled + count] = block[offset:offset + count]
+            offset += count
             with self._lock:
-                self._grow(end)
-        self._data[self.frames:end] = block
-        with self._lock:
-            self.frames = end
+                self._filled += count
+                self.frames += count
+                if self._filled == self._block_frames:
+                    self._blocks.append(self._current)
+                    self._current = np.empty((self._block_frames, self._channels), dtype=np.float32)
+                    self._filled = 0
 
-    def view(self) -> np.ndarray:
+    def view(self) -> AudioTrack:
         with self._lock:
-            if self._data is None:
-                return EMPTY_AUDIO
-            return self._data[:self.frames]
+            return AudioTrack((*self._blocks, self._current[:self._filled]), self._channels)
 
-    def _grow(self, needed: int) -> None:
-        capacity = max(needed, min(math.ceil(len(self._data) * GROWTH_FACTOR), self._limit_frames))
-        data, self._data = self._data, None
-        self._data = _resized(data, capacity)
-
-    def result(self) -> np.ndarray | None:
-        if self._blocks is not None:
-            blocks, self._blocks = self._blocks, []
-            return np.concatenate(blocks) if blocks else None
-        if self.frames == 0:
-            return None
+    def result(self) -> AudioTrack | None:
         with self._lock:
-            data, self._data = self._data, None
-            self._data = _resized(data, self.frames)
-            return self._data
+            if self.frames == 0:
+                return None
+            last = np.array(self._current[:self._filled])
+            self._current = np.empty((0, self._channels), dtype=np.float32)
+            self._filled = 0
+            return AudioTrack((*self._blocks, last), self._channels)
 
 
 def _frame_samples(frame) -> np.ndarray:
@@ -301,7 +288,7 @@ def _prepare(container, expected_format: str, limit: int, target_rate: int | Non
 
 
 def _decode(container, stream, rate: int, samples: _Samples, limit: int,
-            time_limit: float, av, cancel: threading.Event, channels: int = CHANNELS) -> np.ndarray:
+            time_limit: float, av, cancel: threading.Event, channels: int = CHANNELS) -> AudioTrack:
     resampler = av.AudioResampler(format="flt", layout="stereo", rate=rate)
     deadline = time.monotonic() + time_limit
     total_bytes = 0
@@ -327,34 +314,61 @@ def _decode(container, stream, rate: int, samples: _Samples, limit: int,
     data = samples.result()
     if data is None or len(data) == 0:
         raise AudioLoadError(CORRUPTED_MESSAGE)
-    return np.ascontiguousarray(data, dtype=np.float32)
+    return data
+
+
+def _fitted_levels(levels: AudioTrack | None, length: int) -> AudioTrack:
+    if levels is None or is_original(levels):
+        return original_levels(length)
+    if len(levels) >= length:
+        return levels.slice(0, length)
+    return extend_levels(levels, length)
+
+
+def _part(report: Callable[[float], None] | None, start: float, end: float) -> Callable[[float], None] | None:
+    if report is None:
+        return None
+    return lambda fraction: report(start + (end - start) * fraction)
+
+
+def _levels_track(levels: object, length: int) -> AudioTrack:
+    if isinstance(levels, np.ndarray) and levels.ndim == 1 and levels.dtype == np.float32:
+        levels = AudioTrack.wrap(levels)
+    if not isinstance(levels, AudioTrack) or levels.channels is not None or len(levels) != length:
+        raise EditError(*INTERNAL_ERROR)
+    return levels
+
 
 
 class AudioPlayer:
-    def __init__(self, path: Path, memory_mb: int, outputs) -> None:
+    def __init__(self, path: Path, memory_mb: int, outputs, large_file_editing: bool = False) -> None:
         self.path = path
         self.file_name = path.name
         self.volume = VOLUME_MAX
         self._memory_mb = memory_mb
-        self._automatic_memory_limit = memory_limit_bytes(memory_mb)
+        self._large_file_editing = large_file_editing
+        self._automatic_memory_limit = memory_limit_bytes(memory_mb, large_file_editing)
         self._lock = threading.Lock()
         self._frame = 0
         self._marked: int | None = None
         self._playing = False
         self._outputs = outputs
-        self._preview: np.ndarray | None = None
+        self._preview: AudioTrack | None = None
         self._editor_frame = 0
-        self._loading: AudioLoading | None = AudioLoading(path, memory_mb, outputs.rate())
+        self._buffer: np.ndarray | None = None
+        self._loading: AudioLoading | None = AudioLoading(path, memory_mb, outputs.rate(), large_file_editing=large_file_editing)
         self._rate = self._loading.rate
-        self._data = np.zeros((0, CHANNELS), dtype=np.float32)
-        self._saved = self._data
+        self._data = EMPTY_AUDIO
+        self._saved: AudioTrack | None = self._data
+        self._restore_levels: AudioTrack | None = None
+        self._load_watchers: list[Callable[[AudioLoadError | None], None]] = []
         self._levels = original_levels(0)
         self._saved_levels = self._levels
         self._effects: dict[str, str] = {}
         self._saved_effects = self._effects
         self._last_family: str | None = None
         self._saved_last_family: str | None = None
-        self._before_effect: tuple[np.ndarray, np.ndarray, dict[str, str]] | None = None
+        self._before_effect: tuple[AudioTrack, np.ndarray, dict[str, str]] | None = None
         if not outputs.register(self):
             outputs.unregister(self)
             self._loading.cancel()
@@ -364,6 +378,10 @@ class AudioPlayer:
     @property
     def loading(self) -> bool:
         return self._loading is not None
+
+    def watch_loads(self, listener: Callable[[AudioLoadError | None], None]) -> None:
+        self._load_watchers.append(listener)
+        self.when_loaded(listener)
 
     def when_loaded(self, listener: Callable[[AudioLoadError | None], None]) -> None:
         loading = self._loading
@@ -377,10 +395,12 @@ class AudioPlayer:
         if loading is None:
             return
         data, _ = loading.result()
-        levels = original_levels(len(data))
+        data = AudioTrack.wrap(data)
+        levels = _fitted_levels(self._restore_levels, len(data))
         with self._lock:
             if self._loading is not loading:
                 return
+            self._restore_levels = None
             self._data = data
             self._saved = data
             self._levels = levels
@@ -395,7 +415,7 @@ class AudioPlayer:
         return self._rate
 
     @property
-    def data(self) -> np.ndarray:
+    def data(self) -> AudioTrack:
         self.wait_loaded()
         with self._lock:
             return self._data
@@ -410,7 +430,7 @@ class AudioPlayer:
         with self._lock:
             return self._marked
 
-    def _audio(self) -> np.ndarray:
+    def _audio(self) -> "AudioTrack | np.ndarray":
         if self._preview is not None:
             return self._preview
         loading = self._loading
@@ -429,11 +449,73 @@ class AudioPlayer:
         loading = self._loading
         return self._preview is not None or loading is None or loading.done
 
-    def _memory_in_use(self, extra: np.ndarray) -> int:
-        used = self._saved.nbytes + extra.nbytes
-        if not np.may_share_memory(self._data, self._saved):
-            used += self._data.nbytes
-        return used
+    def _before_data(self) -> AudioTrack | None:
+        return None if self._before_effect is None else self._before_effect[0]
+
+    def _releasable(self) -> bool:
+        return self._large_file_editing and self._saved is not None and distinct_bytes(self._saved) > 0
+
+    def _memory_in_use(self, extra: "AudioTrack | np.ndarray | None" = None) -> int:
+        saved = None if self._releasable() else self._saved
+        return distinct_bytes(saved, self._data, self._before_data(), extra)
+
+    def _saved_bytes(self) -> int:
+        return 0 if self._releasable() else distinct_bytes(self._saved)
+
+    def _fit(self, result: AudioTrack, levels: AudioTrack, previous: AudioTrack, saved: AudioTrack | None,
+             report: Callable[[float], None] | None = None) -> tuple[AudioTrack, AudioTrack | None, int]:
+        limit = self._memory_limit()
+        extra = level_bytes(levels)
+        used = distinct_bytes(saved, result) + extra
+        if used <= limit:
+            return result, saved, used
+        if not self._large_file_editing:
+            raise EditError(EDIT_MEMORY_MESSAGE, memory_hint(self._memory_mb, self._large_file_editing))
+        if saved is not None and distinct_bytes(result) + extra < used:
+            saved = None
+            used = distinct_bytes(result) + extra
+        try:
+            for attempt, kept in enumerate((previous, None)):
+                if used <= limit:
+                    break
+                result = spilled(result, kept, _part(report, attempt / 2, (attempt + 1) / 2))
+                used = distinct_bytes(saved, result) + extra
+        except StorageError as error:
+            raise EditError(error.reason, error.hint) from None
+        if used > limit:
+            raise EditError(EDIT_MEMORY_MESSAGE, memory_hint(self._memory_mb, self._large_file_editing))
+        return result, saved, used
+
+    def _fitted(self, result: AudioTrack, levels: AudioTrack, previous: AudioTrack) -> tuple[AudioTrack, int]:
+        result, self._saved, used = self._fit(result, levels, previous, self._saved)
+        return result, used
+
+    def prepare_effect(self, candidate: "AudioTrack | np.ndarray", levels: "AudioTrack | np.ndarray",
+                       report: Callable[[float], None] | None = None) -> AudioTrack:
+        self.wait_loaded()
+        candidate = AudioTrack.wrap(candidate)
+        levels = _levels_track(levels, len(candidate))
+        with self._lock:
+            saved, previous = self._saved, self._data
+        flush(candidate, _part(report, 0.0, FLUSH_SHARE))
+        candidate, _, _ = self._fit(candidate, levels, previous, saved, _part(report, FLUSH_SHARE, 1.0))
+        if report is not None:
+            report(1.0)
+        return candidate
+
+    def _windows_crowded(self) -> bool:
+        if not self._large_file_editing:
+            return False
+        room = system_room_bytes()
+        return room is not None and room < 0
+
+    def _allocation(self, held: int) -> Allocation:
+        return Allocation(held, self._memory_limit(), self._large_file_editing, system_room_bytes)
+
+    def allocation(self):
+        with self._lock:
+            held = self._memory_in_use()
+        return audio_buffer.allocating(self._allocation(held))
 
     def _memory_limit(self) -> int:
         if self._memory_mb > 0:
@@ -445,17 +527,17 @@ class AudioPlayer:
         with self._lock:
             return self._preview is not None
 
-    def start_preview(self, candidate: np.ndarray, start: int, end: int) -> None:
+    def start_preview(self, candidate: "AudioTrack | np.ndarray", start: int, end: int) -> None:
         self.wait_loaded()
         with self._lock:
             if self._preview is not None or not 0 <= start < end <= len(candidate):
                 raise EditError(*INTERNAL_ERROR)
             if self._memory_in_use(candidate) > self._memory_limit():
-                raise EditError(EDIT_MEMORY_MESSAGE, memory_hint(self._memory_mb))
+                raise EditError(EDIT_MEMORY_MESSAGE, memory_hint(self._memory_mb, self._large_file_editing))
             self._playing = False
             self._editor_frame = self._frame
             self._frame = 0
-            self._preview = candidate[start:end]
+            self._preview = AudioTrack.wrap(candidate).slice(start, end)
 
     def stop_preview(self) -> None:
         with self._lock:
@@ -473,7 +555,7 @@ class AudioPlayer:
     @property
     def has_changes(self) -> bool:
         with self._lock:
-            return self._data is not self._saved
+            return self._saved is None or self._data is not self._saved
 
     @property
     def marked(self) -> float | None:
@@ -494,18 +576,18 @@ class AudioPlayer:
             if self._preview is not None:
                 raise EditError(*INTERNAL_ERROR)
             self._playing = False
-            data, cursor = operation(self._data, self._frame, self._marked)
-            if levels_operation is None:
-                levels = self._levels
-            else:
-                levels = levels_operation(self._levels, self._frame, self._marked)
-            if not isinstance(levels, np.ndarray) or levels.shape != (len(data),):
-                raise EditError(*INTERNAL_ERROR)
-            used = self._saved.nbytes + level_bytes(levels)
-            if not np.may_share_memory(data, self._saved):
-                used += data.nbytes
-            if used > self._memory_limit():
-                raise EditError(EDIT_MEMORY_MESSAGE, memory_hint(self._memory_mb))
+            allocation = self._allocation(self._saved_bytes())
+            try:
+                with audio_buffer.allocating(allocation):
+                    data, cursor = operation(self._data, self._frame, self._marked)
+                    if levels_operation is None:
+                        levels = self._levels
+                    else:
+                        levels = levels_operation(self._levels, self._frame, self._marked)
+            except StorageError as error:
+                raise EditError(error.reason, error.hint) from None
+            levels = _levels_track(levels, len(data))
+            data, _ = self._fitted(AudioTrack.wrap(data), levels, self._data)
             self._data = data
             self._levels = levels
             self._frame = cursor
@@ -513,7 +595,7 @@ class AudioPlayer:
             self._last_family = None
             self._before_effect = None
 
-    def apply_effect(self, candidate: np.ndarray, levels: np.ndarray | None = None,
+    def apply_effect(self, candidate: "AudioTrack | np.ndarray", levels: "AudioTrack | np.ndarray | None" = None,
                      family: str | None = None, effect_id: str | None = None,
                      replacing: bool = False) -> None:
         self.wait_loaded()
@@ -522,20 +604,19 @@ class AudioPlayer:
                 raise EditError(*INTERNAL_ERROR)
             if replacing and (family is None or self._last_family != family or self._before_effect is None):
                 raise EditError(*INTERNAL_ERROR)
-            levels = self._levels if levels is None else levels
-            if not isinstance(levels, np.ndarray) or levels.shape != (len(candidate),):
-                raise EditError(*INTERNAL_ERROR)
-            used = self._saved.nbytes + level_bytes(levels)
-            if not np.may_share_memory(candidate, self._saved):
-                used += candidate.nbytes
+            levels = _levels_track(self._levels if levels is None else levels, len(candidate))
+            candidate = AudioTrack.wrap(candidate)
+            flush(candidate)
+            candidate, used = self._fitted(candidate, levels, self._data)
             limit = self._memory_limit()
-            if used > limit:
-                raise EditError(EDIT_MEMORY_MESSAGE, memory_hint(self._memory_mb))
+            crowded = self._windows_crowded()
             before = self._before_effect if replacing else None
-            if family is not None and not replacing:
-                kept = self._data.nbytes + level_bytes(self._levels)
-                if used + kept <= limit:
+            if family is not None and not replacing and not crowded:
+                kept = distinct_bytes(self._saved, candidate, self._data) + level_bytes(levels) + level_bytes(self._levels)
+                if kept <= limit:
                     before = (self._data, self._levels, dict(self._effects))
+            if crowded and self._saved is not None and distinct_bytes(self._saved, candidate) > distinct_bytes(candidate):
+                self._saved = None
             self._playing = False
             self._data = candidate
             self._levels = levels
@@ -547,7 +628,7 @@ class AudioPlayer:
             self._before_effect = before
 
     @property
-    def levels(self) -> np.ndarray:
+    def levels(self) -> AudioTrack:
         self.wait_loaded()
         with self._lock:
             return self._levels
@@ -575,8 +656,11 @@ class AudioPlayer:
             data, levels, _ = self._before_effect
             return data, levels
 
+    def compatible_loading(self, path: Path) -> AudioLoading:
+        return AudioLoading(path, self._memory_mb, self._rate, large_file_editing=self._large_file_editing)
+
     def load_compatible(self, path: Path) -> np.ndarray:
-        data, _ = load_audio(path, self._memory_mb, self._rate)
+        data, _ = load_audio(path, self._memory_mb, self._rate, large_file_editing=self._large_file_editing)
         return data
 
     def save(self, path: Path, file_format: str, channel: str, sample_rate: int,
@@ -592,6 +676,8 @@ class AudioPlayer:
             self._saved_levels = levels
             self._saved_effects = effects
             self._saved_last_family = last_family
+            if self._before_effect is not None and on_disk(self._before_effect[0]):
+                self._before_effect = None
             self.path = path
             self.file_name = path.name
         return saved_rate
@@ -601,14 +687,39 @@ class AudioPlayer:
         with self._lock:
             if self._preview is not None:
                 raise EditError(*INTERNAL_ERROR)
+            saved = self._saved
+        if saved is None:
+            self._reload_saved()
+            return
+        with self._lock:
             self._playing = False
-            self._data = self._saved
+            self._data = saved
             self._levels = self._saved_levels
             self._effects = self._saved_effects
             self._last_family = self._saved_last_family
             self._before_effect = None
             self._frame = min(self._frame, len(self._data))
             self._marked = None
+
+    def _reload_saved(self) -> None:
+        try:
+            loading = AudioLoading(self.path, self._memory_mb, self._rate,
+                                   large_file_editing=self._large_file_editing)
+        except AudioLoadError as error:
+            raise EditError(error.reason, error.hint) from None
+        with self._lock:
+            self._playing = False
+            self._data = EMPTY_AUDIO
+            self._levels = original_levels(0)
+            self._restore_levels = self._saved_levels
+            self._effects = self._saved_effects
+            self._last_family = self._saved_last_family
+            self._before_effect = None
+            self._marked = None
+            self._loading = loading
+        for watcher in self._load_watchers:
+            loading.when_done(watcher)
+        loading.start()
 
     @property
     def playing(self) -> bool:
@@ -679,12 +790,24 @@ class AudioPlayer:
                 outdata.fill(0)
                 return
             audio = self._audio()
-            chunk = audio[self._frame:self._frame + frames]
+            if isinstance(audio, AudioTrack):
+                buffer = self._play_buffer(frames, audio.channels)
+                count = audio.read_into(self._frame, buffer)
+                chunk = buffer[:count]
+            else:
+                chunk = audio[self._frame:self._frame + frames]
             if len(chunk) < frames and not self._complete():
                 chunk = chunk[:0]
             self._frame += len(chunk)
             if self._frame >= len(audio) and self._complete():
                 self._playing = False
             gain = self.volume / VOLUME_MAX
-        outdata[:len(chunk)] = chunk * gain
+            outdata[:len(chunk)] = chunk * gain
         outdata[len(chunk):] = 0
+
+    def _play_buffer(self, frames: int, channels: int) -> np.ndarray:
+        buffer = self._buffer
+        if buffer is None or buffer.shape[0] < frames or buffer.shape[1] != channels:
+            buffer = np.empty((frames, channels), dtype=np.float32)
+            self._buffer = buffer
+        return buffer[:frames]

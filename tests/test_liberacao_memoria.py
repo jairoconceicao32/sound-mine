@@ -23,6 +23,10 @@ from tests.test_effect_preview import make_player
 from tests.test_exit_flow import FakePlayer, ScreenFlowCase, flush
 from tests.test_save_screen import BlockingPlayer, SaveSettings, wait_until
 
+def wraps(track, array) -> bool:
+    return bool(track.blocks) and all(np.shares_memory(block, array) for block in track.blocks)
+
+
 _app: wx.App | None = None
 
 
@@ -251,7 +255,7 @@ class PreviewReleaseTests(ReleaseCase):
         self.show_options()
         self.choose(effect_preview.APPLY_LABEL)
         self.assertIs(self.manager.current, self.main_menu)
-        self.assertIs(self.player.data, self.candidate_ref())
+        self.assertTrue(wraps(self.player.data, self.candidate_ref()))
         self.player.undo()
         self.assertIsNone(self.candidate_ref())
 

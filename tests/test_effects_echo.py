@@ -168,7 +168,7 @@ class EchoMenuTests(ScreenFlowCase):
         self.press(wx.WXK_UP)
         self.press(wx.WXK_RETURN)
         self.apply_preview()
-        expected, _ = engine.apply(echo.SUPER_ECHO, self.original, RATE, 0, len(self.original),
+        expected, _ = engine.apply(echo.SUPER_ECHO, np.asarray(self.original), RATE, 0, len(self.original),
                                    {echo.DELAY: 300, echo.MIX: 50})
         np.testing.assert_allclose(self.player.data, expected, rtol=1e-6)
         self.assertEqual(self.player.effects, {"eco": "super_eco"})

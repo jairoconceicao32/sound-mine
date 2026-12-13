@@ -33,6 +33,7 @@ class SaveSettings:
     sample_rate = "44100"
     channel = "Estéreo"
     memory_mb = 0
+    large_file_editing = False
 
 
 class BlockingPlayer(FakePlayer):

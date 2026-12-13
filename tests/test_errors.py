@@ -25,6 +25,7 @@ from src.models.errors import (
 )
 from src.view.menu_screen import MenuScreen
 from tests.test_exit_flow import FakePlayer, ScreenFlowCase, flush
+from tests.test_save_screen import wait_until
 
 
 def edit_error(action) -> EditError:
@@ -79,6 +80,25 @@ class ErrorTitleTests(unittest.TestCase):
         self.assertNotIn("Sound Mine", error_title(SAVE))
 
 
+class FinishedLoading:
+    done = True
+    fraction = 1.0
+
+    def __init__(self, error: AudioLoadError | None) -> None:
+        self._error = error
+
+    def start(self) -> None:
+        pass
+
+    def cancel(self) -> None:
+        pass
+
+    def result(self):
+        if self._error is not None:
+            raise self._error
+        return np.zeros((4, 2), dtype=np.float32), 48000
+
+
 class EditorPlayer(FakePlayer):
     def __init__(self, changes: bool = True) -> None:
         super().__init__(changes)
@@ -90,10 +110,8 @@ class EditorPlayer(FakePlayer):
         if self.edit_error is not None:
             raise self.edit_error
 
-    def load_compatible(self, path: Path):
-        if self.load_error is not None:
-            raise self.load_error
-        return [0.0]
+    def compatible_loading(self, path: Path):
+        return FinishedLoading(self.load_error)
 
     def save(self, path, file_format, channel, sample_rate, progress=None) -> int:
         raise self.save_error
@@ -105,6 +123,7 @@ class SaveSettings:
     sample_rate = "44100"
     channel = "Estéreo"
     memory_mb = 0
+    large_file_editing = False
 
 
 class OperationTitleTests(ScreenFlowCase):
@@ -143,6 +162,7 @@ class OperationTitleTests(ScreenFlowCase):
                     self.letter("M")
                     self.letter(key)
                     self.letter("I")
+                    wait_until(self.errors)
                 self.assertEqual(self.errors(), [
                     f"erro [{operation}]: O arquivo não foi encontrado. Ele pode ter sido movido.",
                 ])
@@ -156,6 +176,7 @@ class OperationTitleTests(ScreenFlowCase):
             self.letter("M")
             self.letter("A")
             self.letter("I")
+            wait_until(self.errors)
         self.assertEqual(self.errors(), [
             f"erro [{ADD_AUDIO}]: O arquivo escolhido não tem áudio. Escolha outro arquivo.",
         ])

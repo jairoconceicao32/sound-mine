@@ -400,9 +400,24 @@ class SettingsScreenFormTests(TemporaryFileTestCase):
     def test_initial_values_are_the_defaults(self):
         self.assertEqual(self.form.values, asdict(Settings()))
 
-    def test_performance_tab_has_only_memory(self):
+    def test_performance_tab_has_memory_and_large_file_editing(self):
         tab = next(tab for tab in self.form.tabs if tab.name == "Desempenho")
-        self.assertEqual([field.key for field in tab.fields], ["memory_mb"])
+        self.assertEqual([field.key for field in tab.fields], ["memory_mb", "large_file_editing"])
+        self.assertIsInstance(tab.fields[1], ToggleField)
+
+    def test_large_file_editing_starts_unchecked(self):
+        self.assertIs(Settings().large_file_editing, False)
+        self.go_to_memory()
+        self.form.next_field()
+        self.assertEqual(self.form.text_of(self.form.current()),
+                         "Permitir edição de arquivos grandes: não marcado")
+
+    def test_large_file_editing_is_saved(self):
+        self.go_to_memory()
+        self.form.next_field()
+        self.assertTrue(self.form.set_toggle(True))
+        self.form.buttons[0].action()
+        self.assertIs(self.manager.settings.large_file_editing, True)
 
     def test_memory_zero_is_announced_as_automatic(self):
         self.go_to_memory()

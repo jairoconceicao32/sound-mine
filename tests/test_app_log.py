@@ -364,7 +364,8 @@ class OpenFileIntegrationTests(ScreenFlowCase, LogCase):
         path = self.audio_file("Maria segredo.wav", b"nao e audio" * 10)
         open_file = main_menu.build_main_menu(self.manager).items[0].action
         with mock.patch.object(main_menu, "choose_audio_file", return_value=path), \
-                mock.patch.object(self.manager.settings, "memory_mb", 0, create=True):
+                mock.patch.object(self.manager.settings, "memory_mb", 0, create=True), \
+                mock.patch.object(self.manager.settings, "large_file_editing", False, create=True):
             open_file()
         records = self.records()
         self.assertEqual(len(records), 1)

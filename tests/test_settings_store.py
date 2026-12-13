@@ -34,7 +34,7 @@ def decoded(path: Path) -> dict:
 def changed_settings() -> Settings:
     return Settings(language="en", format="ogg", channel="Mono", sample_rate="96000",
                     echo_delay=2000, echo_percent=0, reverb_percent=100, reverb_delay=10,
-                    memory_mb=4096, disable_sounds=True, disable_tips=True)
+                    memory_mb=4096, large_file_editing=True, disable_sounds=True, disable_tips=True)
 
 
 def signed(values: dict, version: int = 1) -> dict:
@@ -50,6 +50,7 @@ class SettingsValidationTests(unittest.TestCase):
     def test_rejects_wrong_types_and_out_of_range(self):
         cases = [
             ("memory_mb", 4097), ("memory_mb", -1), ("memory_mb", True), ("memory_mb", 4.5),
+            ("large_file_editing", 1), ("large_file_editing", "sim"), ("large_file_editing", None),
             ("memory_mb", "4"), ("memory_mb", None), ("echo_delay", 9), ("echo_percent", 101),
             ("language", "Klingon"), ("language", 1), ("format", "MP3"), ("sample_rate", 44100),
             ("disable_sounds", 1), ("disable_tips", "true"), ("disable_tips", None),
@@ -68,6 +69,20 @@ class SettingsValidationTests(unittest.TestCase):
         self.assertEqual(settings.channel, "Estéreo")
         self.assertEqual(settings.language, "en")
         self.assertEqual(set(corrected), {"memory_mb", "channel"})
+
+    def test_missing_large_file_editing_is_unchecked_without_correction(self):
+        values = asdict(Settings())
+        del values["large_file_editing"]
+        settings, corrected = settings_from(values)
+        self.assertIs(settings.large_file_editing, False)
+        self.assertEqual(corrected, ())
+
+    def test_invalid_large_file_editing_is_corrected(self):
+        values = asdict(Settings())
+        values["large_file_editing"] = "sim"
+        settings, corrected = settings_from(values)
+        self.assertIs(settings.large_file_editing, False)
+        self.assertEqual(corrected, ("large_file_editing",))
 
     def test_settings_from_valid_data_has_no_corrections(self):
         settings, corrected = settings_from(asdict(changed_settings()))

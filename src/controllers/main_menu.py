@@ -18,7 +18,8 @@ def build_main_menu(manager, check_updates: Callable[[], None] | None = None) ->
             return
         with log_operation(OPEN_FILE, path):
             try:
-                player = AudioPlayer(path, manager.settings.memory_mb, manager.outputs)
+                player = AudioPlayer(path, manager.settings.memory_mb, manager.outputs,
+                                     manager.settings.large_file_editing)
             except AudioLoadError as error:
                 manager.announcer.error(user_message(error), OPEN_FILE, error)
                 return
