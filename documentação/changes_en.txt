@@ -1,3 +1,8 @@
+V 1.0.1
+
+Fixes
+- Update release notes now appear in the language selected in Sound Mine.
+
 V 1.0.0
 
 New Features
