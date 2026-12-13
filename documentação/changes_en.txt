@@ -1,3 +1,11 @@
+V 1.1.1
+
+New Features
+- When Sound Mine is opened for the first time, the program asks whether you want to create a desktop shortcut. If the Sound Mine folder is moved, the old shortcut is deleted and the question is asked again.
+
+Improvements
+- The Disable program tips option also disables the F1 key help, for users who are already familiar with the program.
+
 V 1.0.1
 
 Fixes

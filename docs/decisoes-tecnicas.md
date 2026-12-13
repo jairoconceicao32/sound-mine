@@ -100,7 +100,7 @@ O Sound Mine não utiliza barra de menus, menus suspensos, submenus nem listas n
 - Uma fala que interrompe descarta as falas que ainda estão esperando, e só a mais recente é dita. Falas que não interrompem entram na fila.
 - Se a voz não iniciar ou uma fala falhar, a falha vai para o registro de erros e o programa continua. A tarefa fecha junto com o programa.
 
-**Mensagem de abertura:** ao abrir um menu, o programa fala e mostra a mensagem de abertura do menu (`intro`, ou o título quando não houver). Depois de 3 segundos (`MESSAGE_TIME_MS`), o texto sai da janela e o item atual é falado sem interromper a mensagem. Uma seta ou letra interrompe a mensagem imediatamente. Com a opção **Desativar dicas do programa** marcada, a mensagem de abertura é apenas o título do menu.
+**Mensagem de abertura:** ao abrir um menu, o programa fala e mostra a mensagem de abertura do menu (`intro`, ou o título quando não houver). Depois de 3 segundos (`MESSAGE_TIME_MS`), o texto sai da janela e o item atual é falado sem interromper a mensagem. Uma seta ou letra interrompe a mensagem imediatamente. Com a opção **Desativar dicas do programa** marcada, a mensagem de abertura é apenas o título do menu, e o `F1` não faz nada: `ScreenManager.show_help` não abre a ajuda. Por isso a linha de teclas das telas de progresso (`SaveScreen`) só acrescenta "F1: ajuda" quando as dicas estão ativadas.
 
 **Sons da interface:** abertura (`startup`), fechamento (`close`), navegação (`navigation`), confirmação (`confirme`) e borda do menu (`border`). Com a opção **Desativar sons da interface** marcada, `InterfaceSounds.enabled` fica falso e os sons de navegação, confirmação e borda deixam de tocar. Os sons de abertura e de fechamento sempre tocam (`ALWAYS_PLAYED`).
 
@@ -269,7 +269,7 @@ O editor (RN02, RN02.1 a RN02.4 e RN03) foi desenvolvido primeiro como um protó
 - A lista só é aberta pelas setas: seta para baixo mostra a primeira opção, seta para cima mostra a última. Com a lista aberta, as setas e o Enter funcionam como nos outros menus (DT03).
 - Depois de executar uma opção, ou ao voltar de um submenu ou do player, a lista é fechada de novo e a pergunta é falada outra vez.
 - A pergunta é falada 150 ms depois (`ANNOUNCE_DELAY_MS`) e sem interromper. Assim, ela não é cortada pelo anúncio do NVDA quando a janela ganha o foco ou uma caixa de diálogo fecha, e vem depois da resposta da opção. Qualquer tecla cancela a pergunta pendente.
-- A opção **Desativar dicas do programa** não altera as falas do editor, porque elas não contêm dicas de navegação. As explicações das teclas ficam no F1.
+- A opção **Desativar dicas do programa** não altera as falas do editor, porque elas não contêm dicas de navegação. As explicações das teclas ficam no F1, que essa opção desativa.
 - A janela mostra o arquivo e a posição do cursor (por exemplo, "musica.mp3 - cursor em 0:42 de 3:00"), atualizados depois de cada operação.
 
 - A confirmação do Desfazer segue o padrão da DT09, com as opções **Sim** e **Não**, nessa ordem. Ela abre com **Não** selecionado, para que um Enter acidental não recupere a versão salva.
@@ -722,7 +722,7 @@ Frase que saiu do programa=Phrase removed from the program
 - Ao final, mostra um resumo: frases novas e removidas do catálogo e, por idioma, quantas estão sem tradução, fora do catálogo e com erro, seguidas da lista dos erros. Termina com código 1 quando há erros, para poder ser usada em testes automáticos.
 - O catálogo e os `.lang` são regravados por inteiro, em UTF-8 e sem BOM, com arquivo temporário e `os.replace`. Cada `.lang` mantém as traduções existentes, inclusive as que estão com marcadores errados, para o tradutor corrigir.
 - Um `.lang` com linha mal escrita (sem `=`, barra invertida inválida, linha longa demais) **não é regravado**, para não perder o trabalho do tradutor. A linha aparece no resumo.
-- Frases da seção `[Novas frases]` recebem a dica "Encontrada em *arquivo*, linha *N*.". As letras de atalho recebem uma dica que cita a opção.
+- Frases da seção `[Novas frases]` não recebem a localização no código, porque ela não interessa ao tradutor, que vê só a frase original e a dica, quando houver. As letras de atalho recebem uma dica que cita a opção.
 
 **Editor de traduções (`python tradutor.py`):**
 
@@ -811,3 +811,15 @@ O código do programa não tem nenhum caminho próprio para 32 bits. A escolha d
 - Uma descrição sem nenhuma marcação aparece inteira, como antes. O texto antes da primeira marcação é ignorado. Uma marcação no meio de uma linha é tratada como texto comum.
 - O limite de 20.000 caracteres vale para o trecho mostrado, e não para a descrição inteira.
 - Quem consulta as novidades é a versão instalada. Por isso a versão 1.0.0 mostra a descrição inteira, com as marcações, ao consultar as novidades da 1.0.1. A escolha do idioma vale a partir da 1.0.1.
+
+## DT17 — Atalho na área de trabalho
+
+**Decisão (2026-12-13):** o portable oferece criar um atalho na área de trabalho na primeira abertura e depois de a pasta do programa ser movida (RN04).
+
+- `src/models/desktop_shortcut.py` cria, lê e apaga o atalho pela interface do próprio Windows (`IShellLinkW` e `IPersistFile`, por COM), chamada com `ctypes`. Não há dependência nova nem processo externo: PowerShell ou WScript abririam outro programa, e `pywin32` ou `comtypes` seriam dependências só para isso.
+- A pasta da área de trabalho vem de `SHGetKnownFolderPath(FOLDERID_Desktop)`, e não de `%USERPROFILE%\Desktop`, para funcionar quando a área de trabalho está no OneDrive ou em outra pasta.
+- O atalho aponta para `sys.executable`, com a pasta do programa como pasta de início e o ícone do próprio exe. O nome é sempre `Sound Mine.lnk`.
+- Antes de apagar, o programa lê o destino do atalho e só apaga se ele for o `Sound Mine.exe` da pasta anterior (comparação sem diferenciar maiúsculas e minúsculas).
+- A pasta em que a pergunta foi feita fica em `%APPDATA%\Sound Mine\shortcut.txt` (`src/models/shortcut_record.py`), gravada com arquivo temporário e `os.replace`. Não fica no `settings.dat` porque não é uma configuração do usuário e todo campo do `settings.dat` aparece no formulário de configurações. Assim, restaurar as configurações não faz a pergunta voltar.
+- Um `shortcut.txt` ilegível, grande demais (mais de 64 KB) ou com um caminho que não seja absoluto é tratado como ausente: o programa pergunta de novo. Alterar esse arquivo por fora, no pior caso, faz a pergunta voltar ou apaga um `Sound Mine.lnk` que aponte para o caminho escrito nele.
+- `src/controllers/shortcut_offer.py` decide se pergunta e é chamado ao fim da tela de abertura, antes do menu principal. Qualquer falha (área de trabalho não encontrada, atalho que não pode ser lido, apagado ou gravado) fica registrada no log, e o programa segue para o menu principal.

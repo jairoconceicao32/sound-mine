@@ -34,7 +34,7 @@ Sample rate at which the audio file will be saved: Defines the sample rate used 
 
 Disable interface sounds: Disables the interface sounds.
 
-Disable program tips: Disables some tips displayed by the program, such as those shown in the main menu.
+Disable program tips: Disables some tips displayed by the program, such as those shown in the main menu, and the F1 key help, for users who are already familiar with the program. It is unchecked by default.
 
 Disable automatic update checks: Disables the update checks performed by the program when it starts.
 
@@ -140,7 +140,7 @@ Listen again: Plays the preview again if you want to listen to it once more.
 
 7- Other commands:
 
-F1: Displays the help information corresponding to each menu in which the editor is located.
+F1: Displays the help information corresponding to each menu in which the editor is located. It does not work when the Disable program tips option is checked.
 
 Letters: In the editor, some letters perform specific actions, such as playing the file or accessing the effects. For users who are not familiar with Mine Grave, it is recommended to explore the menus and learn the available shortcuts.
 
@@ -149,3 +149,9 @@ Examples:
 T: Play file.
 
 E: Effects.
+
+8- Desktop shortcut:
+
+When Sound Mine is opened for the first time, the program asks whether you want to create a shortcut on the desktop. Choose Yes to create the shortcut or No to continue without it. The question does not appear again while Sound Mine stays in the same folder.
+
+If the Sound Mine folder is moved, the program deletes the old shortcut from the desktop and asks again whether you want to create the shortcut.

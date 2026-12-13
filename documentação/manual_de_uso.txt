@@ -34,7 +34,7 @@ Taxa de amostragem em que o áudio será salvo: Define a taxa de amostragem util
 
 Desativar sons da interface: Desativa os sons da interface.
 
-Desativar dicas do programa: Desativa algumas dicas apresentadas pelo programa, como as exibidas no menu principal.
+Desativar dicas do programa: Desativa algumas dicas apresentadas pelo programa, como as exibidas no menu principal, e a ajuda da tecla F1, para quem já está familiarizado com o programa. Vem desmarcada por padrão.
 
 Desativar verificação automática de atualizações: Desativa a verificação de atualizações realizada pelo programa ao ser iniciado.
 
@@ -140,7 +140,7 @@ Ouvir novamente: Reproduz a prévia novamente, caso deseje ouvi-la mais uma vez.
 
 7- Outros comandos:
 
-F1: Exibe as ajudas correspondentes a cada menu em que o editor está.
+F1: Exibe as ajudas correspondentes a cada menu em que o editor está. Não funciona quando a opção Desativar dicas do programa está marcada.
 
 Letras: No editor, algumas letras executam ações específicas, como reproduzir o arquivo ou acessar os efeitos. Para quem não tem familiaridade com o Mine Grave, recomenda-se explorar os menus e conhecer os atalhos disponíveis.
 
@@ -149,3 +149,9 @@ Exemplos:
 T: Tocar arquivo.
 
 E: Efeitos.
+
+8- Atalho na área de trabalho:
+
+Ao abrir o Sound Mine pela primeira vez, o programa pergunta se você deseja criar um atalho na área de trabalho. Escolha Sim para criar o atalho ou Não para continuar sem ele. A pergunta não aparece de novo enquanto o Sound Mine estiver na mesma pasta.
+
+Se a pasta do Sound Mine for movida, o programa apaga o atalho antigo da área de trabalho e pergunta novamente se você deseja criar o atalho.

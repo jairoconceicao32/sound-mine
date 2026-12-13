@@ -1,3 +1,11 @@
+V 1.1.1
+
+Novidades
+- Ao abrir o Sound Mine pela primeira vez, o programa pergunta se deseja criar um atalho na área de trabalho. Se a pasta do Sound Mine for movida, o atalho antigo é apagado e a pergunta é feita novamente.
+
+Melhorias
+- A opção Desativar dicas do programa também desativa a ajuda da tecla F1, para quem já está familiarizado com o programa.
+
 V 1.0.1
 
 Correções

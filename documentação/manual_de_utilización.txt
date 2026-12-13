@@ -34,7 +34,7 @@ Frecuencia de muestreo con la que se guardará el archivo de audio: Define la fr
 
 Desactivar sonidos de la interfaz: Desactiva los sonidos de la interfaz.
 
-Desactivar sugerencias del programa: Desactiva algunas sugerencias mostradas por el programa, como las que aparecen en el menú principal.
+Desactivar sugerencias del programa: Desactiva algunas sugerencias mostradas por el programa, como las que aparecen en el menú principal, y la ayuda de la tecla F1, para quienes ya están familiarizados con el programa. Viene desmarcada por defecto.
 
 Desactivar la búsqueda automática de actualizaciones: Desactiva la búsqueda de actualizaciones que realiza el programa al iniciarse.
 
@@ -140,7 +140,7 @@ Escuchar nuevamente: Reproduce la vista previa otra vez, por si deseas escucharl
 
 7- Otros comandos:
 
-F1: Muestra las ayudas correspondientes a cada menú en el que se encuentra el editor.
+F1: Muestra las ayudas correspondientes a cada menú en el que se encuentra el editor. No funciona cuando la opción Desactivar sugerencias del programa está marcada.
 
 Letras: En el editor, algunas letras ejecutan acciones específicas, como reproducir el archivo o acceder a los efectos. Para quienes no están familiarizados con Mine Grave, se recomienda explorar los menús y conocer los atajos disponibles.
 
@@ -149,3 +149,9 @@ Ejemplos:
 T: Reproducir archivo.
 
 E: Efectos.
+
+8- Acceso directo en el escritorio:
+
+Al abrir Sound Mine por primera vez, el programa pregunta si desea crear un acceso directo en el escritorio. Elija Sí para crear el acceso directo o No para continuar sin él. La pregunta no vuelve a aparecer mientras Sound Mine esté en la misma carpeta.
+
+Si la carpeta de Sound Mine se mueve, el programa elimina el acceso directo anterior del escritorio y vuelve a preguntar si desea crear el acceso directo.

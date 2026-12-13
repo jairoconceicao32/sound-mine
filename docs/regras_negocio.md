@@ -91,7 +91,7 @@ As configurações são guardadas no arquivo `settings.dat` e carregadas ao abri
 - **Tipo de canal que o arquivo será salvo:** define se o arquivo será salvo em Estéreo ou Mono.
 - **Taxa de amostragem que o áudio será salvo:** define a taxa de amostragem, em hertz, do arquivo salvo. Substitui a opção **Qualidade do áudio** (DVD, Rádio, CD) prevista inicialmente.
 - **Desativar sons da interface:** quando marcada, os sons de navegação, confirmação e borda dos menus deixam de tocar. Os sons de abertura e de fechamento do programa sempre tocam.
-- **Desativar dicas do programa:** quando marcada, os menus falam apenas o título ao abrir (por exemplo, "Menu principal"), sem a explicação de navegação.
+- **Desativar dicas do programa:** quando marcada, os menus falam apenas o título ao abrir (por exemplo, "Menu principal"), sem a explicação de navegação, e a tecla `F1` não faz nada em nenhuma tela. A linha de teclas das telas de progresso (salvar, efeito, download e preparação da atualização) deixa de mostrar "F1: ajuda". Vem desmarcada por padrão, com as dicas e a ajuda ativadas.
 - **Idioma:** define o idioma da interface. Regras completas em RN01.2.
 - **Instalar tradução** e **Restaurar traduções originais:** instalam e removem correções de tradução distribuídas pelo responsável do projeto. Não dependem de Salvar configurações nem são desfeitas por Cancelar. Regras completas em RN01.2.
 
@@ -488,7 +488,7 @@ Esse mini player será composto pelos seguintes controles:
 
 ### F1 — Ajuda
 
-Exibe uma caixa de diálogo com as opções disponíveis no programa durante a edição.
+Exibe uma caixa de diálogo com as opções disponíveis no programa durante a edição. Com a opção **Desativar dicas do programa** marcada, o `F1` não faz nada (RN01.1).
 
 A ajuda deverá apresentar as funcionalidades disponíveis no menu de edição.
 
@@ -561,6 +561,33 @@ Quando o dispositivo de som em uso é desconectado, o Sound Mine passa automatic
 - Os atalhos `F3` e `F4` não deverão executar ações diferentes das previstas para o controle de volume.
 - O programa não deverá permitir que os controles executem operações sobre arquivos inválidos.
 - Caso não seja possível apresentar as informações solicitadas, o programa deverá informar o usuário.
+
+---
+
+## RN04 — Atalho na área de trabalho
+
+Ao abrir o Sound Mine pela primeira vez, ou depois de a pasta do programa ser movida, o programa pergunta se o usuário deseja criar um atalho na área de trabalho. Não há opção no menu nem nas configurações para criar o atalho: a pergunta é automática.
+
+- Vale só para a versão portable (o `Sound Mine.exe`). Rodando pelo Python, a pergunta não aparece.
+- A pergunta aparece depois do som de abertura, antes do menu principal. Se houver atualização disponível, a oferta de atualização vem depois, no menu principal.
+- Título: "Atalho na área de trabalho". Pergunta: "Deseja criar um atalho do Sound Mine na área de trabalho?", com as opções **Sim** e **Não**. **Sim** vem selecionada. `Esc` equivale a **Não**.
+- **Sim:** cria o atalho `Sound Mine.lnk` na área de trabalho, apontando para o `Sound Mine.exe`, com a pasta do programa como pasta de início. Se já existir um atalho com esse nome, ele é substituído. Ao concluir, o programa informa "Atalho criado na área de trabalho.".
+- Se o atalho não puder ser criado, o programa informa "Não foi possível criar o atalho na área de trabalho." e segue para o menu principal.
+- Depois de qualquer resposta, o programa guarda a pasta atual e não pergunta de novo enquanto estiver nessa pasta.
+- **Pasta movida:** o programa apaga o atalho `Sound Mine.lnk` da área de trabalho, somente se ele apontar para o `Sound Mine.exe` da pasta anterior, e pergunta de novo. Um atalho com outro nome, ou que aponte para outro lugar, não é apagado.
+
+#### Critérios de aceitabilidade
+
+- O programa deverá perguntar sobre o atalho na primeira abertura e depois de a pasta do programa ser movida.
+- O atalho criado deverá abrir o Sound Mine da pasta atual.
+- O programa deverá apagar o atalho que aponta para a pasta anterior antes de perguntar de novo.
+- O programa deverá seguir para o menu principal depois da resposta, mesmo que o atalho não possa ser criado.
+
+#### Critérios de não aceitabilidade
+
+- O programa não deverá perguntar de novo enquanto estiver na mesma pasta.
+- O programa não deverá apagar atalhos que não apontem para o Sound Mine da pasta anterior.
+- O programa não deverá perguntar sobre o atalho quando executado pelo Python.
 
 ---
 
