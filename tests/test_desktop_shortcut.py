@@ -1,3 +1,4 @@
+import ctypes
 import shutil
 import sys
 import tempfile
@@ -63,6 +64,12 @@ class DesktopShortcutTest(unittest.TestCase):
 
     def test_remove_missing_shortcut_does_nothing(self):
         self.assertFalse(remove_if_points_to(self.link, self.program))
+
+    def test_same_path_accepts_short_names(self):
+        buffer = ctypes.create_unicode_buffer(32768)
+        if not ctypes.windll.kernel32.GetShortPathNameW(str(self.program), buffer, len(buffer)):
+            self.skipTest("o Windows não informou o nome curto")
+        self.assertTrue(same_path(Path(buffer.value), self.program))
 
     def test_same_path_ignores_case(self):
         self.assertTrue(same_path(Path("C:/Pasta/Sound Mine.exe"), Path("c:/pasta/sound mine.EXE")))

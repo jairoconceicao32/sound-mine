@@ -150,7 +150,7 @@ def shortcut_target(link: Path) -> Path | None:
 
 
 def same_path(first: Path, second: Path) -> bool:
-    return os.path.normcase(os.path.abspath(first)) == os.path.normcase(os.path.abspath(second))
+    return os.path.normcase(os.path.realpath(first)) == os.path.normcase(os.path.realpath(second))
 
 
 def remove_if_points_to(link: Path, target: Path) -> bool:
