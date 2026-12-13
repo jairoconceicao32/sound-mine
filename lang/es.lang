@@ -371,6 +371,7 @@ verificar atualizações=Buscar actualizaciones
 atualizar o programa=Actualizar el programa
 Feche outros programas para liberar memória e abra o arquivo novamente.=Cierre otros programas para liberar memoria y vuelva a abrir el archivo.
 Marque a opção Permitir edição de arquivos grandes, em Configurações, guia Desempenho.=Marque la opción Permitir edición de archivos grandes, en Configuraciones, pestaña Rendimiento.
+criar o atalho=Crear acceso directo.
 
 [Atualizações]
 Atualização do Sound Mine=Actualización de Sound Mine
@@ -424,3 +425,7 @@ Não há espaço livre suficiente no disco para este áudio.=No hay suficiente e
 Libere espaço no disco do Windows e tente novamente.=Libere espacio en el disco de Windows e inténtelo de nuevo.
 Não foi possível usar a pasta temporária do Windows.=No se pudo usar la carpeta temporal de Windows.
 Verifique se a pasta temporária existe e permite gravação.=Verifique que la carpeta temporal exista y permita escritura.
+Atalho na área de trabalho=Acceso directo en el escritorio.
+Deseja criar um atalho do Sound Mine na área de trabalho?=¿Desea crear un acceso directo de Sound Mine en el escritorio?
+Atalho criado na área de trabalho.=Acceso directo creado en el escritorio.
+Não foi possível criar o atalho na área de trabalho.=No fue posible crear el acceso directo en el escritorio.

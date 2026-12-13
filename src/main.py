@@ -2,6 +2,7 @@ import wx
 
 from src.controllers.main_menu import build_main_menu
 from src.controllers.settings import load_startup_settings
+from src.controllers.shortcut_offer import ShortcutOffer
 from src.controllers.updates import Updates
 from src.models.app_log import setup_logging
 from src.models.audio_output import OutputCoordinator
@@ -50,6 +51,7 @@ def main(version: str, number: str):
         menu = build_main_menu(manager, updates.check_now)
         manager.replace(MenuScreen(manager.parent, manager, menu, on_shown=updates.main_menu_shown))
 
-    manager.push(StartupScreen(manager.parent, manager, open_main_menu))
+    shortcut_offer = ShortcutOffer(manager)
+    manager.push(StartupScreen(manager.parent, manager, lambda: shortcut_offer.run(open_main_menu)))
 
     app.MainLoop()

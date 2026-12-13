@@ -18,6 +18,7 @@ INSTALL_TRANSLATION = N_("instalar a tradução")
 RESTORE_TRANSLATIONS = N_("restaurar as traduções originais")
 CHECK_UPDATES = N_("verificar atualizações")
 UPDATE_PROGRAM = N_("atualizar o programa")
+CREATE_SHORTCUT = N_("criar o atalho")
 
 
 class SoundMineError(Exception):
