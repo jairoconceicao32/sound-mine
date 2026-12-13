@@ -19,6 +19,7 @@ from src.models.update_check import (
     Release,
     UpdateCheckError,
     available_update,
+    notes_for,
     parse_version,
 )
 from src.models.update_download import DownloadFailure, UpdateDownloadError, download, is_intact
@@ -45,7 +46,7 @@ from src.models.update_portable import (
     staging_folder,
     start_apply,
 )
-from src.translator.language import N_, _, formatted
+from src.translator.language import N_, _, current_language, formatted
 from src.view.confirm_screen import ConfirmScreen
 from src.view.notes_screen import NotesScreen
 from src.view.save_screen import SaveScreen, TaskTexts
@@ -320,7 +321,7 @@ class Updates:
             self._schedule(lambda: self._offer_update(release, NOTES_INDEX, replace=True))
 
         title = formatted(NOTES_TITLE, versão=release.version_text)
-        notes = release.notes or _(NO_NOTES_TEXT)
+        notes = notes_for(release.notes, current_language()) or _(NO_NOTES_TEXT)
         manager.replace(NotesScreen(manager.parent, manager, title, notes, back))
 
     def _run_task(self, work: Callable, texts: TaskTexts, on_success: Callable[[object], None],

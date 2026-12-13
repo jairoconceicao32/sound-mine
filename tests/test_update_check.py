@@ -17,6 +17,7 @@ from src.models.update_check import (
     available_update,
     fetch_latest,
     is_newer,
+    notes_for,
     parse_version,
     release_from,
 )
@@ -182,10 +183,46 @@ class ReleaseTests(unittest.TestCase):
                 data["body"] = body
                 self.assertEqual(release_from(data).notes, "")
 
-    def test_long_notes_are_limited(self):
+
+
+NOTES = "[pt]\nV 1.0.1\n- Correção\n\n[en]\nV 1.0.1\n- Fix\n\n [es] \nV 1.0.1\n- Corrección"
+
+
+class NotesForTests(unittest.TestCase):
+    def test_shows_section_of_current_language(self):
+        self.assertEqual(notes_for(NOTES, "pt"), "V 1.0.1\n- Correção")
+        self.assertEqual(notes_for(NOTES, "en"), "V 1.0.1\n- Fix")
+        self.assertEqual(notes_for(NOTES, "es"), "V 1.0.1\n- Corrección")
+
+    def test_missing_language_falls_back_to_portuguese(self):
+        self.assertEqual(notes_for("[pt]\n- Correção\n[en]\n- Fix", "es"), "- Correção")
+
+    def test_empty_language_section_falls_back_to_portuguese(self):
+        self.assertEqual(notes_for("[pt]\n- Correção\n[en]\n\n[es]\n- Corrección", "en"), "- Correção")
+
+    def test_without_language_or_portuguese_is_empty(self):
+        self.assertEqual(notes_for("[en]\n- Fix", "es"), "")
+
+    def test_without_markers_shows_everything(self):
+        self.assertEqual(notes_for("V 1.0.0\n\nNovidades\n- Item", "en"), "V 1.0.0\n\nNovidades\n- Item")
+
+    def test_text_before_first_marker_is_ignored(self):
+        self.assertEqual(notes_for("Sound Mine\n[pt]\n- Correção", "pt"), "- Correção")
+
+    def test_marker_inside_line_is_text(self):
+        self.assertEqual(notes_for("- Tecla [en] corrigida", "en"), "- Tecla [en] corrigida")
+
+    def test_reads_markers_from_release_body(self):
         data = release_data()
-        data["body"] = "a" * (MAX_NOTES_CHARS + 50)
-        self.assertEqual(len(release_from(data).notes), MAX_NOTES_CHARS)
+        data["body"] = NOTES.replace("\n", "\r\n")
+        self.assertEqual(notes_for(release_from(data).notes, "en"), "V 1.0.1\n- Fix")
+
+    def test_long_notes_are_limited(self):
+        self.assertEqual(len(notes_for("a" * (MAX_NOTES_CHARS + 50), "pt")), MAX_NOTES_CHARS)
+
+    def test_limit_applies_to_section(self):
+        notes = "[pt]\n" + "a" * MAX_NOTES_CHARS + "\n[en]\n- Fix"
+        self.assertEqual(notes_for(notes, "en"), "- Fix")
 
 
 class FetchTests(unittest.TestCase):

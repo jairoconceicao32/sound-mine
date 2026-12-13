@@ -20,6 +20,8 @@ VERSION_PATTERN = re.compile(r"(\d{1,4})\.(\d{1,4})\.(\d{1,4})")
 TAG_PATTERN = re.compile(r"v(\d{1,4}\.\d{1,4}\.\d{1,4})")
 PORTABLE_NAME = "SoundMine.zip"
 DIGEST_PATTERN = re.compile(r"sha256:([0-9a-f]{64})")
+NOTES_MARKER = re.compile(r"\[([a-z]{2})\]")
+NOTES_FALLBACK = "pt"
 
 Version = tuple[int, int, int]
 
@@ -115,7 +117,27 @@ def release_from(data: object) -> Release:
 def _notes(body: object) -> str:
     if not isinstance(body, str):
         return ""
-    text = body.replace("\r\n", "\n").replace("\r", "\n").strip()
+    return body.replace("\r\n", "\n").replace("\r", "\n").strip()
+
+
+def _sections(notes: str) -> dict[str, str]:
+    sections: dict[str, list[str]] = {}
+    current: list[str] | None = None
+    for line in notes.split("\n"):
+        marker = NOTES_MARKER.fullmatch(line.strip())
+        if marker is not None:
+            current = sections.setdefault(marker[1], [])
+        elif current is not None:
+            current.append(line)
+    return {code: "\n".join(lines).strip() for code, lines in sections.items()}
+
+
+def notes_for(notes: str, language: str) -> str:
+    sections = _sections(notes)
+    if sections:
+        text = sections.get(language) or sections.get(NOTES_FALLBACK) or ""
+    else:
+        text = notes
     return text[:MAX_NOTES_CHARS].rstrip()
 
 
