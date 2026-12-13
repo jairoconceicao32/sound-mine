@@ -52,7 +52,9 @@ Reverb percentage: Defines the reverb percentage.
 3.3- Performance:
 Contains settings related to Sound Mine's performance.
 
-Memory in megabytes: Allows you to define the amount of memory Sound Mine will use to perform operations and open files.
+Memory in megabytes: Allows you to define the amount of memory Sound Mine will use to perform operations and open files. The value can range from 1 to 4096 megabytes. The value 0 appears as Automatic, which is the default: with the Allow large file editing option unchecked, Sound Mine uses 1024 megabytes; with it checked, it uses up to half of the memory available on the computer.
+
+Allow large file editing: Unchecked by default. When unchecked, an operation that does not fit in the defined memory is refused, and Sound Mine informs you that this option can be checked. When checked, Sound Mine uses temporary files on the disk for whatever does not fit in memory, which allows editing larger files, but may make processing slower and requires free disk space. Also with it checked, when Windows memory usage goes above half, Sound Mine releases the copies it keeps after applying an effect: in that case, undo reopens the file from the disk, and replacing the effect with another one from the same family becomes unavailable.
 
 4- Editor:
 

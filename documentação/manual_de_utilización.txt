@@ -52,7 +52,9 @@ Porcentaje de la reverberación: Define el porcentaje de la reverberación.
 3.3- Rendimiento:
 Contiene configuraciones relacionadas con el rendimiento de Sound Mine.
 
-Memoria en megabytes: Permite definir la memoria que Sound Mine utilizará para realizar operaciones y abrir archivos.
+Memoria en megabytes: Permite definir la memoria que Sound Mine utilizará para realizar operaciones y abrir archivos. El valor puede ir de 1 a 4096 megabytes. El valor 0 aparece como Automático, que es el predeterminado: con la opción Permitir edición de archivos grandes desmarcada, Sound Mine utiliza 1024 megabytes; con ella marcada, utiliza hasta la mitad de la memoria disponible en el equipo.
+
+Permitir edición de archivos grandes: Viene desmarcada de forma predeterminada. Cuando está desmarcada, una operación que no cabe en la memoria definida se rechaza, y Sound Mine informa que esta opción se puede marcar. Cuando está marcada, Sound Mine utiliza archivos temporales en el disco para lo que no cabe en la memoria, lo que permite editar archivos más grandes, pero puede hacer el procesamiento más lento y requiere espacio libre en el disco. También con ella marcada, cuando el uso de memoria de Windows supera la mitad, Sound Mine libera las copias que mantiene después de aplicar un efecto: en ese caso, deshacer vuelve a abrir el archivo desde el disco, y la sustitución del efecto por otro de la misma familia deja de estar disponible.
 
 4- Editor:
 

@@ -6,12 +6,16 @@ Novedades
 - Se ha creado un sistema de efectos con reproductor de vista previa.
 - Se ha creado una estructura que permite a Sound Mine incorporar otros idiomas.
 - Cada acción del editor se puede ejecutar tanto mediante las flechas como mediante las teclas correspondientes.
+- Se ha agregado la opción Permitir edición de archivos grandes, en la pestaña Rendimiento de las configuraciones, que permite usar archivos temporales en el disco cuando la memoria no es suficiente.
+- El valor Automático de Memoria en megabytes pasa a usar 1024 megabytes, o hasta la mitad de la memoria disponible cuando la opción Permitir edición de archivos grandes está marcada.
 
 Correcciones
 - Se han corregido los errores identificados durante el desarrollo del programa.
 
 Mejoras
 - Se han mejorado el rendimiento y la estabilidad durante la ejecución de las operaciones de edición.
+- Los efectos se procesan más rápido y consumen menos memoria en archivos grandes, y se pueden cancelar con Esc durante el procesamiento.
+- La protección contra la distorsión de los efectos pasa a ajustar solo el fragmento modificado por el efecto.
 - Se han agregado mensajes de error para indicar cuándo falla una operación.
 
 Notas sobre el proyecto

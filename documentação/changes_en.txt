@@ -6,12 +6,16 @@ New Features
 - Created the effects system, including a preview player.
 - Created the structure to support translating Sound Mine into other languages.
 - Each editor action can be performed using either the arrow keys or the corresponding letter keys.
+- Added the Allow large file editing option, in the Performance tab of the settings, which allows temporary files on the disk to be used when memory is not enough.
+- The Automatic value of Memory in megabytes now uses 1024 megabytes, or up to half of the available memory when the Allow large file editing option is checked.
 
 Fixes
 - Fixed issues identified during development.
 
 Improvements
 - Improved performance and stability during audio editing operations.
+- Effects are processed faster and use less memory on large files, and can be canceled with Esc during processing.
+- The distortion protection of effects now adjusts only the part changed by the effect.
 - Added error messages to inform users when an operation fails.
 
 Notes
