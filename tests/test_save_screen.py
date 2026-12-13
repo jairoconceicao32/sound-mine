@@ -105,6 +105,19 @@ class SaveScreenTests(ScreenFlowCase):
         self.assertIs(self.manager.current, editor)
         self.assertIn("concluído: Arquivo salvo: saida.wav.", self.log)
 
+    def test_keys_line_shows_f1_when_tips_are_enabled(self):
+        player = self.open_blocking()
+        screen = self.start_save(player)
+        self.assertEqual(screen._keys.GetLabel(), "Espaço: progresso   Esc: cancelar o salvamento   F1: ajuda")
+        self.finish(player)
+
+    def test_keys_line_hides_f1_when_tips_are_disabled(self):
+        self.manager.settings.disable_tips = True
+        player = self.open_blocking()
+        screen = self.start_save(player)
+        self.assertEqual(screen._keys.GetLabel(), "Espaço: progresso   Esc: cancelar o salvamento")
+        self.finish(player)
+
     def test_space_does_not_show_percentage_for_small_files(self):
         player = self.open_blocking()
         self.start_save(player)

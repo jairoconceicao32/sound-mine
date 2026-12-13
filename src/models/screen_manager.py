@@ -137,7 +137,7 @@ class ScreenManager:
 
     def show_help(self) -> None:
         screen = self.current
-        if screen is None:
+        if screen is None or self.settings.disable_tips:
             return
         lines = screen.help_lines()
         if not lines:

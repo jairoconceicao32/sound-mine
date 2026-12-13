@@ -44,7 +44,7 @@ VOLUME_ITEMS = (
 EFFECT_TASK_TITLE = N_("Processando o efeito")
 EFFECT_CANCELING_TEXT = N_("Cancelando o efeito.")
 EFFECT_CLOSE_REFUSED_TEXT = N_("Efeito em processamento. Aguarde o término ou pressione Esc para cancelar.")
-EFFECT_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar o efeito   F1: ajuda")
+EFFECT_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar o efeito")
 EFFECT_CANCELED_MESSAGE = N_("Efeito cancelado. O áudio não foi alterado.")
 EFFECT_HELP = (
     N_("Espaço: informa o andamento do processamento."),

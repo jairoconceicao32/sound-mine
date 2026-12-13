@@ -17,7 +17,8 @@ SAVE_TITLE = N_("Salvando o arquivo")
 SAVING_TEXT = N_("Salvando o arquivo.")
 CANCELING_TEXT = N_("Cancelando o salvamento.")
 CLOSE_REFUSED_TEXT = N_("Salvamento em andamento. Aguarde o término ou pressione Esc para cancelar.")
-SAVE_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar o salvamento   F1: ajuda")
+SAVE_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar o salvamento")
+HELP_KEY_TEXT = N_("F1: ajuda")
 SAVE_HELP = (
     N_("Espaço: informa o andamento do salvamento."),
     N_("Esc: cancela o salvamento. O arquivo de destino não é alterado."),
@@ -58,7 +59,7 @@ class SaveScreen(Screen):
             describe=texts.progress,
         )
         self._status = wx.StaticText(self, label=f"{_(texts.title)}: {file_name}".rstrip(": "))
-        self._keys = wx.StaticText(self, label=_(texts.keys))
+        self._keys = wx.StaticText(self, label=self.keys_text)
         self._bar = ProgressBar(self) if show_bar else None
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(self._status, 0, wx.ALL, 10)
@@ -69,6 +70,12 @@ class SaveScreen(Screen):
         self._timer = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self._on_timer, self._timer)
         self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy)
+
+    @property
+    def keys_text(self) -> str:
+        if self.manager.settings.disable_tips:
+            return _(self._texts.keys)
+        return f"{_(self._texts.keys)}   {_(HELP_KEY_TEXT)}"
 
     @property
     def title(self) -> str:

@@ -185,7 +185,6 @@ Salvando o arquivo=Guardando el archivo
 Salvando o arquivo.=Guardando el archivo.
 Cancelando o salvamento.=Cancelando el guardado.
 Salvamento em andamento. Aguarde o término ou pressione Esc para cancelar.=Guardado en curso. Espere a que termine o presione Esc para cancelarlo.
-Espaço: progresso   Esc: cancelar o salvamento   F1: ajuda=Espacio: progreso   Esc: cancelar el guardado   F1: ayuda
 Espaço: informa o andamento do salvamento.=Espacio: informa del progreso del guardado.
 Esc: cancela o salvamento. O arquivo de destino não é alterado.=Esc: cancela el guardado. El archivo de destino no se modifica.
 O andamento em porcentagem é informado apenas quando o salvamento é demorado.=El progreso en porcentaje solo se informa cuando el guardado tarda mucho tiempo.
@@ -195,6 +194,8 @@ Cancelando o carregamento.=Cancelando la carga.
 Carregamento em andamento. Aguarde o término ou pressione Esc para cancelar.=Carga en curso. Espere a que termine o pulse Esc para cancelar.
 Espaço: progresso   Esc: cancelar o carregamento=Espacio: progreso   Esc: cancelar la carga
 Carregamento cancelado. O áudio não foi alterado.=Carga cancelada. El audio no se modificó.
+Espaço: progresso   Esc: cancelar o salvamento=Espacio: progreso   Esc: cancelar el guardado
+F1: ajuda=F1: ayuda
 
 [Efeitos]
 Ouvir prévia=Escuchar previa
@@ -217,7 +218,6 @@ letra Diminuir o volume=d
 Processando o efeito=Procesando el efecto
 Cancelando o efeito.=Cancelando el efecto.
 Efeito em processamento. Aguarde o término ou pressione Esc para cancelar.=Efecto en procesamiento. Espere a que termine o presione Esc para cancelar.
-Espaço: progresso   Esc: cancelar o efeito   F1: ajuda=Espacio: progreso   Esc: cancelar el efecto   F1: ayuda
 Efeito cancelado. O áudio não foi alterado.=Efecto cancelado. El audio no fue modificado.
 Espaço: informa o andamento do processamento.=Espacio: informa del progreso del procesamiento.
 Esc: cancela o efeito. O áudio não é alterado.=Esc: cancela el efecto. El audio no se modifica.
@@ -269,6 +269,7 @@ O efeito só é aplicado depois da confirmação nas opções do efeito.=El efec
 O volume máximo permitido foi atingido.=Se alcanzó el volumen máximo permitido.
 O volume mínimo permitido foi atingido.=Se alcanzó el volumen mínimo permitido.
 O volume não pode ser aumentado sem causar distorção.=No se puede aumentar el volumen sin causar distorsión.
+Espaço: progresso   Esc: cancelar o efeito=Espacio: progreso   Esc: cancelar el efecto
 
 [Mini player]
 Nenhuma saída de som disponível.=Ninguna salida de audio disponible.
@@ -384,7 +385,6 @@ Baixando a atualização=Descargando la actualización
 Baixando a atualização.=Descargando la actualización.
 Cancelando o download.=Cancelando la descarga.
 Download em andamento. Aguarde o término ou pressione Esc para cancelar.=Descarga en curso. Espera a que finalice o pulsa Esc para cancelarla.
-Espaço: progresso   Esc: cancelar o download   F1: ajuda=Espacio: progreso Esc: cancelar la descarga F1: ayuda
 Espaço: informa o andamento do download.=Espacio: informa del progreso de la descarga.
 Esc: cancela o download. Nada é instalado.=Esc: cancela la descarga. No se instala nada.
 O andamento em porcentagem é informado apenas quando o download é demorado.=El progreso en porcentaje solo se muestra cuando la descarga tarda mucho tiempo.
@@ -413,10 +413,11 @@ Preparando a atualização=Preparando la actualización.
 Preparando a atualização.=Preparando la actualización.
 Cancelando a preparação da atualização.=Cancelando la preparación de la actualización.
 Preparação da atualização em andamento. Aguarde o término ou pressione Esc para cancelar.=La preparación de la actualización está en curso. Espera a que finalice o pulsa Esc para cancelarla.
-Espaço: progresso   Esc: cancelar   F1: ajuda=Espacio: progreso Esc: cancelar F1: ayuda
 Espaço: informa o andamento da preparação.=Espacio: informa del progreso de la preparación.
 Esc: cancela a preparação. Nada é alterado no Sound Mine.=Esc: cancela la preparación. No se realiza ningún cambio en Sound Mine.
 Preparando: {porcentagem} por cento.=Preparando: {porcentagem} por ciento.
+Espaço: progresso   Esc: cancelar o download=Espacio: progreso Esc: cancelar la descarga
+Espaço: progresso   Esc: cancelar=Espacio: progreso Esc: cancelar
 
 [Novas frases]
 Carregando o arquivo.=Cargando el archivo.

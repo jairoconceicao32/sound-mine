@@ -77,7 +77,7 @@ DOWNLOAD_TITLE = N_("Baixando a atualização")
 DOWNLOADING_TEXT = N_("Baixando a atualização.")
 DOWNLOAD_CANCELING_TEXT = N_("Cancelando o download.")
 DOWNLOAD_CLOSE_REFUSED_TEXT = N_("Download em andamento. Aguarde o término ou pressione Esc para cancelar.")
-DOWNLOAD_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar o download   F1: ajuda")
+DOWNLOAD_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar o download")
 DOWNLOAD_HELP = (
     N_("Espaço: informa o andamento do download."),
     N_("Esc: cancela o download. Nada é instalado."),
@@ -119,7 +119,7 @@ PREPARING_TEXT = N_("Preparando a atualização.")
 PREPARE_CANCELING_TEXT = N_("Cancelando a preparação da atualização.")
 PREPARE_CLOSE_REFUSED_TEXT = N_(
     "Preparação da atualização em andamento. Aguarde o término ou pressione Esc para cancelar.")
-PREPARE_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar   F1: ajuda")
+PREPARE_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar")
 PREPARE_HELP = (
     N_("Espaço: informa o andamento da preparação."),
     N_("Esc: cancela a preparação. Nada é alterado no Sound Mine."),
