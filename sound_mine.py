@@ -1,6 +1,6 @@
 from src import main
 
-SOUND_MINE_VERSION = "1.1.1"
+SOUND_MINE_VERSION = "1.2.0"
 SOUND_MINE_VER = f"Sound Mine {SOUND_MINE_VERSION} Alpha"
 
 if __name__ == "__main__":
