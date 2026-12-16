@@ -4,12 +4,13 @@ import ssl
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 REPOSITORY = "jairoconceicao32/sound-mine"
-RELEASES_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 DOWNLOAD_PREFIX = f"https://github.com/{REPOSITORY}/releases/download/"
+MANIFEST_NAME = "versao.json"
+MANIFEST_URL = f"https://github.com/{REPOSITORY}/releases/latest/download/{MANIFEST_NAME}"
 USER_AGENT = "Sound-Mine-updater"
 TIMEOUT_SECONDS = 10
 MAX_RESPONSE_BYTES = 1024 * 1024
@@ -17,10 +18,9 @@ MAX_PACKAGE_BYTES = 500 * 1024 * 1024
 MAX_NOTES_CHARS = 20000
 
 VERSION_PATTERN = re.compile(r"(\d{1,4})\.(\d{1,4})\.(\d{1,4})")
-TAG_PATTERN = re.compile(r"v(\d{1,4}\.\d{1,4}\.\d{1,4})")
 PORTABLE_NAME = "SoundMine.zip"
-DIGEST_PATTERN = re.compile(r"sha256:([0-9a-f]{64})")
-NOTES_MARKER = re.compile(r"\[([a-z]{2})\]")
+DIGEST_PATTERN = re.compile(r"[0-9a-f]{64}")
+LANGUAGE_PATTERN = re.compile(r"[a-z]{2}")
 NOTES_FALLBACK = "pt"
 
 Version = tuple[int, int, int]
@@ -51,11 +51,17 @@ class Release:
     version: Version
     tag: str
     package: Asset
-    notes: str = ""
+    notes: Mapping[str, str] = field(default_factory=dict)
 
     @property
     def version_text(self) -> str:
         return version_text(self.version)
+
+
+@dataclass(frozen=True)
+class Download:
+    body: bytes
+    visited: tuple[str, ...]
 
 
 def parse_version(text: object) -> Version | None:
@@ -79,98 +85,110 @@ def _invalid(detail: str) -> UpdateCheckError:
     return UpdateCheckError(CheckFailure.INVALID, detail)
 
 
-def _asset(assets: object, name: str, tag: str, label: str) -> Asset:
-    if not isinstance(assets, list):
-        raise _invalid("lista de arquivos ausente")
-    found = [asset for asset in assets if isinstance(asset, Mapping) and asset.get("name") == name]
-    if len(found) != 1:
-        raise _invalid(f"{len(found)} arquivos de {label} na versão")
-    asset = found[0]
-    url = asset.get("browser_download_url")
-    if url != f"{DOWNLOAD_PREFIX}{tag}/{name}":
-        raise _invalid(f"endereço do {label} fora da versão publicada")
-    size = asset.get("size")
-    if type(size) is not int or not 0 < size <= MAX_PACKAGE_BYTES:
-        raise _invalid(f"tamanho do {label} inválido")
-    digest = asset.get("digest")
-    digest_match = DIGEST_PATTERN.fullmatch(digest) if isinstance(digest, str) else None
-    if digest_match is None:
-        raise _invalid(f"impressão digital do {label} ausente")
-    return Asset(asset["name"], url, size, digest_match[1])
+def valid_size(value: object, limit: int) -> bool:
+    return type(value) is int and 0 < value <= limit
+
+
+def valid_digest(value: object) -> bool:
+    return isinstance(value, str) and DIGEST_PATTERN.fullmatch(value) is not None
+
+
+def _package(data: object, tag: str) -> Asset:
+    if not isinstance(data, Mapping):
+        raise _invalid("pacote ausente")
+    if data.get("nome") != PORTABLE_NAME:
+        raise _invalid("nome do pacote fora do padrão")
+    size = data.get("tamanho")
+    if not valid_size(size, MAX_PACKAGE_BYTES):
+        raise _invalid("tamanho do pacote inválido")
+    digest = data.get("sha256")
+    if not valid_digest(digest):
+        raise _invalid("impressão digital do pacote ausente")
+    return Asset(PORTABLE_NAME, f"{DOWNLOAD_PREFIX}{tag}/{PORTABLE_NAME}", size, digest)
+
+
+def _notes(data: object) -> dict[str, str]:
+    if data is None:
+        return {}
+    if not isinstance(data, Mapping):
+        raise _invalid("novidades fora do padrão")
+    notes = {}
+    for code, text in data.items():
+        if not isinstance(code, str) or LANGUAGE_PATTERN.fullmatch(code) is None or not isinstance(text, str):
+            raise _invalid("novidades fora do padrão")
+        notes[code] = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    return notes
 
 
 def release_from(data: object) -> Release:
     if not isinstance(data, Mapping):
         raise _invalid("resposta não é um objeto")
-    if data.get("draft") or data.get("prerelease"):
-        raise _invalid("versão não publicada")
-    tag = data.get("tag_name")
-    match = TAG_PATTERN.fullmatch(tag) if isinstance(tag, str) else None
-    if match is None:
-        raise _invalid("marcação de versão fora do padrão")
-    version = parse_version(match[1])
-    assets = data.get("assets")
-    package = _asset(assets, PORTABLE_NAME, tag, "portable")
-    return Release(version, tag, package, _notes(data.get("body")))
+    text = data.get("versao")
+    version = parse_version(text) if isinstance(text, str) and text == text.strip() else None
+    if version is None:
+        raise _invalid("versão fora do padrão")
+    tag = f"v{version_text(version)}"
+    if data.get("tag") != tag:
+        raise _invalid("marcação diferente da versão")
+    return Release(version, tag, _package(data.get("pacote"), tag), _notes(data.get("novidades")))
 
 
-def _notes(body: object) -> str:
-    if not isinstance(body, str):
-        return ""
-    return body.replace("\r\n", "\n").replace("\r", "\n").strip()
-
-
-def _sections(notes: str) -> dict[str, str]:
-    sections: dict[str, list[str]] = {}
-    current: list[str] | None = None
-    for line in notes.split("\n"):
-        marker = NOTES_MARKER.fullmatch(line.strip())
-        if marker is not None:
-            current = sections.setdefault(marker[1], [])
-        elif current is not None:
-            current.append(line)
-    return {code: "\n".join(lines).strip() for code, lines in sections.items()}
-
-
-def notes_for(notes: str, language: str) -> str:
-    sections = _sections(notes)
-    if sections:
-        text = sections.get(language) or sections.get(NOTES_FALLBACK) or ""
-    else:
-        text = notes
+def notes_for(notes: Mapping[str, str], language: str) -> str:
+    text = notes.get(language) or notes.get(NOTES_FALLBACK) or ""
     return text[:MAX_NOTES_CHARS].rstrip()
 
 
-def _read_limited(response, limit: int) -> bytes:
-    body = response.read(limit + 1)
-    if len(body) > limit:
-        raise _invalid("resposta grande demais")
-    return body
+class _HttpsOnlyRedirect(urllib.request.HTTPRedirectHandler):
+    def __init__(self, visited: list[str]) -> None:
+        self._visited = visited
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.lower().startswith("https://"):
+            raise UpdateCheckError(CheckFailure.SERVICE, "redirecionamento sem https")
+        self._visited.append(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def _open(request: urllib.request.Request):
-    return urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS, context=ssl.create_default_context())
+def open_https(request: urllib.request.Request, visited: list[str]):
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=ssl.create_default_context()), _HttpsOnlyRedirect(visited))
+    return opener.open(request, timeout=TIMEOUT_SECONDS)
 
 
-def fetch_latest(opener: Callable = _open) -> Release | None:
-    request = urllib.request.Request(RELEASES_URL, headers={
-        "Accept": "application/vnd.github+json",
-        "User-Agent": USER_AGENT,
-    })
+def fetch(url: str, limit: int, opener: Callable = open_https) -> Download | None:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    visited = [url]
     try:
-        with opener(request) as response:
-            body = _read_limited(response, MAX_RESPONSE_BYTES)
+        with opener(request, visited) as response:
+            body = response.read(limit + 1)
+    except UpdateCheckError:
+        raise
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
         raise UpdateCheckError(CheckFailure.SERVICE, f"HTTP {error.code}") from error
     except (urllib.error.URLError, OSError) as error:
         raise UpdateCheckError(CheckFailure.CONNECTION, type(error).__name__) from error
+    if len(body) > limit:
+        raise _invalid("resposta grande demais")
+    return Download(body, tuple(visited))
+
+
+def read_json(body: bytes) -> object:
     try:
-        data = json.loads(body.decode("utf-8"))
+        return json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, ValueError) as error:
         raise _invalid("resposta não é JSON") from error
-    return release_from(data)
+
+
+def fetch_latest(opener: Callable = open_https) -> Release | None:
+    download = fetch(MANIFEST_URL, MAX_RESPONSE_BYTES, opener)
+    if download is None:
+        return None
+    release = release_from(read_json(download.body))
+    if f"{DOWNLOAD_PREFIX}{release.tag}/{MANIFEST_NAME}" not in download.visited:
+        raise _invalid("versao.json fora da versão publicada")
+    return release
 
 
 def available_update(installed: str, fetch: Callable[[], Release | None] = fetch_latest) -> Release | None:
