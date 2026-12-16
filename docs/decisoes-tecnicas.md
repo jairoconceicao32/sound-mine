@@ -804,13 +804,12 @@ O código do programa não tem nenhum caminho próprio para 32 bits. A escolha d
 
 ## DT16 — Novidades da atualização no idioma do programa
 
-**Decisão (2026-12-13):** a opção "Conferir novidades" mostra só o trecho da descrição da release no idioma em uso no programa.
+**Decisão (2026-12-13, revista em 2026-12-15):** a opção "Conferir novidades" mostra só o texto do idioma em uso no programa.
 
-- Na descrição da release no GitHub, cada idioma começa por uma linha de marcação com o código do arquivo `.lang`, sozinha na linha: `[pt]`, `[en]` e `[es]`. O texto vai até a próxima marcação.
-- `notes_for` em `src/models/update_check.py` escolhe o trecho de `current_language()`. Se o trecho do idioma não existir ou estiver vazio, mostra o trecho em português. Se também não houver trecho em português, aparece a mensagem de que não há novidades.
-- Uma descrição sem nenhuma marcação aparece inteira, como antes. O texto antes da primeira marcação é ignorado. Uma marcação no meio de uma linha é tratada como texto comum.
-- O limite de 20.000 caracteres vale para o trecho mostrado, e não para a descrição inteira.
-- Quem consulta as novidades é a versão instalada. Por isso a versão 1.0.0 mostra a descrição inteira, com as marcações, ao consultar as novidades da 1.0.1. A escolha do idioma vale a partir da 1.0.1.
+- A partir da versão seguinte à 1.1.1, as novidades vêm do campo `novidades` do `versao.json` (DT18), com um texto para cada código de arquivo `.lang` (`pt`, `en` e `es`). O `gerar_versao_json.py`, fora do repositório, copia esses textos do bloco `V X.Y.Z` de cada changelog (`documentação/changelog.txt`, `changes_en.txt` e `changelogES.txt`).
+- `notes_for` em `src/models/update_check.py` escolhe o texto de `current_language()`. Se o texto do idioma não existir ou estiver vazio, mostra o texto em português. Se também não houver texto em português, aparece a mensagem de que não há novidades.
+- O limite de 20.000 caracteres vale para o texto mostrado.
+- Quem consulta as novidades é a versão instalada. As versões 1.0.1 a 1.1.1 leem a descrição da release pela API do GitHub, com as linhas de marcação `[pt]`, `[en]` e `[es]`. Por isso a descrição da release continua sendo escrita com as marcações. A versão 1.0.0 mostra a descrição inteira, com as marcações.
 
 ## DT17 — Atalho na área de trabalho
 
@@ -823,3 +822,29 @@ O código do programa não tem nenhum caminho próprio para 32 bits. A escolha d
 - A pasta em que a pergunta foi feita fica em `%APPDATA%\Sound Mine\shortcut.txt` (`src/models/shortcut_record.py`), gravada com arquivo temporário e `os.replace`. Não fica no `settings.dat` porque não é uma configuração do usuário e todo campo do `settings.dat` aparece no formulário de configurações. Assim, restaurar as configurações não faz a pergunta voltar.
 - Um `shortcut.txt` ilegível, grande demais (mais de 64 KB) ou com um caminho que não seja absoluto é tratado como ausente: o programa pergunta de novo. Alterar esse arquivo por fora, no pior caso, faz a pergunta voltar ou apaga um `Sound Mine.lnk` que aponte para o caminho escrito nele.
 - `src/controllers/shortcut_offer.py` decide se pergunta e é chamado ao fim da tela de abertura, antes do menu principal. Qualquer falha (área de trabalho não encontrada, atalho que não pode ser lido, apagado ou gravado) fica registrada no log, e o programa segue para o menu principal.
+
+## DT18 — Verificação pelo versao.json e correções de tradução publicadas
+
+**Decisão (2026-12-15):** a verificação de atualizações deixa de usar a API do GitHub e passa a ler arquivos publicados nas releases. Junto com ela, o programa procura correções de tradução para a versão instalada.
+
+**Motivo:** a API do GitHub sem autenticação aceita 60 consultas por hora por endereço IP. Em redes compartilhadas, o limite pode ser atingido, e a verificação falha com "O serviço de atualizações não respondeu corretamente". O endereço de download das releases não tem esse limite.
+
+**versao.json:**
+
+- Cada release do programa leva o arquivo `versao.json`, além do `SoundMine.zip`. O programa lê `https://github.com/jairoconceicao32/sound-mine/releases/latest/download/versao.json`. Esse endereço sempre aponta para a última release publicada, ignorando rascunhos e pré-lançamentos.
+- Campos: `versao` (X.Y.Z), `tag` (precisa ser `vX.Y.Z` da mesma versão), `pacote` (`nome` = `SoundMine.zip`, `tamanho` em bytes, `sha256` em hexadecimal minúsculo) e `novidades` (DT16, opcional). O endereço do zip é montado pelo programa a partir da tag, e nunca lido do arquivo.
+- O GitHub redireciona o endereço `latest` para o endereço da release. O programa guarda os redirecionamentos e exige que um deles seja `.../releases/download/vX.Y.Z/versao.json` da mesma versão descrita no arquivo. Isso recusa um `versao.json` copiado de outra versão por engano.
+- Redirecionamentos só com HTTPS. Resposta de até 1 MB. Erro 404 (nenhuma release ou release sem `versao.json`) significa "sem atualização", sem nova consulta à API.
+- As versões 1.0.0, 1.0.1 e 1.1.1 continuam usando a API. Por isso as releases seguem publicando o `SoundMine.zip` com a descrição marcada por idioma.
+- O `gerar-versao.ps1`, fora do repositório, gera o `versao.json` com o `gerar_versao_json.py` e acrescenta a impressão digital dele ao `SHA256.txt`.
+
+**Correções de tradução publicadas (RN01.2):**
+
+- Ficam numa release fixa chamada `traducoes`, marcada como pré-lançamento, para nunca ser tomada como versão do programa. As releases do programa já publicadas não mudam.
+- Cada versão do programa tem a própria lista, `traducoes-X.Y.Z.json`, com `versao` e `traducoes` (lista de `idioma`, `nome` = `idioma-X.Y.Z.lang`, `tamanho` e `sha256`). O programa lê só a lista da própria versão. Erro 404 significa que não há correções.
+- `src/models/update_translations.py` baixa cada arquivo com o tamanho da lista como limite (no máximo 512 KB, o limite de um `.lang`), confere o tamanho e a impressão digital, valida o texto com `check_text` (a mesma validação de **Instalar tradução**) e confere se o idioma do conteúdo é o da lista. Depois, grava com `install` em `%LOCALAPPDATA%\Sound Mine\lang`. A troca de tradução com o programa aberto aplica a correção (`reload_if_changed`).
+- O registro `traducoes_baixadas.json`, na mesma pasta, guarda a versão do programa e, para cada idioma, a impressão digital publicada e a do arquivo gravado. A publicada evita baixar de novo a mesma correção. A gravada separa a correção baixada de uma tradução instalada pelo usuário: se o arquivo do idioma existir e for diferente do gravado, ele é do usuário, e a correção não é aplicada.
+- Ao abrir o programa empacotado, `forget_old` compara a versão do registro com a instalada. Se for outra, apaga só os arquivos iguais aos gravados e zera o registro. Isso roda antes da verificação e também quando a verificação automática está desativada, para que uma correção antiga nunca se sobreponha às frases de uma versão nova.
+- A procura roda na mesma thread da verificação do programa, depois dela. Uma falha nas correções não muda o resultado da verificação do programa. O aviso "Tradução atualizada." é falado sem interromper, depois da fala da verificação ou da oferta de atualização.
+- A opção 2 do `gerar-versao.bat`, fora do repositório, pede a versão e o arquivo, valida um `.lang`, copia o arquivo para `sound-mine-build\traducoes\X.Y.Z` com o nome `idioma-X.Y.Z.lang` e gera de novo a lista com todos os idiomas dessa pasta.
+- Ainda não há assinatura dos arquivos: a impressão digital protege contra arquivo corrompido, mas não contra alguém com acesso à conta do GitHub.

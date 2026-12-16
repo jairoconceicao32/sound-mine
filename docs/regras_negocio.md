@@ -219,6 +219,19 @@ As mensagens de erro aparecem numa janela de erro. Em todos esses casos, nada é
 - Se não houver tradução instalada, o programa informa "Não há traduções instaladas." numa janela de erro e não pergunta nada.
 - Se não for possível apagar, o programa informa: "Não foi possível restaurar as traduções originais.".
 
+#### Correções de tradução publicadas
+
+O responsável do projeto pode publicar correções de tradução para uma versão do programa, sem gerar uma versão nova.
+
+- O Sound Mine procura as correções na mesma verificação das atualizações do programa: ao abrir e pela opção **Verificar atualizações** do menu principal.
+- Cada correção vale só para a versão do programa para a qual foi publicada. Uma cópia do programa recebe apenas as correções da própria versão.
+- A correção é instalada sem perguntar, na mesma pasta de **Instalar tradução**, e passa a valer na hora.
+- Se a correção for do idioma em uso, o programa informa: "Tradução atualizada.". Correções dos outros idiomas são instaladas sem aviso.
+- Se o usuário tiver instalado uma tradução daquele idioma por **Instalar tradução**, a correção publicada não é aplicada, e a tradução instalada pelo usuário continua valendo.
+- Quando o programa é atualizado, as correções baixadas para a versão anterior são apagadas. As traduções instaladas pelo usuário continuam.
+- A opção **Desativar verificação automática de atualizações** também desativa a procura automática de correções. A opção **Verificar atualizações** continua procurando.
+- Rodando pelo código-fonte, o programa não procura correções.
+
 #### Critérios de aceitabilidade
 
 - Na primeira abertura, o programa deverá usar o idioma de exibição do Windows, se houver tradução para ele, e o português nos demais casos.
