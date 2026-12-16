@@ -1,3 +1,11 @@
+V 1.2.0
+
+Novedades
+- Las correcciones de traducción ahora se descargan e instalan automáticamente, junto con la búsqueda de actualizaciones. Si la corrección es del idioma en uso, el programa informa "Traducción actualizada.". Una traducción instalada con la opción Instalar traducción no se reemplaza.
+
+Mejoras
+- La búsqueda de actualizaciones es más confiable en redes con muchas computadoras, como escuelas y empresas, donde antes podía aparecer el mensaje de que el servicio de actualizaciones no respondió.
+
 V 1.1.1
 
 Novedades

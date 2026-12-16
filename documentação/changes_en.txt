@@ -1,3 +1,11 @@
+V 1.2.0
+
+New Features
+- Translation fixes are now downloaded and installed automatically, together with the update check. If the fix is for the language in use, the program announces "Translation updated.". A translation installed with the Install translation option is not replaced.
+
+Improvements
+- The update check is more reliable on networks with many computers, such as schools and companies, where the message saying that the update service did not respond could appear before.
+
 V 1.1.1
 
 New Features
