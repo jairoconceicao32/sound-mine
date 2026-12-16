@@ -414,6 +414,7 @@ Esc: cancela a preparação. Nada é alterado no Sound Mine.
 Preparando: {porcentagem} por cento.
 Espaço: progresso   Esc: cancelar o download
 Espaço: progresso   Esc: cancelar
+Tradução atualizada.
 
 [Novas frases]
 Carregando o arquivo.

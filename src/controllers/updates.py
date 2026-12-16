@@ -46,7 +46,8 @@ from src.models.update_portable import (
     staging_folder,
     start_apply,
 )
-from src.translator.language import N_, _, current_language, formatted
+from src.models.update_translations import forget_old, update_translations
+from src.translator.language import N_, _, current_language, formatted, reload_if_changed
 from src.view.confirm_screen import ConfirmScreen
 from src.view.notes_screen import NotesScreen
 from src.view.save_screen import SaveScreen, TaskTexts
@@ -63,6 +64,7 @@ NOTES_TITLE = N_("Novidades da versão {versão}")
 NO_NOTES_TEXT = N_("Nenhuma novidade foi informada para esta versão.")
 NOTES_INDEX = 2
 UPDATED_TEXT = N_("O programa foi atualizado.")
+TRANSLATION_UPDATED_TEXT = N_("Tradução atualizada.")
 CLOSING_PORTABLE_TEXT = N_(
     "Download concluído. O Sound Mine será fechado para aplicar a nova versão e abrirá de novo ao terminar."
 )
@@ -169,7 +171,10 @@ class Updates:
                  writable: Callable[[Path], bool] = is_writable,
                  apply_portable: Callable[[Path, Path], None] = start_apply,
                  later: Callable[[int, Callable[[], None]], None] = call_later,
-                 clock: Callable[[], float] = time.monotonic) -> None:
+                 clock: Callable[[], float] = time.monotonic,
+                 translations: Callable[[str], list[str]] = update_translations,
+                 forget_translations: Callable[[str], None] = forget_old,
+                 reload: Callable[[], bool] = reload_if_changed) -> None:
         if parse_version(installed) is None:
             raise ValueError(f"Versão instalada inválida: {installed!r}")
         self._manager = manager
@@ -184,6 +189,9 @@ class Updates:
         self._apply_portable = apply_portable
         self._later = later
         self._clock = clock
+        self._translations = translations
+        self._forget_translations = forget_translations
+        self._reload = reload
         self._check_started = 0.0
         self._menu = None
         self._started = False
@@ -215,6 +223,8 @@ class Updates:
     def _start(self) -> None:
         folder = self._folder()
         kind = self._kind()
+        if kind is InstallKind.PORTABLE:
+            self._forget_translations(self._installed)
         if kind is InstallKind.SOURCE:
             pass
         elif has_marker(folder):
@@ -232,30 +242,50 @@ class Updates:
 
     def _run_check(self, manual: bool) -> None:
         self._checking = True
+        packaged = self._kind() is InstallKind.PORTABLE
 
         def work() -> None:
             try:
                 release, error = self._check(self._installed), None
             except Exception as caught:
                 release, error = None, caught
-            self._schedule(lambda: self._checked(manual, release, error))
+            codes = self._update_translations() if packaged else []
+            self._schedule(lambda: self._checked(manual, release, error, codes))
 
         self._background(work)
+
+    def _update_translations(self) -> list[str]:
+        try:
+            return self._translations(self._installed)
+        except UpdateCheckError as error:
+            logger.warning("Falha ao verificar as correções de tradução: %s", error)
+        except Exception as error:
+            logger.error("Falha inesperada ao verificar as correções de tradução.", exc_info=error)
+        return []
 
     def _on_main_menu(self) -> bool:
         return self._menu is not None and self._manager.current is self._menu
 
-    def _checked(self, manual: bool, release: Release | None, error: BaseException | None) -> None:
+    def _checked(self, manual: bool, release: Release | None, error: BaseException | None,
+                 codes: list[str]) -> None:
         if manual:
             elapsed_ms = (self._clock() - self._check_started) * 1000
             delay_ms = round(CHECK_SPEECH_GAP_MS - elapsed_ms)
             if delay_ms > 0:
-                self._later(delay_ms, lambda: self._deliver(manual, release, error))
+                self._later(delay_ms, lambda: self._deliver(manual, release, error, codes))
                 return
-        self._deliver(manual, release, error)
+        self._deliver(manual, release, error, codes)
 
-    def _deliver(self, manual: bool, release: Release | None, error: BaseException | None) -> None:
+    def _deliver(self, manual: bool, release: Release | None, error: BaseException | None,
+                 codes: list[str]) -> None:
         self._checking = False
+        self._deliver_release(manual, release, error)
+        if codes:
+            self._reload()
+            if current_language() in codes:
+                self._manager.speaker.speak(_(TRANSLATION_UPDATED_TEXT), interrupt=False)
+
+    def _deliver_release(self, manual: bool, release: Release | None, error: BaseException | None) -> None:
         if error is not None:
             if not isinstance(error, UpdateCheckError):
                 logger.error("Falha inesperada ao verificar atualizações.", exc_info=error)

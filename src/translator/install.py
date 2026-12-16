@@ -40,6 +40,10 @@ def check_translation(path: Path) -> CheckedTranslation:
     except OSError as error:
         logger.warning("Não foi possível ler a tradução escolhida (%s, errno %s).", type(error).__name__, error.errno)
         raise TranslationInstallError(INVALID_FILE) from None
+    return check_text(text)
+
+
+def check_text(text: str) -> CheckedTranslation:
     lang = parse_lang(text)
     if lang.code is None:
         logger.warning("Tradução não instalada: arquivo sem código do idioma.")
