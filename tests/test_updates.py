@@ -67,7 +67,7 @@ def release(version=(0, 2, 0), notes: str = "", data: bytes = PAYLOAD) -> Releas
     name = "SoundMine.zip"
     return Release(version, f"v{text}", Asset(
         name, f"https://github.com/jairoconceicao32/sound-mine/releases/download/v{text}/{name}",
-        len(data), hashlib.sha256(data).hexdigest()), notes)
+        len(data), hashlib.sha256(data).hexdigest()), {"pt": notes} if notes else {})
 
 
 class UpdateSettings:
@@ -100,6 +100,21 @@ class UpdatesCase(ScreenFlowCase):
         self.checks = 0
         self.now = 100.0
         self.delays: list[int] = []
+        self.translation_codes: list[str] = []
+        self.translation_error: BaseException | None = None
+        self.translation_checks: list[str] = []
+        self.forgotten: list[str] = []
+        self.reloads = 0
+
+    def translations(self, installed: str) -> list[str]:
+        self.translation_checks.append(installed)
+        if self.translation_error is not None:
+            raise self.translation_error
+        return self.translation_codes
+
+    def reload(self) -> bool:
+        self.reloads += 1
+        return True
 
     def later(self, delay_ms: int, action) -> None:
         self.delays.append(delay_ms)
@@ -121,7 +136,9 @@ class UpdatesCase(ScreenFlowCase):
                        folder=lambda: self.folder, background=background or (lambda work: work()),
                        schedule=wx.CallAfter,
                        program=lambda: self.program, writable=lambda folder: self.writable,
-                       apply_portable=self.apply_portable, later=self.later, clock=lambda: self.now)
+                       apply_portable=self.apply_portable, later=self.later, clock=lambda: self.now,
+                       translations=self.translations, forget_translations=self.forgotten.append,
+                       reload=self.reload)
 
     def start(self, updates: Updates) -> None:
         updates.main_menu_shown()
@@ -227,6 +244,71 @@ class CheckTests(UpdatesCase):
     def test_invalid_program_version_is_refused(self):
         with self.assertRaises(ValueError):
             Updates(self.manager, "0.1.0 DEV")
+
+
+class TranslationTests(UpdatesCase):
+    def use_language(self, code: str) -> None:
+        patcher = mock.patch.object(updates_module, "current_language", return_value=code)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_check_looks_for_corrections_of_installed_version(self):
+        self.start(self.updates("1.1.2"))
+        self.assertEqual(self.translation_checks, ["1.1.2"])
+
+    def test_old_corrections_are_forgotten_on_start(self):
+        self.manager.settings.disable_update_check = True
+        self.start(self.updates("1.1.2"))
+        self.assertEqual(self.forgotten, ["1.1.2"])
+        self.assertEqual(self.translation_checks, [])
+
+    def test_copy_running_from_source_does_not_touch_translations(self):
+        self.kind = InstallKind.SOURCE
+        updates = self.updates()
+        self.start(updates)
+        updates.check_now()
+        flush()
+        self.assertEqual(self.forgotten, [])
+        self.assertEqual(self.translation_checks, [])
+
+    def test_correction_of_current_language_is_announced(self):
+        self.use_language("en")
+        self.translation_codes = ["en", "es"]
+        self.start(self.updates())
+        self.assertEqual(self.reloads, 1)
+        self.assertIn(f"fala: {updates_module.TRANSLATION_UPDATED_TEXT}", self.log)
+
+    def test_correction_of_other_language_is_silent(self):
+        self.use_language("en")
+        self.translation_codes = ["es"]
+        self.start(self.updates())
+        self.assertEqual(self.reloads, 1)
+        self.assertNotIn(f"fala: {updates_module.TRANSLATION_UPDATED_TEXT}", self.log)
+
+    def test_announcement_comes_after_offer(self):
+        self.use_language("en")
+        self.translation_codes = ["en"]
+        self.result = release()
+        self.start(self.updates())
+        self.confirmation()
+        self.assertLess(self.log.index(f"fala: {OFFER_INSTALL}"),
+                        self.log.index(f"fala: {updates_module.TRANSLATION_UPDATED_TEXT}"))
+
+    def test_translation_failure_does_not_affect_program_check(self):
+        self.manager.settings.disable_update_check = True
+        self.translation_error = UpdateCheckError(CheckFailure.CONNECTION, "sem rede")
+        updates = self.updates()
+        self.start(updates)
+        updates.check_now()
+        flush()
+        self.assertIn(f"fala: {UP_TO_DATE_TEXT}", self.log)
+        self.assertFalse([line for line in self.log if line.startswith("erro")])
+
+    def test_unexpected_translation_failure_is_contained(self):
+        self.translation_error = RuntimeError("falha")
+        self.result = release()
+        self.start(self.updates())
+        self.confirmation()
 
 
 class PortableTests(UpdatesCase):
