@@ -9,7 +9,7 @@ from src.view.screen import Screen
 MARK_KEY = "M"
 REFRESH_MS = 100
 PLAYER_KEYS_TEXT = N_(
-    "Espaço: tocar ou pausar   Setas para os lados: 5 segundos   "
+    "Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   "
     "Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor"
 )
 
@@ -106,8 +106,8 @@ class PlayerScreen(Screen):
         return [
             _("Player:"),
             _("Espaço: toca ou pausa o arquivo."),
-            formatted("Seta para a esquerda: volta {segundos} segundos.", segundos=SEEK_SECONDS),
-            formatted("Seta para a direita: avança {segundos} segundos.", segundos=SEEK_SECONDS),
+            formatted("Seta para a esquerda: volta {milissegundos} milissegundos.", milissegundos=round(SEEK_SECONDS * 1000)),
+            formatted("Seta para a direita: avança {milissegundos} milissegundos.", milissegundos=round(SEEK_SECONDS * 1000)),
             _("Home: vai para o início do som."),
             _("End: vai para o fim do som."),
             _("M: memoriza a posição atual, usada em Remover entre o cursor e o ponto memorizado."),

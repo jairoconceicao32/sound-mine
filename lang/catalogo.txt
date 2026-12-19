@@ -252,11 +252,8 @@ Fade out
 # Letra de atalho da opção "Fade out". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Fade out
 Fim da prévia
-Espaço: tocar ou pausar   Setas para os lados: 5 segundos   Home: início   End: fim   Esc: opções do efeito
 Prévia do efeito {efeito}
 Espaço: toca ou pausa a prévia.
-Seta para a esquerda: volta {segundos} segundos.
-Seta para a direita: avança {segundos} segundos.
 Home: vai para o início da prévia.
 End: vai para o fim da prévia.
 Esc: interrompe a prévia e apresenta as opções do efeito: Aplicar efeito, Não aplicar e Ouvir novamente.
@@ -266,6 +263,7 @@ O volume máximo permitido foi atingido.
 O volume mínimo permitido foi atingido.
 O volume não pode ser aumentado sem causar distorção.
 Espaço: progresso   Esc: cancelar o efeito
+Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   Esc: opções do efeito
 
 [Mini player]
 Nenhuma saída de som disponível.
@@ -276,7 +274,6 @@ Fim do som
 Aguardando saída de som
 Reproduzindo
 Pausado
-Espaço: tocar ou pausar   Setas para os lados: 5 segundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor
 {primeiro} e {segundo}
 Player
 Ponto memorizado em {tempo}
@@ -293,6 +290,9 @@ F4: aumenta o volume.
 Esc: pausa e volta ao editor.
 Enquanto o player está aberto, o menu de edição fica bloqueado.
 {arquivo} - {estado} - {posição} de {duração} - Volume {volume}%
+Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor
+Seta para a esquerda: volta {milissegundos} milissegundos.
+Seta para a direita: avança {milissegundos} milissegundos.
 
 [Mensagens de erro]
 ## Cada erro é formado por uma frase que diz o que aconteceu e, às vezes, outra que diz o que fazer. As duas são faladas juntas.

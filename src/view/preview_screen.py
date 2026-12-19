@@ -11,7 +11,7 @@ from src.view.screen import Screen
 REFRESH_MS = 100
 PREVIEW_END_TEXT = N_("Fim da prévia")
 PREVIEW_KEYS_TEXT = N_(
-    "Espaço: tocar ou pausar   Setas para os lados: 5 segundos   "
+    "Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   "
     "Home: início   End: fim   Esc: opções do efeito"
 )
 
@@ -82,8 +82,8 @@ class PreviewScreen(Screen):
         return [
             f"{opening_text(self._label)}:",
             _("Espaço: toca ou pausa a prévia."),
-            formatted("Seta para a esquerda: volta {segundos} segundos.", segundos=SEEK_SECONDS),
-            formatted("Seta para a direita: avança {segundos} segundos.", segundos=SEEK_SECONDS),
+            formatted("Seta para a esquerda: volta {milissegundos} milissegundos.", milissegundos=round(SEEK_SECONDS * 1000)),
+            formatted("Seta para a direita: avança {milissegundos} milissegundos.", milissegundos=round(SEEK_SECONDS * 1000)),
             _("Home: vai para o início da prévia."),
             _("End: vai para o fim da prévia."),
             _("Esc: interrompe a prévia e apresenta as opções do efeito: Aplicar efeito, Não aplicar e Ouvir novamente."),

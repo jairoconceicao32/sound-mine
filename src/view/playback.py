@@ -4,7 +4,7 @@ from src.models.errors import PLAY, user_message
 from src.translator.language import N_, _
 from src.view.keys import Command, KeyCommand
 
-SEEK_SECONDS = 5
+SEEK_SECONDS = 0.1
 START_TEXT = N_("Início do som")
 END_TEXT = N_("Fim do som")
 WAITING_TEXT = N_("Aguardando saída de som")
