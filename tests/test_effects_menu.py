@@ -52,7 +52,8 @@ class EffectsMenuTests(ScreenFlowCase):
         self.assertEqual(
             [(item.key, item.label) for item in self.menu.items],
             [("A", "Aumentar o volume"), ("D", "Diminuir o volume"), ("I", "Fade in"), ("O", "Fade out"),
-             ("E", "Eco"), ("S", "Super eco"), ("R", "Reverberação"), ("X", "Super reverberação")],
+             ("E", "Eco"), ("S", "Super eco"), ("R", "Reverberação"), ("X", "Super reverberação"),
+             ("T", "Inverter o áudio")],
         )
 
     def test_unavailable_effects_are_announced(self):
