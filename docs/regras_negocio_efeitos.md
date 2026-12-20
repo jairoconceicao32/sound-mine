@@ -13,7 +13,8 @@ Inicialmente, o sistema será composto pelos seguintes efeitos:
 5. Eco;
 6. Super eco;
 7. Reverberação;
-8. Super reverberação.
+8. Super reverberação;
+9. Inverter o áudio.
 
 Ao longo das atualizações do Sound Mine, novos efeitos poderão ser implementados, ampliando as possibilidades de edição de áudio.
 
