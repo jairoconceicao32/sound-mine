@@ -7,7 +7,7 @@ from src.models.effects.contract import EffectSpec
 from src.translator.language import N_
 
 
-def inverter(data: np.ndarray, rate: int, parameters: Maping[str,  int]) -> np.ndarray:
+def inverter(data: np.ndarray, rate: int, parameters: Mapping[str, int]) -> np.ndarray:
     return audio_buffer.copy(data[::-1])
 
 INVERTER = EffectSpec(
@@ -17,6 +17,6 @@ INVERTER = EffectSpec(
     family = None,
     uses_selection = True,
     parameters=(),
-    help_text ="Toca o áudio de tráz pra frente",
+    help_text ="Toca o áudio de trás para frente",
     process=inverter
 )
