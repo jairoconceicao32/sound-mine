@@ -427,3 +427,6 @@ Atalho na área de trabalho
 Deseja criar um atalho do Sound Mine na área de trabalho?
 Atalho criado na área de trabalho.
 Não foi possível criar o atalho na área de trabalho.
+Inverter o áudio
+# Letra de atalho da opção "Inverter o áudio". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Inverter o áudio

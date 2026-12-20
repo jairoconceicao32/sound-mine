@@ -267,7 +267,7 @@ O volume máximo permitido foi atingido.=Se alcanzó el volumen máximo permitid
 O volume mínimo permitido foi atingido.=Se alcanzó el volumen mínimo permitido.
 O volume não pode ser aumentado sem causar distorção.=No se puede aumentar el volumen sin causar distorsión.
 Espaço: progresso   Esc: cancelar o efeito=Espacio: progreso   Esc: cancelar el efecto
-Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   Esc: opções do efeito=
+Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   Esc: opções do efeito=Espacio: reproducir o pausar   Flechas izquierda y derecha: 100 milisegundos   Home: inicio   End: final   Esc: opciones del efecto
 
 [Mini player]
 Nenhuma saída de som disponível.=Ninguna salida de audio disponible.
@@ -294,9 +294,9 @@ F4: aumenta o volume.=F4: aumenta el volumen.
 Esc: pausa e volta ao editor.=Esc: pausa y vuelve al editor.
 Enquanto o player está aberto, o menu de edição fica bloqueado.=Mientras el reproductor está abierto, el menú de edición permanece bloqueado.
 {arquivo} - {estado} - {posição} de {duração} - Volume {volume}%={arquivo} - {estado} - {posição} de {duração} - Volumen {volume}%
-Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor=
-Seta para a esquerda: volta {milissegundos} milissegundos.=
-Seta para a direita: avança {milissegundos} milissegundos.=
+Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor=Espacio: reproducir o pausar   Flechas izquierda y derecha: 100 milisegundos   Home: inicio   End: final   M: memorizar punto   F2: tiempo   F3 y F4: volumen   Esc: volver al editor
+Seta para a esquerda: volta {milissegundos} milissegundos.=Flecha hacia la izquierda: retrocede {milissegundos} milissegundos.
+Seta para a direita: avança {milissegundos} milissegundos.=Flecha hacia la derecha: avanza {milissegundos} milissegundos.
 
 [Mensagens de erro]
 # Cada erro é formado por uma frase que diz o que aconteceu e, às vezes, outra que diz o que fazer. As duas são faladas juntas.
@@ -431,9 +431,14 @@ Atalho na área de trabalho=Acceso directo en el escritorio.
 Deseja criar um atalho do Sound Mine na área de trabalho?=¿Desea crear un acceso directo de Sound Mine en el escritorio?
 Atalho criado na área de trabalho.=Acceso directo creado en el escritorio.
 Não foi possível criar o atalho na área de trabalho.=No fue posible crear el acceso directo en el escritorio.
+Inverter o áudio=Invertir el audio
+# Letra de atalho da opção "Inverter o áudio". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Inverter o áudio=t
 
 [Fora do catálogo]
 # Traduções de frases que não estão mais no programa. Podem ser apagadas.
+Inverter=invertir
+letra Inverter=t
 Espaço: tocar ou pausar   Setas para os lados: 5 segundos   Home: início   End: fim   Esc: opções do efeito=Espacio: reproducir o pausar   Flechas izquierda y derecha: 5 segundos   Home: inicio   End: fin   Esc: opciones del efecto
 Seta para a esquerda: volta {segundos} segundos.=Flecha izquierda: retrocede {segundos} segundos.
 Seta para a direita: avança {segundos} segundos.=Flecha derecha: avanza {segundos} segundos.

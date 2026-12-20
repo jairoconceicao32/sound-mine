@@ -267,7 +267,7 @@ O volume máximo permitido foi atingido.=The maximum allowed volume has been rea
 O volume mínimo permitido foi atingido.=The minimum allowed volume has been reached.
 O volume não pode ser aumentado sem causar distorção.=The volume cannot be increased without causing distortion.
 Espaço: progresso   Esc: cancelar o efeito=Space: progress   Esc: cancel the effect
-Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   Esc: opções do efeito=
+Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   Esc: opções do efeito=Space: play or pause   Left and Right Arrows: 100 milliseconds   Home: beginning   End: end   Esc: effect options
 
 [Mini player]
 Nenhuma saída de som disponível.=No sound output available.
@@ -294,9 +294,9 @@ F4: aumenta o volume.=F4: increases the volume.
 Esc: pausa e volta ao editor.=Esc: pauses and returns to the editor.
 Enquanto o player está aberto, o menu de edição fica bloqueado.=While the player is open, the edit menu is locked.
 {arquivo} - {estado} - {posição} de {duração} - Volume {volume}%={arquivo} - {estado} - {posição} of {duração} - Volume {volume}%
-Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor=
-Seta para a esquerda: volta {milissegundos} milissegundos.=
-Seta para a direita: avança {milissegundos} milissegundos.=
+Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor=Space: play or pause   Left and Right Arrows: 100 milliseconds   Home: beginning   End: end   M: save position   F2: time   F3 and F4: volume   Esc: return to the editor
+Seta para a esquerda: volta {milissegundos} milissegundos.=Left Arrow: go back: {milissegundos} milliseconds.
+Seta para a direita: avança {milissegundos} milissegundos.=Right Arrow: move forward {milissegundos} milliseconds.
 
 [Mensagens de erro]
 # Cada erro é formado por uma frase que diz o que aconteceu e, às vezes, outra que diz o que fazer. As duas são faladas juntas.
@@ -431,9 +431,14 @@ Atalho na área de trabalho=Desktop shortcut
 Deseja criar um atalho do Sound Mine na área de trabalho?=Do you want to create a Sound Mine shortcut on the desktop?
 Atalho criado na área de trabalho.=Shortcut created on the desktop.
 Não foi possível criar o atalho na área de trabalho.=Could not create the desktop shortcut.
+Inverter o áudio=Reverse audio
+# Letra de atalho da opção "Inverter o áudio". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Inverter o áudio=t
 
 [Fora do catálogo]
 # Traduções de frases que não estão mais no programa. Podem ser apagadas.
+Inverter=invert
+letra Inverter=t
 Espaço: tocar ou pausar   Setas para os lados: 5 segundos   Home: início   End: fim   Esc: opções do efeito=Space: play or pause   Left and right arrows: 5 seconds   Home: beginning   End: end   Esc: effect options
 Seta para a esquerda: volta {segundos} segundos.=Left arrow: goes back {segundos} seconds.
 Seta para a direita: avança {segundos} segundos.=Right arrow: goes forward {segundos} seconds.
