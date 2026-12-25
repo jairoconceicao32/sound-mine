@@ -192,6 +192,7 @@ Seleção removida.
 Remover a seleção
 # Letra de atalho da opção "Remover a seleção". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Remover a seleção
+Shift + letra: executa a opção somente no trecho selecionado.
 
 [Efeitos]
 Ouvir prévia
@@ -447,3 +448,5 @@ A seleção está incompleta.
 No player, marque o fim do trecho com M ou desfaça a seleção pressionando M duas vezes.
 Não há trecho selecionado.
 No player, pressione M no início e depois no fim do trecho.
+{opção} no trecho selecionado
+Shift + {letra}

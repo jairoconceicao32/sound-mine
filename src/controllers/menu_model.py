@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from src.translator.catalog import LETTER_PREFIX
-from src.translator.language import _, current_language, translation_of
+from src.translator.language import _, current_language, formatted, translation_of
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,7 @@ class MenuItem:
     label: str
     action: Callable[[], None]
     available: Callable[[], bool] | None = None
+    shift: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.label, str) or not self.label.strip():
@@ -35,6 +36,8 @@ class MenuItem:
             )
         if not callable(self.action):
             raise MenuDefinitionError(f"A opção {self.label!r} não tem uma ação válida.")
+        if type(self.shift) is not bool:
+            raise MenuDefinitionError(f"O uso de Shift na opção {self.label!r} deve ser verdadeiro ou falso.")
         object.__setattr__(self, "key", self.key.upper())
 
     @property
@@ -67,14 +70,14 @@ class Menu:
         if not items:
             raise MenuDefinitionError(f"O menu {self.title!r} não tem opções.")
 
-        used: dict[str, str] = {}
+        used: dict[tuple[str, bool], str] = {}
         for item in items:
-            if item.key in used:
+            if (item.key, item.shift) in used:
                 raise MenuDefinitionError(
                     f"Letra {item.key!r} repetida no menu {self.title!r}: "
-                    f"{used[item.key]!r} e {item.label!r}."
+                    f"{used[item.key, item.shift]!r} e {item.label!r}."
                 )
-            used[item.key] = item.label
+            used[item.key, item.shift] = item.label
 
         object.__setattr__(self, "items", items)
 
@@ -94,6 +97,8 @@ class Menu:
         return [item for item in self.items if item.is_available()]
 
     def item_label(self, item: MenuItem) -> str:
+        if item.shift:
+            return formatted("{opção} no trecho selecionado", opção=_(item.label))
         return _(item.label)
 
     def item_key(self, item: MenuItem) -> str:
@@ -112,7 +117,8 @@ class Menu:
 
     def item_text(self, item: MenuItem) -> str:
         if self.letter_mode is LetterMode.ACTIVATE:
-            return f"{self.item_key(item)} - {self.item_label(item)}"
+            key = formatted("Shift + {letra}", letra=self.item_key(item)) if item.shift else self.item_key(item)
+            return f"{key} - {self.item_label(item)}"
         return self.item_label(item)
 
 

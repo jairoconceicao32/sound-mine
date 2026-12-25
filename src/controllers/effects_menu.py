@@ -22,6 +22,7 @@ from src.models.effects.contract import SOURCE_ASKED, SOURCE_SETTINGS, EffectSpe
 from src.models.effects.errors import INTERNAL_ERROR, EffectError
 from src.models.errors import APPLY_EFFECT, user_message
 from src.models.save_feedback import percent
+from src.models.selection import INCOMPLETE, NOTHING_SELECTED
 from src.models.save_task import SaveTask
 from src.view.confirm_screen import ConfirmScreen
 from src.view.save_screen import SaveScreen, TaskTexts
@@ -306,13 +307,26 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
     def unavailable_action(label: str) -> Callable[[], None]:
         return lambda: manager.speaker.speak(unavailable_message(label))
 
+    def selected_only(action: Callable[[], None]) -> Callable[[], None]:
+        def run() -> None:
+            chosen = player.selection
+            if not chosen.complete:
+                with log_operation(APPLY_EFFECT):
+                    fail(EffectError(*(INCOMPLETE if chosen.incomplete else NOTHING_SELECTED)))
+                return
+            action()
+        return run
+
     keys = {effect.key for effect in effects}
     def gated(action: Callable[[], None], label: str) -> Callable[[], None]:
         return action if ready is None else ready(action, label)
 
-    items = [MenuItem(key, label, gated(volume_action(label, direction), label))
-             for key, label, direction in VOLUME_ITEMS]
-    items += [MenuItem(effect.key, effect.label, gated(effect_action(effect), effect.label)) for effect in effects]
+    def pair(key: str, label: str, action: Callable[[], None]) -> list[MenuItem]:
+        return [MenuItem(key, label, gated(action, label)),
+                MenuItem(key, label, gated(selected_only(action), label), shift=True)]
+
+    items = [entry for key, label, direction in VOLUME_ITEMS for entry in pair(key, label, volume_action(label, direction))]
+    items += [entry for effect in effects for entry in pair(effect.key, effect.label, effect_action(effect))]
     items += [MenuItem(key, label, unavailable_action(label))
               for key, label in UNAVAILABLE_ITEMS if key not in keys]
     return Menu(

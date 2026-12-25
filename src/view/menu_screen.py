@@ -76,7 +76,7 @@ class MenuScreen(Screen):
                 return True
             case Command.LETTER:
                 previous = self._navigator.current()
-                item = self._navigator.select_by_key(command.char)
+                item = self._navigator.select_by_key(command.char, command.shift)
                 if item is not None:
                     self._stop_message()
                     if item is not previous:

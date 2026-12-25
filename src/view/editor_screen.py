@@ -47,7 +47,7 @@ class EditorScreen(MenuScreen):
                 if not self._menu_open:
                     return True
             case Command.LETTER:
-                item = self._navigator.select_by_key(command.char)
+                item = self._navigator.select_by_key(command.char, command.shift)
                 if item is not None:
                     self._stop_message()
                     self._activate(item)
@@ -61,6 +61,8 @@ class EditorScreen(MenuScreen):
             *(menu.item_text(item) for item in self._navigator.items),
             "",
             _("Letra: executa a opção correspondente."),
+            *([_("Shift + letra: executa a opção somente no trecho selecionado.")]
+              if any(item.shift for item in self._navigator.items) else []),
             _("Setas para cima e para baixo: mostram a lista de opções e navegam entre elas."),
             _("Enter: executa a opção selecionada na lista."),
             _("Esc: volta à tela anterior."),

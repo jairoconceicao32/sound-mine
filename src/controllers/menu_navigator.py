@@ -33,7 +33,7 @@ class MenuNavigator:
 
         if previous is not None:
             for position, item in enumerate(self._items):
-                if item.key == previous.key:
+                if (item.key, item.shift) == (previous.key, previous.shift):
                     self._index = position
                     return
 
@@ -57,13 +57,13 @@ class MenuNavigator:
         self._index = index
         return True
 
-    def select_by_key(self, key: str) -> MenuItem | None:
+    def select_by_key(self, key: str, shift: bool = False) -> MenuItem | None:
         if not isinstance(key, str) or len(key) != 1:
             return None
         wanted = key.upper()
         letters = self._menu.letters()
         for position, item in enumerate(self._items):
-            if letters.get(item.label, item.key) == wanted:
+            if letters.get(item.label, item.key) == wanted and item.shift == shift:
                 self._index = position
                 return item
         return None

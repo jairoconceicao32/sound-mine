@@ -35,6 +35,7 @@ class KeyCommand:
     command: Command
     char: str | None = None
     repeat: bool = False
+    shift: bool = False
 
 
 _KEY_MAP = {
@@ -97,5 +98,5 @@ def translate(event: wx.KeyEvent) -> KeyCommand | None:
     if char_code != wx.WXK_NONE:
         char = chr(char_code)
         if char.isalnum():
-            return KeyCommand(Command.LETTER, char.upper(), event.IsAutoRepeat())
+            return KeyCommand(Command.LETTER, char.upper(), event.IsAutoRepeat(), event.ShiftDown())
     return None
