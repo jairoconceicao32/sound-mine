@@ -268,6 +268,15 @@ O volume mínimo permitido foi atingido.=Se alcanzó el volumen mínimo permitid
 O volume não pode ser aumentado sem causar distorção.=No se puede aumentar el volumen sin causar distorsión.
 Espaço: progresso   Esc: cancelar o efeito=Espacio: progreso   Esc: cancelar el efecto
 Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   Esc: opções do efeito=Espacio: reproducir o pausar   Flechas izquierda y derecha: 100 milisegundos   Home: inicio   End: final   Esc: opciones del efecto
+Com 0 dB o áudio não é alterado.=
+Escolha um valor diferente de zero.=
+Ajuste em decibéis=
+Graves=
+# Letra de atalho da opção "Graves". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Graves=
+Agudos=
+# Letra de atalho da opção "Agudos". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Agudos=
 
 [Mini player]
 Nenhuma saída de som disponível.=Ninguna salida de audio disponible.

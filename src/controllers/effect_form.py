@@ -24,7 +24,9 @@ def build_effect_form(effect: EffectSpec, parameters: Sequence[EffectParameter],
         tabs=[
             SettingsTab(effect.label, [
                 NumberField(parameter.name, parameter.label, minimum=parameter.minimum,
-                            maximum=parameter.maximum, suffix="", slider=False)
+                            maximum=parameter.maximum, step=parameter.step, big_step=parameter.big_step,
+                            suffix=parameter.suffix, slider=parameter.slider,
+                            signed=parameter.minimum < 0, native=parameter.minimum >= 0)
                 for parameter in parameters
             ]),
         ],

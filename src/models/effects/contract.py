@@ -35,6 +35,10 @@ class EffectParameter:
     maximum: int
     default: int
     source: str
+    slider: bool = False
+    suffix: str = ""
+    step: int = 1
+    big_step: int = 10
 
     def __post_init__(self) -> None:
         if not _is_identifier(self.name):
@@ -47,6 +51,12 @@ class EffectParameter:
             raise EffectDefinitionError(f"O padrão do parâmetro {self.name!r} está fora dos limites.")
         if self.source not in SOURCES:
             raise EffectDefinitionError(f"Origem inválida para o parâmetro {self.name!r}: {self.source!r}.")
+        if type(self.slider) is not bool or not isinstance(self.suffix, str):
+            raise EffectDefinitionError(f"Apresentação inválida para o parâmetro {self.name!r}.")
+        if any(type(value) is not int or value <= 0 for value in (self.step, self.big_step)):
+            raise EffectDefinitionError(f"Passo inválido para o parâmetro {self.name!r}.")
+        if self.minimum < 0 and not self.slider:
+            raise EffectDefinitionError(f"O parâmetro {self.name!r} aceita valores negativos e precisa de controle deslizante.")
 
     def accepts(self, value: object) -> bool:
         return type(value) is int and self.minimum <= value <= self.maximum

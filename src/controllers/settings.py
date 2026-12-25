@@ -62,11 +62,14 @@ class NumberField:
     suffix: str = "%"
     slider: bool = True
     zero_text: str | None = None
+    signed: bool = False
+    native: bool = True
 
     def __post_init__(self) -> None:
         if not isinstance(self.label, str) or not self.label.strip():
             raise SettingsDefinitionError("Todo campo precisa de um rótulo.")
-        if self.minimum < 0 or self.minimum >= self.maximum:
+        if self.minimum >= self.maximum or (self.minimum < 0 and not self.slider) \
+                or (not self.native and not self.slider):
             raise SettingsDefinitionError(f"Faixa inválida no campo {self.label!r}.")
         if self.step <= 0 or self.big_step <= 0:
             raise SettingsDefinitionError(f"Passo inválido no campo {self.label!r}.")
@@ -238,7 +241,8 @@ class SettingsForm:
             value = self._values[field.key]
             if value == 0 and field.zero_text:
                 return _(field.zero_text)
-            return f"{value}{translated_affix(field.suffix)}"
+            number = f"{value:+d}" if field.signed and value else str(value)
+            return f"{number}{translated_affix(field.suffix)}"
         value = self._values[field.key]
         if field.texts and value in field.texts:
             return field.texts[value]
@@ -338,8 +342,9 @@ class SettingsForm:
         if not isinstance(field, NumberField):
             return False
         text = text.strip()
-        if not text or len(text) > len(str(field.maximum)) \
-                or any(char not in DIGITS for char in text):
+        digits = text[1:] if field.minimum < 0 and text.startswith("-") else text
+        if not digits or len(digits) > len(str(max(abs(field.minimum), field.maximum))) \
+                or any(char not in DIGITS for char in digits):
             return False
         value = int(text)
         if not field.minimum <= value <= field.maximum:

@@ -63,6 +63,8 @@ class SettingsScreen(Screen):
             for field in tab.fields:
                 if isinstance(field, ButtonField):
                     self._create_button(field, sizer)
+                elif isinstance(field, NumberField) and not field.native:
+                    continue
                 elif isinstance(field, (NumberField, ToggleField, TextField)):
                     label, control = self._create_control(field)
                     if label is not None:
@@ -162,6 +164,12 @@ class SettingsScreen(Screen):
         if self._native_control() is not None:
             return self._handle_native_command(command)
         match command.command:
+            case Command.UP | Command.DOWN | Command.RIGHT | Command.LEFT | Command.PAGE_UP | Command.PAGE_DOWN \
+                    | Command.HOME | Command.END if self._number_field() is not None:
+                if not self._change_number(command.command):
+                    self.manager.speaker.speak(self._form.value_of(self._form.current()))
+                    return True
+                self._on_value_changed(True)
             case Command.NEXT_FIELD:
                 self._on_field_moved(self._form.next_field())
             case Command.PREV_FIELD:
@@ -218,6 +226,22 @@ class SettingsScreen(Screen):
                 return False
         return True
 
+    def _change_number(self, command: Command) -> bool:
+        match command:
+            case Command.UP | Command.RIGHT:
+                return self._form.change_value(-1)
+            case Command.DOWN | Command.LEFT:
+                return self._form.change_value(1)
+            case Command.PAGE_UP:
+                return self._form.change_big(1)
+            case Command.PAGE_DOWN:
+                return self._form.change_big(-1)
+            case Command.HOME:
+                return self._form.go_to_limit(maximum=False)
+            case Command.END:
+                return self._form.go_to_limit(maximum=True)
+        return False
+
     def _number_field(self) -> NumberField | None:
         field = self._form.current()
         return field if isinstance(field, NumberField) else None
@@ -231,6 +255,8 @@ class SettingsScreen(Screen):
 
     def _native_control(self) -> wx.Window | None:
         field = self._form.current()
+        if isinstance(field, NumberField) and not field.native:
+            return None
         if isinstance(field, (NumberField, ToggleField, TextField, ButtonField)):
             return self._controls[self._key_of(field)][1]
         return None

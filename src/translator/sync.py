@@ -49,6 +49,7 @@ FILE_SECTIONS = {
     "src/models/effects/fade.py": "Efeitos",
     "src/models/effects/echo.py": "Efeitos",
     "src/models/effects/reverb.py": "Efeitos",
+    "src/models/effects/equalizer.py": "Efeitos",
     "src/models/effects/errors.py": "Efeitos",
     "src/models/effects/volume.py": "Efeitos",
     "src/models/errors.py": "Mensagens de erro",
