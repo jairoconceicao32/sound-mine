@@ -288,7 +288,7 @@ class SubstitutionFlowTests(ScreenFlowCase):
                 flush()
 
     def test_unavailable_placeholders_are_replaced_by_real_effects(self):
-        labels = [item.label for item in self.menu_screen._navigator.menu.items]
+        labels = [item.label for item in self.menu_screen._navigator.menu.items if not item.shift]
         self.assertEqual(labels.count("Eco"), 1)
         self.assertIn("Super reverberação", labels)
 

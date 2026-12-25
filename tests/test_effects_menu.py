@@ -7,9 +7,10 @@ from src.controllers import effects_menu
 from src.controllers.effect_form import CONFIRM_LABEL
 from src.models.effects import equalizer, fade, volume
 from src.models.effects.catalog import EFFECTS
-from src.models.selection import INCOMPLETE
+from src.models.selection import INCOMPLETE, NOTHING_SELECTED
 from src.view.confirm_screen import ConfirmScreen
 from src.view.editor_screen import EditorScreen
+from src.view.keys import Command, KeyCommand, translate
 from src.view.preview_screen import PreviewScreen
 from src.view.settings_screen import SettingsScreen
 from tests.test_effect_preview import RATE, SECONDS, make_player
@@ -50,12 +51,29 @@ class EffectsMenuTests(ScreenFlowCase):
         return screen
 
     def test_items_follow_the_official_order_and_letters(self):
+        official = [("A", "Aumentar o volume"), ("D", "Diminuir o volume"), ("I", "Fade in"), ("O", "Fade out"),
+                    ("E", "Eco"), ("S", "Super eco"), ("R", "Reverberação"), ("X", "Super reverberação"),
+                    ("T", "Inverter o áudio"), ("G", "Graves"), ("H", "Agudos")]
         self.assertEqual(
-            [(item.key, item.label) for item in self.menu.items],
-            [("A", "Aumentar o volume"), ("D", "Diminuir o volume"), ("I", "Fade in"), ("O", "Fade out"),
-             ("E", "Eco"), ("S", "Super eco"), ("R", "Reverberação"), ("X", "Super reverberação"),
-             ("T", "Inverter o áudio"), ("G", "Graves"), ("H", "Agudos")],
+            [(item.key, item.label, item.shift) for item in self.menu.items],
+            [(key, label, shift) for key, label in official for shift in (False, True)],
         )
+
+    def test_each_effect_has_an_item_for_the_selection(self):
+        texts = [self.menu.item_text(item) for item in self.menu.items]
+        self.assertIn("A - Aumentar o volume", texts)
+        self.assertIn("Shift + A - Aumentar o volume no trecho selecionado", texts)
+        self.assertEqual(texts.index("Shift + G - Graves no trecho selecionado"),
+                         texts.index("G - Graves") + 1)
+
+    def test_selection_item_from_the_list_needs_a_selection(self):
+        self.press(wx.WXK_DOWN)
+        self.press(wx.WXK_DOWN)
+        self.assertTrue(self.screen._navigator.current().shift)
+        self.log.clear()
+        self.press(wx.WXK_RETURN)
+        self.assertIn(f"erro [aplicar efeito]: {NOTHING_SELECTED[0]} {NOTHING_SELECTED[1]}", self.log)
+        self.assertIs(self.player.data, self.original)
 
     def test_unavailable_effects_are_announced(self):
         implemented = {effect.key for effect in EFFECTS}
@@ -124,6 +142,45 @@ class EffectsMenuTests(ScreenFlowCase):
         self.assertIs(self.manager.current, self.screen)
         self.assertIs(self.player.data, self.original)
 
+    def shift_letter(self, char: str) -> None:
+        self.screen.handle_command(KeyCommand(Command.LETTER, char, shift=True))
+        flush()
+
+    def test_shift_letter_without_selection_is_refused(self):
+        self.shift_letter("A")
+        self.assertIn(f"erro [aplicar efeito]: {NOTHING_SELECTED[0]} {NOTHING_SELECTED[1]}", self.log)
+        self.assertIs(self.manager.current, self.screen)
+        self.assertIs(self.player.data, self.original)
+
+    def test_shift_letter_with_incomplete_selection_is_refused(self):
+        self.player.seek(2)
+        self.player.mark()
+        self.shift_letter("G")
+        self.assertIn(f"erro [aplicar efeito]: {INCOMPLETE[0]} {INCOMPLETE[1]}", self.log)
+        self.assertIs(self.manager.current, self.screen)
+
+    def test_shift_letter_applies_only_to_the_selection(self):
+        self.player.seek(2)
+        self.player.mark()
+        self.player.seek(6)
+        self.player.mark()
+        self.shift_letter("A")
+        self.assertIsInstance(self.manager.current, PreviewScreen)
+        self.assertAlmostEqual(self.player.duration, 4, places=3)
+        self.apply_preview()
+        levels = self.player.levels
+        self.assertTrue(np.all(levels[:2 * RATE] == 100))
+        self.assertTrue(np.all(levels[3 * RATE:5 * RATE] == 125))
+        self.assertTrue(np.all(levels[6 * RATE:] == 100))
+
+    def test_letter_without_shift_still_uses_whole_audio_without_selection(self):
+        self.letter("A")
+        self.assertIsInstance(self.manager.current, PreviewScreen)
+        self.assertAlmostEqual(self.player.duration, SECONDS, places=3)
+
+    def test_help_mentions_shift_letter(self):
+        self.assertIn("Shift + letra: executa a opção somente no trecho selecionado.", self.screen.help_lines())
+
     def gain_form(self, letter: str) -> SettingsScreen:
         self.letter(letter)
         form = self.manager.current
@@ -182,6 +239,19 @@ class EffectsMenuTests(ScreenFlowCase):
         flush()
         self.assertIs(self.manager.current, self.screen)
         self.assertIs(self.player.data, self.original)
+
+
+class ShiftLetterKeyTests(unittest.TestCase):
+    def key(self, shift: bool) -> KeyCommand:
+        event = wx.KeyEvent(wx.wxEVT_CHAR_HOOK)
+        event.SetKeyCode(ord("A"))
+        event.SetUnicodeKey(ord("A"))
+        event.SetShiftDown(shift)
+        return translate(event)
+
+    def test_letter_says_whether_shift_was_pressed(self):
+        self.assertEqual(self.key(True), KeyCommand(Command.LETTER, "A", shift=True))
+        self.assertEqual(self.key(False), KeyCommand(Command.LETTER, "A"))
 
 
 if __name__ == "__main__":
