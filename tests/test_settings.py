@@ -243,6 +243,15 @@ class NumberFieldTests(unittest.TestCase):
         with self.assertRaises(SettingsDefinitionError):
             NumberField("x", "X", minimum=10, maximum=10)
 
+    def test_negative_range_needs_a_slider(self):
+        with self.assertRaises(SettingsDefinitionError):
+            NumberField("x", "X", minimum=-20, maximum=20, slider=False)
+        NumberField("x", "X", minimum=-20, maximum=20)
+
+    def test_positive_field_refuses_minus_sign(self):
+        form = make_number_form(300)
+        self.assertFalse(form.set_text("-10"))
+
 
 class ToggleFieldTests(unittest.TestCase):
     def make(self, value=None) -> SettingsForm:

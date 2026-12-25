@@ -5,7 +5,7 @@ import wx
 
 from src.controllers import effects_menu
 from src.controllers.effect_form import CONFIRM_LABEL
-from src.models.effects import fade, volume
+from src.models.effects import equalizer, fade, volume
 from src.models.effects.catalog import EFFECTS
 from src.view.confirm_screen import ConfirmScreen
 from src.view.editor_screen import EditorScreen
@@ -53,7 +53,7 @@ class EffectsMenuTests(ScreenFlowCase):
             [(item.key, item.label) for item in self.menu.items],
             [("A", "Aumentar o volume"), ("D", "Diminuir o volume"), ("I", "Fade in"), ("O", "Fade out"),
              ("E", "Eco"), ("S", "Super eco"), ("R", "Reverberação"), ("X", "Super reverberação"),
-             ("T", "Inverter o áudio")],
+             ("T", "Inverter o áudio"), ("G", "Graves"), ("H", "Agudos")],
         )
 
     def test_unavailable_effects_are_announced(self):
@@ -113,6 +113,57 @@ class EffectsMenuTests(ScreenFlowCase):
         self.assertFalse(self.player.previewing)
         self.confirm_form(duracao=3)
         self.assertIsInstance(self.manager.current, PreviewScreen)
+
+    def gain_form(self, letter: str) -> SettingsScreen:
+        self.letter(letter)
+        form = self.manager.current
+        self.assertIsInstance(form, SettingsScreen)
+        return form
+
+    def test_gain_starts_at_zero_and_is_spoken_by_the_program(self):
+        form = self.gain_form("G")
+        self.assertEqual(form._form.values, {equalizer.GAIN: 0})
+        self.assertIsNone(form._native_control())
+        self.assertIn("fala: Ajuste em decibéis: 0 dB", self.log)
+
+    def test_gain_moves_one_db_at_a_time(self):
+        form = self.gain_form("H")
+        self.log.clear()
+        self.press(wx.WXK_DOWN)
+        self.press(wx.WXK_DOWN)
+        self.press(wx.WXK_UP)
+        self.press(wx.WXK_RIGHT)
+        self.press(wx.WXK_RIGHT)
+        self.press(wx.WXK_LEFT)
+        spoken = [line for line in self.log if line.startswith("fala:")]
+        self.assertEqual(spoken, ["fala: -1 dB", "fala: -2 dB", "fala: -1 dB", "fala: 0 dB", "fala: +1 dB",
+                                  "fala: 0 dB"])
+        self.assertEqual(form._form.values[equalizer.GAIN], 0)
+
+    def test_gain_stops_at_minus_20_and_plus_20(self):
+        form = self.gain_form("G")
+        self.press(wx.WXK_END)
+        self.log.clear()
+        self.press(wx.WXK_UP)
+        self.assertEqual(form._form.values[equalizer.GAIN], 20)
+        self.assertIn("fala: +20 dB", self.log)
+        self.press(wx.WXK_HOME)
+        self.log.clear()
+        self.press(wx.WXK_DOWN)
+        self.assertEqual(form._form.values[equalizer.GAIN], -20)
+        self.assertIn("fala: -20 dB", self.log)
+        self.press(wx.WXK_PAGEUP)
+        self.assertEqual(form._form.values[equalizer.GAIN], -15)
+
+    def test_gain_zero_keeps_form_open(self):
+        form = self.confirm_form_from("G")
+        self.assertIn(f"erro [aplicar efeito]: {equalizer.NO_CHANGE[0]} {equalizer.NO_CHANGE[1]}", self.log)
+        self.assertIs(self.manager.current, form)
+        self.assertIs(self.player.data, self.original)
+
+    def confirm_form_from(self, letter: str) -> SettingsScreen:
+        self.gain_form(letter)
+        return self.confirm_form()
 
     def test_cancelling_form_returns_to_menu(self):
         self.letter("I")

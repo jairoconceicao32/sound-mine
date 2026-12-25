@@ -7,7 +7,7 @@ from src.models.effects import engine, volume
 from src.models.effects.catalog import EFFECTS
 
 RATE = 48000
-VALUES = {"duracao": 1, "echo_delay": 300, "echo_percent": 75, "reverb_delay": 1200, "reverb_percent": 80}
+VALUES = {"duracao": 1, "echo_delay": 300, "echo_percent": 75, "reverb_delay": 1200, "reverb_percent": 80, "ganho_db": 6}
 
 
 def mono_audio(seconds: int = 3) -> np.ndarray:
