@@ -62,6 +62,16 @@ Deverá ser disponibilizado um controle deslizante (*slider*) para que o usuári
 
 O processamento deverá preservar a qualidade do áudio, evitando distorções decorrentes da aplicação da equalização.
 
+**Decisões de implementação (aprovadas em 25/12/2026)**
+
+- **Famílias:** Equalização é o nome do grupo. Para a compatibilidade entre efeitos (RN14 e RN15 do sistema de efeitos), Graves e Agudos têm cada um a sua família. Assim, os dois podem ser aplicados no mesmo áudio. Aplicar novamente o mesmo ajuste é recusado como aplicação repetida (RN15); para mudar o valor, o usuário desfaz a modificação e aplica de novo. Com isso, o mesmo ajuste nunca se acumula, e o teto de -20 dB a +20 dB é respeitado.
+- **Frequências:** os graves são ajustados abaixo de 100 Hz e os agudos acima de 3000 Hz, com filtros de prateleira (shelving), os mesmos do SoX e do FFmpeg.
+- **Clipping:** quando o reforço levaria o pico acima do limite digital, o trecho processado é normalizado, conforme a RN17 do sistema de efeitos. O ajuste não é recusado. Por isso, com reforço alto, o trecho pode soar mais baixo que o restante do áudio.
+- **Bordas:** quando o ajuste é aplicado a um trecho selecionado, há uma transição curta (15 ms) dentro do trecho, nas duas bordas, para evitar estalos.
+- **0 dB:** ao escolher Ouvir prévia com 0 dB, o programa informa "Com 0 dB o áudio não é alterado. Escolha um valor diferente de zero." e permite escolher outro valor.
+- **Controle:** o valor começa em 0 dB e vai de -20 dB a +20 dB. As setas para cima e para a direita sobem 1 dB, e as setas para baixo e para a esquerda descem 1 dB. Page Up e Page Down mudam 5 dB, e Home e End vão a -20 dB e a +20 dB. O próprio Sound Mine anuncia o valor, com o sinal, por exemplo "+6 dB" e "-6 dB"; o controle deslizante nativo do Windows não é usado, porque o NVDA o anuncia em porcentagem, de 0 a 100. No limite, uma nova tecla repete o valor, sem ultrapassá-lo. A digitação de valores negativos não está disponível nesta versão.
+- **Atalhos:** G e H ficam no menu de efeitos (tecla E no menu de edição), como os demais efeitos.
+
 **Critérios de aceitabilidade**
 
 - O programa deverá disponibilizar os ajustes de graves e agudos.

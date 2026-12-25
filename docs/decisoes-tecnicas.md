@@ -253,7 +253,7 @@ O editor (RN02, RN02.1 a RN02.4 e RN03) foi desenvolvido primeiro como um protó
 | Menu | Opções |
 |---|---|
 | Menu de edição | T - Tocar arquivo, E - Efeitos, R - Remover, M - Misturar, D - Desfazer, S - Salvar |
-| Efeitos (título "Qual efeito") | A - Aumentar o volume, D - Diminuir o volume, I - Fade in, O - Fade out, E - Eco, S - Super eco, R - Reverberação, X - Super reverberação, T - Inverter o áudio. Regras em `docs/regras_negocio_efeitos.md`. Um efeito futuro que ainda não esteja implementado aparece no menu e fala "O efeito *nome* ainda não está disponível."; hoje, os nove efeitos estão implementados. |
+| Efeitos (título "Qual efeito") | A - Aumentar o volume, D - Diminuir o volume, I - Fade in, O - Fade out, E - Eco, S - Super eco, R - Reverberação, X - Super reverberação, T - Inverter o áudio, G - Graves, H - Agudos. Regras em `docs/regras_negocio_efeitos.md` e, para Graves e Agudos, em `docs/regras_negocio_marcacoes_equalizacao.md`. Um efeito futuro que ainda não esteja implementado aparece no menu e fala "O efeito *nome* ainda não está disponível."; hoje, os onze efeitos estão implementados. |
 | Opções do efeito, na prévia | Aplicar efeito, Não aplicar, Ouvir novamente (confirmação sem cancelamento pelo Esc, ver DT09 e RN09 dos efeitos) |
 | Remover | A - Antes do cursor, D - Depois do cursor, E - Entre o cursor e o ponto memorizado |
 | Misturar | A - Adição de áudio, F - Fundo sonoro |

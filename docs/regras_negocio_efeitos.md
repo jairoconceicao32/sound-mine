@@ -14,7 +14,9 @@ Inicialmente, o sistema será composto pelos seguintes efeitos:
 6. Super eco;
 7. Reverberação;
 8. Super reverberação;
-9. Inverter o áudio.
+9. Inverter o áudio;
+10. Graves;
+11. Agudos.
 
 Ao longo das atualizações do Sound Mine, novos efeitos poderão ser implementados, ampliando as possibilidades de edição de áudio.
 
@@ -377,7 +379,7 @@ O limite da escala e a proteção contra clipping são controles diferentes. O l
 
 ### RN14 — Famílias de efeitos e compatibilidade
 
-Os efeitos são organizados em famílias para controlar a compatibilidade entre eles. O Eco e o Super eco pertencem à família Eco. A Reverberação e a Super reverberação pertencem à família Reverberação.
+Os efeitos são organizados em famílias para controlar a compatibilidade entre eles. O Eco e o Super eco pertencem à família Eco. A Reverberação e a Super reverberação pertencem à família Reverberação. Graves e Agudos formam o grupo Equalização, mas cada um tem a sua própria família de compatibilidade (família Graves e família Agudos), para que os dois possam ser aplicados no mesmo áudio (`docs/regras_negocio_marcacoes_equalizacao.md`, RN02).
 
 Efeitos da mesma família não podem ser acumulados sem a remoção ou a substituição do efeito anterior, conforme a RN15. Quando o usuário tenta aplicar novamente o mesmo efeito, a aplicação é recusada, conforme a RN15.
 
@@ -545,7 +547,7 @@ A seleção é o trecho compreendido entre o cursor e o ponto memorizado no play
 
 Não há seleção quando não existir ponto memorizado ou quando o ponto memorizado estiver na mesma posição do cursor. Nesses casos, o efeito considera o áudio inteiro.
 
-Todos os efeitos consideram a seleção, conforme as regras de cada efeito: o aumento e a diminuição de volume, o Fade in, o Fade out, o Eco, o Super eco, a Reverberação e a Super reverberação. A prévia também considera a seleção (RN09).
+Todos os efeitos consideram a seleção, conforme as regras de cada efeito: o aumento e a diminuição de volume, o Fade in, o Fade out, o Eco, o Super eco, a Reverberação, a Super reverberação, a Inversão, os Graves e os Agudos. A prévia também considera a seleção (RN09).
 
 Depois que um efeito é aplicado, o ponto memorizado é apagado, seguindo a regra já adotada pelas demais operações de edição. Para aplicar outro efeito ao mesmo trecho, o usuário precisa memorizar o ponto novamente.
 
