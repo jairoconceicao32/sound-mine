@@ -196,6 +196,7 @@ Seleção removida.=Selección eliminada.
 Remover a seleção=Eliminar la selección.
 # Letra de atalho da opção "Remover a seleção". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Remover a seleção=e
+Shift + letra: executa a opção somente no trecho selecionado.=Shift + letra: ejecuta la opción solamente en el fragmento seleccionado.
 
 [Efeitos]
 Ouvir prévia=Escuchar previa
@@ -451,6 +452,8 @@ A seleção está incompleta.=La selección está incompleta.
 No player, marque o fim do trecho com M ou desfaça a seleção pressionando M duas vezes.=En el reproductor, marca el final del fragmento con M o deshaz la selección pulsando M dos veces.
 Não há trecho selecionado.=No hay ningún fragmento seleccionado.
 No player, pressione M no início e depois no fim do trecho.=En el reproductor, pulsa M al inicio y luego al final del fragmento.
+{opção} no trecho selecionado={opção} en el fragmento seleccionado
+Shift + {letra}=Shift + {letra}
 
 [Fora do catálogo]
 # Traduções de frases que não estão mais no programa. Podem ser apagadas.
