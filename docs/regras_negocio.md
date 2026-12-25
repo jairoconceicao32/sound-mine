@@ -341,9 +341,9 @@ O usuário poderá selecionar uma das seguintes opções:
 
 - **Antes do cursor:** Remove o trecho do áudio que está antes da posição atual do cursor.
 - **Depois do cursor:** Remove o trecho do áudio que está depois da posição atual do cursor.
-- **Entre o cursor e o ponto memorizado:** Remove o trecho compreendido entre a posição atual do cursor e o ponto previamente memorizado.
+- **Remover a seleção:** Remove o trecho entre o início e o fim marcados no player com a tecla M (`docs/regras_negocio_marcacoes_equalizacao.md`, RN01).
 
-A operação deverá respeitar a posição atual do cursor e, quando necessário, o ponto memorizado.
+A operação deverá respeitar a posição atual do cursor e, quando necessário, a seleção.
 
 #### Critérios de aceitabilidade
 
@@ -352,15 +352,15 @@ A operação deverá respeitar a posição atual do cursor e, quando necessário
 - O usuário deverá conseguir posicionar o cursor para definir o trecho que deseja remover.
 - A opção **Antes do cursor** deverá remover o trecho anterior à posição atual do cursor.
 - A opção **Depois do cursor** deverá remover o trecho posterior à posição atual do cursor.
-- A opção **Entre o cursor e o ponto memorizado** deverá remover o trecho compreendido entre as duas posições.
-- A operação deverá respeitar a posição do cursor e o ponto memorizado, conforme a opção selecionada.
+- A opção **Remover a seleção** deverá remover o trecho entre o início e o fim marcados, em qualquer ordem.
+- A operação deverá respeitar a posição do cursor e a seleção, conforme a opção selecionada.
 
 #### Critérios de não aceitabilidade
 
 - O programa não deverá permitir a remoção de trechos de arquivos em formatos inválidos ou não suportados.
 - O programa não deverá permitir a remoção caso não exista um arquivo de áudio válido aberto.
 - Caso o cursor não esteja em uma posição válida para a operação selecionada, o programa deverá informar que a operação não pode ser realizada.
-- Caso não exista um ponto memorizado para a operação **Entre o cursor e o ponto memorizado**, o programa deverá informar que a operação não pode ser realizada.
+- Caso não exista seleção, ou a seleção esteja incompleta, para a operação **Remover a seleção**, o programa deverá informar que a operação não pode ser realizada e orientar o usuário.
 - O programa não deverá executar a remoção caso não seja possível identificar corretamente o trecho selecionado.
 
 ---
@@ -529,9 +529,9 @@ Voltam e avançam a reprodução em 5 segundos.
 
 `Home` leva ao começo do som e `End` leva ao fim do som. O leitor de tela informa "Início do som" e "Fim do som".
 
-### M — Memorizar ponto
+### M — Início e fim da seleção
 
-Memoriza a posição atual da reprodução. O leitor de tela informa "Ponto memorizado em" seguido do tempo. O ponto memorizado é usado na opção **Entre o cursor e o ponto memorizado** (RN02.2).
+O primeiro toque marca o início da seleção na posição atual, e o segundo marca o fim. Dois toques seguidos desfazem a seleção. A seleção é usada pelos efeitos e pela opção **Remover a seleção** (RN02.2). As regras completas estão em `docs/regras_negocio_marcacoes_equalizacao.md` (RN01).
 
 ### Esc — Voltar ao editor
 

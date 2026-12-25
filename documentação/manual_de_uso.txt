@@ -89,7 +89,7 @@ Antes do cursor: Remove o trecho anterior à posição do cursor.
 
 Depois do cursor: Remove o trecho posterior à posição do cursor.
 
-Entre o cursor e o ponto memorizado: Remove o trecho localizado entre a posição atual do cursor e o ponto memorizado.
+Remover a seleção: Remove o trecho entre o início e o fim marcados no player com a tecla M.
 
 4.4- Misturar:
 Permite adicionar outro áudio ou colocar uma música de fundo no arquivo aberto.
@@ -120,7 +120,7 @@ Home: Vai para o início do áudio.
 
 End: Vai para o final do áudio.
 
-M: Memoriza a posição atual do cursor.
+M: Marca o início da seleção na posição atual. Pressione M de novo para marcar o fim. Pressione M duas vezes seguidas para desfazer a seleção. A seleção é usada pelos efeitos e pela opção Remover a seleção.
 
 Seta para a esquerda: Retrocede cinco segundos no áudio.
 

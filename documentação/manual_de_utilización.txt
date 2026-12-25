@@ -89,7 +89,7 @@ Antes del cursor: Elimina el fragmento anterior a la posición del cursor.
 
 Después del cursor: Elimina el fragmento posterior a la posición del cursor.
 
-Entre el cursor y el punto memorizado: Elimina el fragmento ubicado entre la posición actual del cursor y el punto memorizado.
+Eliminar la selección: Elimina el fragmento entre el inicio y el final marcados en el reproductor con la tecla M.
 
 4.4- Mezclar:
 Permite agregar otro audio o colocar música de fondo en el archivo abierto.
@@ -120,7 +120,7 @@ Home: Va al inicio del audio.
 
 End: Va al final del audio.
 
-M: Memoriza la posición actual del cursor.
+M: Marca el inicio de la selección en la posición actual. Pulse M de nuevo para marcar el final. Pulse M dos veces seguidas para deshacer la selección. La selección la usan los efectos y la opción Eliminar la selección.
 
 Flecha izquierda: Retrocede cinco segundos en el audio.
 

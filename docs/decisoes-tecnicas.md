@@ -130,7 +130,7 @@ Erros em ações de menu são registrados no log (DT11) e anunciados ao usuário
 
 | Mensagens | Onde | Interrompe a fala anterior? |
 |---|---|---|
-| Opção atual, valor do campo, resposta de uma tecla ("Pausado", "Reproduzindo", "Volume 50%", "Início do som", "Ponto memorizado em…") | Menus, configurações e player | Sim, porque é a resposta direta à tecla. |
+| Opção atual, valor do campo, resposta de uma tecla ("Pausado", "Reproduzindo", "Volume 50%", "Início do som", "Início da seleção em…") | Menus, configurações e player | Sim, porque é a resposta direta à tecla. |
 | Pergunta e opção inicial das confirmações (DT09) | Confirmações | A pergunta interrompe, e a opção vem em seguida, sem interromper. |
 | "Salvando o arquivo.", "Operação cancelada.", "O arquivo não foi salvo. O editor continua aberto." | Editor | Sim. |
 | Troca de saída de som (DT10) | Qualquer tela | Não. É falada 300 ms depois da troca e também escrita na linha de estado. |
@@ -159,7 +159,7 @@ Erros em ações de menu são registrados no log (DT11) e anunciados ao usuário
 **Redação das mensagens (BUG04, etapa 4):** as regras abaixo valem para todas as mensagens e para as que forem criadas depois.
 
 1. O título diz a operação ("Erro ao salvar"). O texto **não repete** o título: em vez de "Não foi possível tocar o arquivo", "O som não pôde ser iniciado".
-2. O texto traz o **motivo** e, sempre que houver algo a fazer, **o que fazer**, nessa ordem e em frases completas: "Não há um ponto memorizado. No player, pressione M para memorizar um ponto."
+2. O texto traz o **motivo** e, sempre que houver algo a fazer, **o que fazer**, nessa ordem e em frases completas: "Não há trecho selecionado. No player, pressione M no início e depois no fim do trecho."
 3. A orientação indica o caminho exato no programa quando existe um: tecla, tela, guia e campo ("em Configurações, guia Desempenho").
 4. Sem termos técnicos nem códigos de erro na tela. Os detalhes técnicos vão só para o log (DT11). A exceção é o comando de instalação na versão DEV, enquanto o programa roda pelo código-fonte.
 5. Termos padrão: "saída de som" (não "saída de áudio") e "Reproduzindo"/"Pausado", tanto na fala quanto na tela.
@@ -173,8 +173,8 @@ Erros em ações de menu são registrados no log (DT11) e anunciados ao usuário
 | Remover | Cursor no início (Antes do cursor) | Não há trecho antes do cursor, porque ele está no início do áudio. No player, posicione o cursor depois do trecho que deseja remover. |
 | Remover | Cursor no final (Depois do cursor) | Não há trecho depois do cursor, porque ele está no final do áudio. No player, posicione o cursor antes do trecho que deseja remover. |
 | Remover | O áudio ficaria vazio | A remoção deixaria o áudio vazio. Escolha um trecho menor. |
-| Remover | Sem ponto memorizado | Não há um ponto memorizado. No player, pressione M para memorizar um ponto. |
-| Remover | Cursor no ponto memorizado | O cursor está no ponto memorizado, então não há trecho entre os dois. No player, mova o cursor ou memorize outro ponto. |
+| Remover | Sem seleção | Não há trecho selecionado. No player, pressione M no início e depois no fim do trecho. |
+| Remover e efeitos | Seleção incompleta | A seleção está incompleta. No player, marque o fim do trecho com M ou desfaça a seleção pressionando M duas vezes. |
 | Adição de áudio e Fundo sonoro | Arquivo sem áudio | O arquivo escolhido não tem áudio. Escolha outro arquivo. |
 | Fundo sonoro | Cursor no final | O cursor está no final do áudio, então não há onde colocar o fundo sonoro. Escolha "No início" ou mova o cursor no player. |
 | Edição | Resultado acima do limite de memória | O resultado ficaria grande demais para o limite de memória. Aumente o valor de Memória em megabytes, em Configurações, guia Desempenho. |
@@ -255,7 +255,7 @@ O editor (RN02, RN02.1 a RN02.4 e RN03) foi desenvolvido primeiro como um protó
 | Menu de edição | T - Tocar arquivo, E - Efeitos, R - Remover, M - Misturar, D - Desfazer, S - Salvar |
 | Efeitos (título "Qual efeito") | A - Aumentar o volume, D - Diminuir o volume, I - Fade in, O - Fade out, E - Eco, S - Super eco, R - Reverberação, X - Super reverberação, T - Inverter o áudio, G - Graves, H - Agudos. Regras em `docs/regras_negocio_efeitos.md` e, para Graves e Agudos, em `docs/regras_negocio_marcacoes_equalizacao.md`. Um efeito futuro que ainda não esteja implementado aparece no menu e fala "O efeito *nome* ainda não está disponível."; hoje, os onze efeitos estão implementados. |
 | Opções do efeito, na prévia | Aplicar efeito, Não aplicar, Ouvir novamente (confirmação sem cancelamento pelo Esc, ver DT09 e RN09 dos efeitos) |
-| Remover | A - Antes do cursor, D - Depois do cursor, E - Entre o cursor e o ponto memorizado |
+| Remover | A - Antes do cursor, D - Depois do cursor, E - Remover a seleção |
 | Misturar | A - Adição de áudio, F - Fundo sonoro |
 | Adição de áudio e Fundo sonoro | I - No início, C - No cursor, F - No final |
 | Desfazer alterações | Sim, Não (confirmação sem letras de ativação, ver DT09) |
@@ -297,7 +297,7 @@ O editor (RN02, RN02.1 a RN02.4 e RN03) foi desenvolvido primeiro como um protó
 | F1 | Ajuda com as teclas do player. |
 | F2 | Fala o tempo percorrido e a duração total (por exemplo, "42 segundos de 3 minutos"). |
 | F3 e F4 | Diminuem e aumentam o volume de 10 em 10, entre 0% e 100%, e falam o valor. O volume inicial é 100%. |
-| M | Memoriza a posição atual e fala "Ponto memorizado em ...". Usado em Remover entre o cursor e o ponto memorizado. |
+| M | Marca o início e, no toque seguinte, o fim da seleção, falando a posição. Dois toques com menos de 500 ms (`DOUBLE_PRESS_MS`) desfazem a seleção; a tecla mantida pressionada não conta. O estado da seleção fica em `src/models/selection.py`. Usado pelos efeitos e por Remover a seleção. |
 | Esc | Pausa e volta ao menu de edição. A posição em que o som parou é o cursor usado pelas operações de edição. |
 
 - Quando o som termina sozinho, o programa fala "Fim do som" e o player continua aberto.
@@ -313,8 +313,8 @@ O editor (RN02, RN02.1 a RN02.4 e RN03) foi desenvolvido primeiro como um protó
 **Operações de edição:**
 
 - A edição acontece nas amostras que o player guarda na memória. O arquivo original nunca é alterado.
-- Remover antes do cursor apaga do início até o cursor, e o cursor vai para o início. Remover depois do cursor apaga do cursor até o fim. Remover entre o cursor e o ponto memorizado apaga o trecho entre os dois pontos, em qualquer ordem, e o cursor fica no começo do trecho apagado.
-- Toda operação apaga o ponto memorizado, porque a posição dele deixa de corresponder ao mesmo trecho do som.
+- Remover antes do cursor apaga do início até o cursor, e o cursor vai para o início. Remover depois do cursor apaga do cursor até o fim. Remover a seleção apaga o trecho entre o início e o fim marcados, em qualquer ordem, e o cursor fica no começo do trecho apagado.
+- Toda operação apaga a seleção, porque as posições dela deixam de corresponder ao mesmo trecho do som.
 - Uma operação que deixaria o áudio vazio é recusada.
 - Desfazer volta à última versão salva. Enquanto não existe a opção Salvar, essa versão é o áudio como foi aberto. Sem alterações, o programa informa "não há alterações para desfazer" e não abre a confirmação.
 - A versão salva é guardada como referência às amostras originais. As remoções não ocupam memória extra.
@@ -355,7 +355,7 @@ O editor (RN02, RN02.1 a RN02.4 e RN03) foi desenvolvido primeiro como um protó
 - O OGG usa a soundfile porque o FFmpeg do pacote só tem o codificador Vorbis experimental. A gravação em blocos evita o estouro de pilha da libsndfile ao gravar Vorbis longo de uma vez (DT08).
 - A conversão de taxa e de canais é feita pelo PyAV (`AudioResampler`). Mono é a mistura dos dois canais.
 
-**Erros de operação:** quando uma operação não pode ser realizada (cursor no início ou no final, falta de ponto memorizado), o programa exibe uma caixa de diálogo de erro com o título da operação, por exemplo "Erro ao remover trecho". O texto diz o motivo e o que fazer, por exemplo "Não há um ponto memorizado. No player, pressione M para memorizar um ponto." A lista completa está na DT05.
+**Erros de operação:** quando uma operação não pode ser realizada (cursor no início ou no final, falta de seleção), o programa exibe uma caixa de diálogo de erro com o título da operação, por exemplo "Erro ao remover trecho". O texto diz o motivo e o que fazer, por exemplo "Não há trecho selecionado. No player, pressione M no início e depois no fim do trecho." A lista completa está na DT05.
 
 **Alteração em `keys.py`:** foram acrescentados os comandos `TIME` (F2), `VOLUME_DOWN` (F3) e `VOLUME_UP` (F4). Nas telas que não os utilizam, a tecla segue sem efeito.
 

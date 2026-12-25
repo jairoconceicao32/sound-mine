@@ -89,7 +89,7 @@ Before cursor: Removes the section before the cursor position.
 
 After cursor: Removes the section after the cursor position.
 
-Between cursor and memorized point: Removes the section located between the current cursor position and the memorized point.
+Remove selection: Removes the section between the start and end marked in the player with the M key.
 
 4.4- Mix:
 Allows you to add another audio file or place background music in the opened file.
@@ -120,7 +120,7 @@ Home: Goes to the beginning of the audio.
 
 End: Goes to the end of the audio.
 
-M: Memorizes the current cursor position.
+M: Marks the start of the selection at the current position. Press M again to mark the end. Press M twice in a row to clear the selection. The selection is used by the effects and by the Remove selection option.
 
 Left arrow: Rewinds the audio by five seconds.
 

@@ -21,6 +21,18 @@ A evolução do sistema poderá ocorrer gradualmente, considerando o feedback do
 - **M — Dois acionamentos consecutivos:** desfaz a seleção atual.
 - Caso não exista uma seleção ativa quando o usuário solicitar seu cancelamento por meio de dois acionamentos da tecla M, o programa deverá apresentar um feedback falado informando que não há seleção ativa.
 
+**Decisões de implementação (aprovadas em 25/12/2026)**
+
+- **Tecla:** a marcação usa a tecla M no player, como nesta regra. O Shift + M citado no roadmap 1.3.0 não é usado.
+- **Toque duplo:** dois toques em M com menos de 500 ms entre eles desfazem a seleção. A posição marcada é a do momento em que a tecla foi pressionada; o anúncio sai quando termina esse intervalo. Manter a tecla pressionada não conta como toque duplo.
+- **Ordem:** se o fim for marcado antes do início, as posições são trocadas e o trecho é o mesmo.
+- **Fim igual ao início:** é recusado com a fala "O fim da seleção precisa ser diferente do início."
+- **Nova seleção:** com uma seleção completa, um novo toque simples em M descarta a seleção anterior e marca um novo início, com a fala "Nova seleção iniciada em *tempo*."
+- **Seleção incompleta:** com só o início marcado, os efeitos e o Remover recusam a operação com a fala "A seleção está incompleta. No player, marque o fim do trecho com M ou desfaça a seleção pressionando M duas vezes."
+- **Remover:** a opção "Entre o cursor e o ponto memorizado" foi substituída por "Remover a seleção" (letra E), que remove o trecho entre o início e o fim marcados.
+- **Edições:** toda edição, efeito aplicado e desfazer apaga a seleção, como já acontecia com o ponto memorizado.
+- **Falas:** "Início da seleção em *tempo*.", "Fim da seleção em *tempo*. Trecho de *duração* selecionado.", "Seleção desfeita." e "Não há seleção para desfazer.". Trechos com menos de 1 segundo são anunciados como "menos de 1 segundo".
+
 **Critérios de aceitabilidade**
 
 - O programa deverá permitir marcar a posição atual do áudio como posição inicial.

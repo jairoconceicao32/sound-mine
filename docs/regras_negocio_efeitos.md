@@ -543,25 +543,26 @@ Se a duração escolhida ultrapassar o tamanho do trecho disponível, o sistema 
 
 ### RN19 — Seleção de trecho
 
-A seleção é o trecho compreendido entre o cursor e o ponto memorizado no player. O trecho é o mesmo em qualquer ordem, esteja o cursor antes ou depois do ponto memorizado.
+A seleção é o trecho entre o início e o fim marcados no player com a tecla M (`docs/regras_negocio_marcacoes_equalizacao.md`, RN01). O trecho é o mesmo em qualquer ordem, mesmo que o fim tenha sido marcado antes do início. A posição do cursor não altera a seleção.
 
-Não há seleção quando não existir ponto memorizado ou quando o ponto memorizado estiver na mesma posição do cursor. Nesses casos, o efeito considera o áudio inteiro.
+Quando não houver seleção, o efeito considera o áudio inteiro. Quando só o início estiver marcado, a seleção está incompleta, e o efeito é recusado com a orientação para marcar o fim ou desfazer a seleção.
 
 Todos os efeitos consideram a seleção, conforme as regras de cada efeito: o aumento e a diminuição de volume, o Fade in, o Fade out, o Eco, o Super eco, a Reverberação, a Super reverberação, a Inversão, os Graves e os Agudos. A prévia também considera a seleção (RN09).
 
-Depois que um efeito é aplicado, o ponto memorizado é apagado, seguindo a regra já adotada pelas demais operações de edição. Para aplicar outro efeito ao mesmo trecho, o usuário precisa memorizar o ponto novamente.
+Depois que um efeito é aplicado, a seleção é apagada, seguindo a regra já adotada pelas demais operações de edição. Para aplicar outro efeito ao mesmo trecho, o usuário precisa marcar a seleção novamente.
 
 **Critérios de aceitabilidade:**
 
-- Considerar como seleção o trecho entre o cursor e o ponto memorizado, em qualquer ordem.
-- Considerar o áudio inteiro quando não existir ponto memorizado.
-- Considerar o áudio inteiro quando o ponto memorizado estiver na mesma posição do cursor.
-- Apagar o ponto memorizado depois que um efeito for aplicado.
+- Considerar como seleção o trecho entre o início e o fim marcados, em qualquer ordem.
+- Considerar o áudio inteiro quando não houver seleção.
+- Recusar o efeito, com orientação, quando a seleção estiver incompleta.
+- Apagar a seleção depois que um efeito for aplicado.
 
 **Critérios de não aceitabilidade:**
 
-- Não exigir uma ordem específica entre o cursor e o ponto memorizado.
+- Não exigir uma ordem específica entre o início e o fim marcados.
 - Não recusar o efeito apenas porque não existe seleção.
+- Não aplicar o efeito ao áudio inteiro quando a seleção estiver incompleta.
 
 ### RN20 — Efeitos incorporados ao aplicativo
 
