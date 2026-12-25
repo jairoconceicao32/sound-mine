@@ -127,7 +127,6 @@ letra No final=f
 no final=al final
 Trecho anterior removido.=Fragmento anterior eliminado.
 Trecho posterior removido.=Fragmento posterior eliminado.
-Trecho removido.=Fragmento eliminado.
 Arquivo adicionado {posição}.=Archivo añadido {posição}.
 Fundo sonoro adicionado {posição}.=Música de fondo añadida {posição}.
 Fundo sonoro {posição}=Música de fondo {posição}
@@ -142,9 +141,6 @@ letra Antes do cursor=a
 Depois do cursor=Después del cursor
 # Letra de atalho da opção "Depois do cursor". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Depois do cursor=d
-Entre o cursor e o ponto memorizado=Entre el cursor y el punto memorizado
-# Letra de atalho da opção "Entre o cursor e o ponto memorizado". Use uma única letra, diferente das outras opções do mesmo menu.
-letra Entre o cursor e o ponto memorizado=e
 Adição de áudio=Adición de audio
 Fundo sonoro=Música de fondo
 Misturar=Mezclar
@@ -196,6 +192,10 @@ Espaço: progresso   Esc: cancelar o carregamento=Espacio: progreso   Esc: cance
 Carregamento cancelado. O áudio não foi alterado.=Carga cancelada. El audio no se modificó.
 Espaço: progresso   Esc: cancelar o salvamento=Espacio: progreso   Esc: cancelar el guardado
 F1: ajuda=F1: ayuda
+Seleção removida.=Selección eliminada.
+Remover a seleção=Eliminar la selección.
+# Letra de atalho da opção "Remover a seleção". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Remover a seleção=e
 
 [Efeitos]
 Ouvir prévia=Escuchar previa
@@ -289,23 +289,31 @@ Reproduzindo=Reproduciendo
 Pausado=En pausa
 {primeiro} e {segundo}={primeiro} y {segundo}
 Player=Reproductor
-Ponto memorizado em {tempo}=Punto memorizado en {tempo}
 {posição} de {duração}={posição} de {duração}
 Volume {volume}%=Volumen {volume}%
 Player:=Reproductor:
 Espaço: toca ou pausa o arquivo.=Espacio: reproduce o pausa el archivo.
 Home: vai para o início do som.=Home: va al inicio del audio.
 End: vai para o fim do som.=End: va al final del audio.
-M: memoriza a posição atual, usada em Remover entre o cursor e o ponto memorizado.=M: memoriza la posición actual, que se utiliza en Eliminar entre el cursor y el punto memorizado.
 F2: informa o tempo de reprodução.=F2: informa del tiempo de reproducción.
 F3: diminui o volume.=F3: disminuye el volumen.
 F4: aumenta o volume.=F4: aumenta el volumen.
 Esc: pausa e volta ao editor.=Esc: pausa y vuelve al editor.
 Enquanto o player está aberto, o menu de edição fica bloqueado.=Mientras el reproductor está abierto, el menú de edición permanece bloqueado.
 {arquivo} - {estado} - {posição} de {duração} - Volume {volume}%={arquivo} - {estado} - {posição} de {duração} - Volumen {volume}%
-Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor=Espacio: reproducir o pausar   Flechas izquierda y derecha: 100 milisegundos   Home: inicio   End: final   M: memorizar punto   F2: tiempo   F3 y F4: volumen   Esc: volver al editor
 Seta para a esquerda: volta {milissegundos} milissegundos.=Flecha hacia la izquierda: retrocede {milissegundos} milissegundos.
 Seta para a direita: avança {milissegundos} milissegundos.=Flecha hacia la derecha: avanza {milissegundos} milissegundos.
+Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   M: início e fim da seleção   M duas vezes: desfaz a seleção   F2: tempo   F3 e F4: volume   Esc: volta ao editor=Espacio: reproducir o pausar Flechas izquierda y derecha: 100 milisegundos Home: inicio End: final M: inicio y final de la selección M dos veces: deshacer la selección F2: tiempo F3 y F4: volumen Esc: volver al editor
+menos de 1 segundo=Menos de 1 segundo
+Início da seleção em {tempo}.=Inicio de la selección em {tempo}.
+Nova seleção iniciada em {tempo}.=Nueva selección iniciada em {tempo}.
+Fim da seleção em {tempo}. Trecho de {duração} selecionado.=Final de la selección en {tempo}. Fragmento de {duração} seleccionado.
+O fim da seleção precisa ser diferente do início.=El final de la selección debe ser diferente del inicio.
+Seleção desfeita.=Selección deshecha.
+Não há seleção para desfazer.=No hay ninguna selección que deshacer.
+M: marca o início da seleção na posição atual. Pressionado de novo, marca o fim.=M: marca el inicio de la selección en la posición actual. Al pulsarla de nuevo, marca el final.
+M duas vezes seguidas: desfaz a seleção.=M dos veces seguidas: deshace la selección.
+A seleção é usada pelos efeitos e por Remover a seleção.=La selección se utiliza para aplicar efectos y para la función Eliminar selección.
 
 [Mensagens de erro]
 # Cada erro é formado por uma frase que diz o que aconteceu e, às vezes, outra que diz o que fazer. As duas são faladas juntas.
@@ -318,10 +326,6 @@ Não há trecho antes do cursor, porque ele está no início do áudio.=No hay f
 No player, posicione o cursor depois do trecho que deseja remover.=En el reproductor, coloque el cursor después del fragmento que desea eliminar.
 Não há trecho depois do cursor, porque ele está no final do áudio.=No hay fragmento después del cursor, porque está al final del audio.
 No player, posicione o cursor antes do trecho que deseja remover.=En el reproductor, coloque el cursor antes del fragmento que desea eliminar.
-Não há um ponto memorizado.=No hay un punto memorizado.
-No player, pressione M para memorizar um ponto.=En el reproductor, presione M para memorizar un punto.
-O cursor está no ponto memorizado, então não há trecho entre os dois.=El cursor está en el punto memorizado, así que no hay fragmento entre los dos.
-No player, mova o cursor ou memorize outro ponto.=En el reproductor, mueva el cursor o memorice otro punto.
 O cursor está no final do áudio, então não há onde colocar o fundo sonoro.=El cursor está al final del audio, así que no hay dónde colocar la música de fondo.
 # "No início" é a opção do submenu Adição de áudio e Fundo sonoro. Use o mesmo nome traduzido.
 Escolha "No início" ou mova o cursor no player.=Elija "Al inicio" o mueva el cursor en el reproductor.
@@ -443,9 +447,23 @@ Não foi possível criar o atalho na área de trabalho.=No fue posible crear el 
 Inverter o áudio=Invertir el audio
 # Letra de atalho da opção "Inverter o áudio". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Inverter o áudio=t
+A seleção está incompleta.=La selección está incompleta.
+No player, marque o fim do trecho com M ou desfaça a seleção pressionando M duas vezes.=En el reproductor, marca el final del fragmento con M o deshaz la selección pulsando M dos veces.
+Não há trecho selecionado.=No hay ningún fragmento seleccionado.
+No player, pressione M no início e depois no fim do trecho.=En el reproductor, pulsa M al inicio y luego al final del fragmento.
 
 [Fora do catálogo]
 # Traduções de frases que não estão mais no programa. Podem ser apagadas.
+Trecho removido.=Fragmento eliminado.
+Entre o cursor e o ponto memorizado=Entre el cursor y el punto memorizado
+letra Entre o cursor e o ponto memorizado=e
+Ponto memorizado em {tempo}=Punto memorizado en {tempo}
+M: memoriza a posição atual, usada em Remover entre o cursor e o ponto memorizado.=M: memoriza la posición actual, que se utiliza en Eliminar entre el cursor y el punto memorizado.
+Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor=Espacio: reproducir o pausar   Flechas izquierda y derecha: 100 milisegundos   Home: inicio   End: final   M: memorizar punto   F2: tiempo   F3 y F4: volumen   Esc: volver al editor
+Não há um ponto memorizado.=No hay un punto memorizado.
+No player, pressione M para memorizar um ponto.=En el reproductor, presione M para memorizar un punto.
+O cursor está no ponto memorizado, então não há trecho entre os dois.=El cursor está en el punto memorizado, así que no hay fragmento entre los dos.
+No player, mova o cursor ou memorize outro ponto.=En el reproductor, mueva el cursor o memorice otro punto.
 Inverter=invertir
 letra Inverter=t
 Espaço: tocar ou pausar   Setas para os lados: 5 segundos   Home: início   End: fim   Esc: opções do efeito=Espacio: reproducir o pausar   Flechas izquierda y derecha: 5 segundos   Home: inicio   End: fin   Esc: opciones del efecto
