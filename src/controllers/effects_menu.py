@@ -181,9 +181,7 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
 
     def selection(length: int | None = None) -> tuple[int, int]:
         length = len(player.data) if length is None else length
-        marked = player.marked_frame
-        return engine.selection(length, min(player.cursor_frame, length),
-                                None if marked is None else min(marked, length))
+        return engine.selection(length, player.selection.clamped(length))
 
     def adjust_volume(label: str, direction: str) -> None:
         with log_operation(APPLY_EFFECT):

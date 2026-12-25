@@ -3,6 +3,7 @@ import numpy as np
 from src.models import audio_buffer
 from src.models.audio_track import AudioTrack, concat
 from src.models.errors import SoundMineError
+from src.models.selection import INCOMPLETE, NOTHING_SELECTED, Selection
 from src.translator.language import N_
 
 
@@ -84,15 +85,14 @@ def remove_after(data: np.ndarray, cursor: int) -> tuple[np.ndarray, int]:
     return _part(data, 0, cursor), cursor
 
 
-def remove_between(data: np.ndarray, cursor: int, marked: int | None) -> tuple[np.ndarray, int]:
-    _check_cursor(data, cursor)
-    if marked is None:
-        raise EditError(N_("Não há um ponto memorizado."), N_("No player, pressione M para memorizar um ponto."))
-    _check_cursor(data, marked)
-    if marked == cursor:
-        raise EditError(N_("O cursor está no ponto memorizado, então não há trecho entre os dois."),
-                        N_("No player, mova o cursor ou memorize outro ponto."))
-    start, end = sorted((cursor, marked))
+def remove_selection(data: np.ndarray, selection: Selection) -> tuple[np.ndarray, int]:
+    if selection.empty:
+        raise EditError(*NOTHING_SELECTED)
+    if selection.incomplete:
+        raise EditError(*INCOMPLETE)
+    start, end = selection.frames
+    if end > len(data):
+        raise EditError(*INTERNAL_ERROR)
     if start == 0 and end == len(data):
         raise EditError(*EMPTY_RESULT)
     return _joined((_part(data, 0, start), _part(data, end, len(data)))), start

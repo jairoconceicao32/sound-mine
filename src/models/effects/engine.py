@@ -10,6 +10,7 @@ from src.models.audio_track import AudioTrack, owner_of
 from src.models.effects import progress
 from src.models.effects.contract import CHANNELS, SOURCE_FIXED, EffectSpec
 from src.models.effects.errors import INTERNAL_ERROR, EffectError
+from src.models.selection import INCOMPLETE as SELECTION_INCOMPLETE, Selection
 
 logger = logging.getLogger(__name__)
 
@@ -27,12 +28,14 @@ def _is_audio(data: object) -> bool:
             and data.ndim == 2 and data.shape[1] in (1, CHANNELS))
 
 
-def selection(length: int, cursor: int, marked: int | None) -> tuple[int, int]:
-    if not 0 <= cursor <= length or (marked is not None and not 0 <= marked <= length):
-        raise EffectError(*INTERNAL_ERROR)
-    if marked is None or marked == cursor:
+def selection(length: int, chosen: Selection) -> tuple[int, int]:
+    if chosen.empty:
         return 0, length
-    start, end = sorted((cursor, marked))
+    if chosen.incomplete:
+        raise EffectError(*SELECTION_INCOMPLETE)
+    start, end = chosen.frames
+    if end > length:
+        raise EffectError(*INTERNAL_ERROR)
     return start, end
 
 

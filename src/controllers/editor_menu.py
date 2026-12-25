@@ -121,18 +121,19 @@ def build_editor_menu(manager, player) -> Menu:
         done(message)
 
     def remove_before() -> None:
-        apply(lambda data, cursor, marked: audio_edit.remove_before(data, cursor),
+        apply(lambda data, cursor, selection: audio_edit.remove_before(data, cursor),
               _("Trecho anterior removido."), REMOVE,
-              lambda levels, cursor, marked: audio_edit.remove_before(levels, cursor)[0])
+              lambda levels, cursor, selection: audio_edit.remove_before(levels, cursor)[0])
 
     def remove_after() -> None:
-        apply(lambda data, cursor, marked: audio_edit.remove_after(data, cursor),
+        apply(lambda data, cursor, selection: audio_edit.remove_after(data, cursor),
               _("Trecho posterior removido."), REMOVE,
-              lambda levels, cursor, marked: audio_edit.remove_after(levels, cursor)[0])
+              lambda levels, cursor, selection: audio_edit.remove_after(levels, cursor)[0])
 
-    def remove_between() -> None:
-        apply(audio_edit.remove_between, _("Trecho removido."), REMOVE,
-              lambda levels, cursor, marked: audio_edit.remove_between(levels, cursor, marked)[0])
+    def remove_selection() -> None:
+        apply(lambda data, cursor, selection: audio_edit.remove_selection(data, selection),
+              _("Seleção removida."), REMOVE,
+              lambda levels, cursor, selection: audio_edit.remove_selection(levels, selection)[0])
 
     def choose_and_load(operation: str, then: Callable[[object], None]) -> None:
         path = choose_audio_file(manager.parent.GetTopLevelParent())
@@ -168,10 +169,10 @@ def build_editor_menu(manager, player) -> Menu:
 
     def add_audio(where: str, text: str) -> None:
         def insert(other) -> None:
-            apply(lambda data, cursor, marked: audio_edit.insert(
+            apply(lambda data, cursor, selection: audio_edit.insert(
                       data, other, audio_edit.insert_position(data, where, cursor)),
                   formatted("Arquivo adicionado {posição}.", posição=_(text)), ADD_AUDIO,
-                  lambda levels, cursor, marked: audio_edit.insert(
+                  lambda levels, cursor, selection: audio_edit.insert(
                       levels, original_levels(len(other)), audio_edit.insert_position(levels, where, cursor))[0])
 
         choose_and_load(ADD_AUDIO, insert)
@@ -181,7 +182,7 @@ def build_editor_menu(manager, player) -> Menu:
 
     def show_background_form(other, where: str, text: str) -> None:
         def apply_volumes(main_volume: int, background_volume: int) -> None:
-            apply(lambda data, cursor, marked: audio_edit.overlay(
+            apply(lambda data, cursor, selection: audio_edit.overlay(
                       data, other, audio_edit.background_start(data, other, where, cursor),
                       main_volume, background_volume),
                   formatted("Fundo sonoro adicionado {posição}.", posição=_(text)), ADD_BACKGROUND)
@@ -222,7 +223,7 @@ def build_editor_menu(manager, player) -> Menu:
     remove_menu = _editor_menu(N_("Remover"), ready_items([
         MenuItem("A", N_("Antes do cursor"), remove_before),
         MenuItem("D", N_("Depois do cursor"), remove_after),
-        MenuItem("E", N_("Entre o cursor e o ponto memorizado"), remove_between),
+        MenuItem("E", N_("Remover a seleção"), remove_selection),
     ]))
     add_menu = _editor_menu(N_("Adição de áudio"), ready_items(_position_items(add_audio)))
     background_menu = _editor_menu(N_("Fundo sonoro"), ready_items(_position_items(add_background)))

@@ -17,6 +17,7 @@ from src.models.audio_track import BLOCK_FRAMES, AudioTrack, distinct_bytes, flu
 from src.models.effects.volume import extend_levels, is_original, level_bytes, original_levels
 from src.models.errors import MEMORY_HINT, SoundMineError, memory_hint
 from src.models.memory_budget import memory_limit_bytes, system_room_bytes
+from src.models.selection import MarkEvent, Selection
 from src.translator.language import N_
 
 logger = logging.getLogger(__name__)
@@ -350,7 +351,7 @@ class AudioPlayer:
         self._automatic_memory_limit = memory_limit_bytes(memory_mb, large_file_editing)
         self._lock = threading.Lock()
         self._frame = 0
-        self._marked: int | None = None
+        self._selection = Selection()
         self._playing = False
         self._outputs = outputs
         self._preview: AudioTrack | None = None
@@ -407,8 +408,7 @@ class AudioPlayer:
             self._saved_levels = levels
             self._loading = None
             self._frame = min(self._frame, len(data))
-            if self._marked is not None:
-                self._marked = min(self._marked, len(data))
+            self._selection = self._selection.clamped(len(data))
 
     @property
     def rate(self) -> int:
@@ -426,9 +426,9 @@ class AudioPlayer:
             return self._editor_frame if self._preview is not None else self._frame
 
     @property
-    def marked_frame(self) -> int | None:
+    def selection(self) -> Selection:
         with self._lock:
-            return self._marked
+            return self._selection
 
     def _audio(self) -> "AudioTrack | np.ndarray":
         if self._preview is not None:
@@ -557,20 +557,23 @@ class AudioPlayer:
         with self._lock:
             return self._saved is None or self._data is not self._saved
 
-    @property
-    def marked(self) -> float | None:
-        with self._lock:
-            return None if self._marked is None else self._marked / self._rate
-
-    def mark(self) -> float:
+    def mark(self, frame: int | None = None) -> tuple[Selection, MarkEvent]:
         with self._lock:
             if self._preview is not None:
                 raise EditError(*INTERNAL_ERROR)
-            self._marked = self._frame
-            return self._frame / self._rate
+            position = self._frame if frame is None else max(0, min(frame, len(self._audio())))
+            self._selection, event = self._selection.press(position)
+            return self._selection, event
 
-    def edit(self, operation: Callable[[np.ndarray, int, int | None], tuple[np.ndarray, int]],
-             levels_operation: Callable[[np.ndarray, int, int | None], np.ndarray] | None = None) -> None:
+    def cancel_selection(self) -> MarkEvent:
+        with self._lock:
+            if self._preview is not None:
+                raise EditError(*INTERNAL_ERROR)
+            self._selection, event = self._selection.cancel()
+            return event
+
+    def edit(self, operation: Callable[[np.ndarray, int, Selection], tuple[np.ndarray, int]],
+             levels_operation: Callable[[np.ndarray, int, Selection], np.ndarray] | None = None) -> None:
         self.wait_loaded()
         with self._lock:
             if self._preview is not None:
@@ -579,11 +582,11 @@ class AudioPlayer:
             allocation = self._allocation(self._saved_bytes())
             try:
                 with audio_buffer.allocating(allocation):
-                    data, cursor = operation(self._data, self._frame, self._marked)
+                    data, cursor = operation(self._data, self._frame, self._selection)
                     if levels_operation is None:
                         levels = self._levels
                     else:
-                        levels = levels_operation(self._levels, self._frame, self._marked)
+                        levels = levels_operation(self._levels, self._frame, self._selection)
             except StorageError as error:
                 raise EditError(error.reason, error.hint) from None
             levels = _levels_track(levels, len(data))
@@ -591,7 +594,7 @@ class AudioPlayer:
             self._data = data
             self._levels = levels
             self._frame = cursor
-            self._marked = None
+            self._selection = Selection()
             self._last_family = None
             self._before_effect = None
 
@@ -621,7 +624,7 @@ class AudioPlayer:
             self._data = candidate
             self._levels = levels
             self._frame = min(self._frame, len(candidate))
-            self._marked = None
+            self._selection = Selection()
             if family is not None:
                 self._effects = {**self._effects, family: effect_id}
             self._last_family = family
@@ -699,7 +702,7 @@ class AudioPlayer:
             self._last_family = self._saved_last_family
             self._before_effect = None
             self._frame = min(self._frame, len(self._data))
-            self._marked = None
+            self._selection = Selection()
 
     def _reload_saved(self) -> None:
         try:
@@ -715,7 +718,7 @@ class AudioPlayer:
             self._effects = self._saved_effects
             self._last_family = self._saved_last_family
             self._before_effect = None
-            self._marked = None
+            self._selection = Selection()
             self._loading = loading
         for watcher in self._load_watchers:
             loading.when_done(watcher)

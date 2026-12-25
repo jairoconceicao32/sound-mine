@@ -1,16 +1,19 @@
 import wx
 
 from src.models.audio_player import VOLUME_STEP
+from src.models.selection import MarkEvent, Selection
 from src.translator.language import N_, _, formatted
 from src.view.keys import Command, KeyCommand
 from src.view.playback import END_TEXT, SEEK_SECONDS, WAITING_TEXT, PlaybackControl
 from src.view.screen import Screen
 
 MARK_KEY = "M"
+DOUBLE_PRESS_MS = 500
 REFRESH_MS = 100
 PLAYER_KEYS_TEXT = N_(
-    "Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   "
-    "Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor"
+    "Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   "
+    "M: início e fim da seleção   M duas vezes: desfaz a seleção   F2: tempo   F3 e F4: volume   "
+    "Esc: volta ao editor"
 )
 
 
@@ -37,6 +40,29 @@ def spoken_time(seconds: float) -> str:
     return text
 
 
+def selection_length(seconds: float) -> str:
+    if seconds < 1:
+        return _("menos de 1 segundo")
+    return spoken_time(seconds)
+
+
+def mark_message(event: MarkEvent, selection: Selection, rate: int) -> str:
+    match event:
+        case MarkEvent.STARTED:
+            return formatted("Início da seleção em {tempo}.", tempo=spoken_time(selection.start / rate))
+        case MarkEvent.RESTARTED:
+            return formatted("Nova seleção iniciada em {tempo}.", tempo=spoken_time(selection.start / rate))
+        case MarkEvent.COMPLETED:
+            start, end = selection.frames
+            return formatted("Fim da seleção em {tempo}. Trecho de {duração} selecionado.",
+                             tempo=spoken_time(end / rate), duração=selection_length((end - start) / rate))
+        case MarkEvent.SAME_POSITION:
+            return _("O fim da seleção precisa ser diferente do início.")
+        case MarkEvent.CANCELED:
+            return _("Seleção desfeita.")
+    return _("Não há seleção para desfazer.")
+
+
 def clock_time(seconds: float) -> str:
     hours, remainder = divmod(int(seconds), 3600)
     minutes, secs = divmod(remainder, 60)
@@ -59,6 +85,8 @@ class PlayerScreen(Screen):
         self.SetSizer(sizer)
         self._timer = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self._on_timer, self._timer)
+        self._pending_mark: int | None = None
+        self._mark_call: wx.CallLater | None = None
 
     @property
     def title(self) -> str:
@@ -75,6 +103,7 @@ class PlayerScreen(Screen):
 
     def on_deactivate(self) -> None:
         if self.manager.current is not self:
+            self._finish_mark()
             self._timer.Stop()
 
     def handle_command(self, command: KeyCommand) -> bool:
@@ -82,13 +111,14 @@ class PlayerScreen(Screen):
             case Command.HELP:
                 return False
             case Command.BACK:
+                self._finish_mark()
                 self._timer.Stop()
                 self._player.pause()
                 self.manager.pop()
                 return True
             case Command.LETTER if command.char == MARK_KEY:
-                position = self._player.mark()
-                self.manager.speaker.speak(formatted("Ponto memorizado em {tempo}", tempo=spoken_time(position)))
+                if not command.repeat:
+                    self._on_mark()
             case Command.TIME:
                 self.manager.speaker.speak(formatted("{posição} de {duração}",
                                                      posição=spoken_time(self._player.position()),
@@ -110,7 +140,9 @@ class PlayerScreen(Screen):
             formatted("Seta para a direita: avança {milissegundos} milissegundos.", milissegundos=round(SEEK_SECONDS * 1000)),
             _("Home: vai para o início do som."),
             _("End: vai para o fim do som."),
-            _("M: memoriza a posição atual, usada em Remover entre o cursor e o ponto memorizado."),
+            _("M: marca o início da seleção na posição atual. Pressionado de novo, marca o fim."),
+            _("M duas vezes seguidas: desfaz a seleção."),
+            _("A seleção é usada pelos efeitos e por Remover a seleção."),
             _("F2: informa o tempo de reprodução."),
             _("F3: diminui o volume."),
             _("F4: aumenta o volume."),
@@ -119,6 +151,29 @@ class PlayerScreen(Screen):
             "",
             _("Enquanto o player está aberto, o menu de edição fica bloqueado."),
         ]
+
+    def _on_mark(self) -> None:
+        if self._pending_mark is not None:
+            self._cancel_mark_call()
+            self._pending_mark = None
+            event = self._player.cancel_selection()
+            self.manager.speaker.speak(mark_message(event, self._player.selection, self._player.rate))
+            return
+        self._pending_mark = self._player.cursor_frame
+        self._mark_call = wx.CallLater(DOUBLE_PRESS_MS, self._finish_mark)
+
+    def _cancel_mark_call(self) -> None:
+        if self._mark_call is not None:
+            self._mark_call.Stop()
+            self._mark_call = None
+
+    def _finish_mark(self) -> None:
+        self._cancel_mark_call()
+        frame, self._pending_mark = self._pending_mark, None
+        if frame is None or not self:
+            return
+        selection, event = self._player.mark(frame)
+        self.manager.speaker.speak(mark_message(event, selection, self._player.rate))
 
     def _on_timer(self, event: wx.TimerEvent) -> None:
         was_playing = self._was_playing
