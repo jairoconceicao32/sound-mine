@@ -547,6 +547,8 @@ A seleção é o trecho entre o início e o fim marcados no player com a tecla M
 
 Quando não houver seleção, o efeito considera o áudio inteiro. Quando só o início estiver marcado, a seleção está incompleta, e o efeito é recusado com a orientação para marcar o fim ou desfazer a seleção.
 
+No menu de efeitos, cada efeito tem, logo abaixo dele, um segundo item, "*efeito* no trecho selecionado", ativado por Enter na lista ou por Shift mais a letra do efeito. Esse item aplica o efeito somente no trecho selecionado. Se não houver seleção completa, o efeito é recusado com a orientação correspondente ("Não há trecho selecionado." ou "A seleção está incompleta."), e o áudio não é alterado. A letra sem Shift continua seguindo as regras acima. A prévia toca apenas o trecho modificado, incluindo a cauda do eco e da reverberação.
+
 Todos os efeitos consideram a seleção, conforme as regras de cada efeito: o aumento e a diminuição de volume, o Fade in, o Fade out, o Eco, o Super eco, a Reverberação, a Super reverberação, a Inversão, os Graves e os Agudos. A prévia também considera a seleção (RN09).
 
 Depois que um efeito é aplicado, a seleção é apagada, seguindo a regra já adotada pelas demais operações de edição. Para aplicar outro efeito ao mesmo trecho, o usuário precisa marcar a seleção novamente.
@@ -557,12 +559,14 @@ Depois que um efeito é aplicado, a seleção é apagada, seguindo a regra já a
 - Considerar o áudio inteiro quando não houver seleção.
 - Recusar o efeito, com orientação, quando a seleção estiver incompleta.
 - Apagar a seleção depois que um efeito for aplicado.
+- Com Shift mais a letra do efeito, aplicar o efeito somente no trecho selecionado, e recusar com orientação quando não houver seleção completa.
 
 **Critérios de não aceitabilidade:**
 
 - Não exigir uma ordem específica entre o início e o fim marcados.
 - Não recusar o efeito apenas porque não existe seleção.
 - Não aplicar o efeito ao áudio inteiro quando a seleção estiver incompleta.
+- Não aplicar o efeito ao áudio inteiro quando o usuário usar Shift mais a letra do efeito.
 
 ### RN20 — Efeitos incorporados ao aplicativo
 

@@ -66,6 +66,8 @@ Reproduz o arquivo de áudio aberto no editor.
 4.2- Efeitos:
 Aqui temos as opções de efeitos disponíveis:
 
+Com início e fim marcados no player, a letra do efeito aplica o efeito no trecho selecionado; sem seleção, no áudio inteiro. Cada efeito também aparece no menu como "no trecho selecionado", logo abaixo dele, ativado por Enter ou por Shift mais a letra do efeito. Essa opção aplica o efeito somente no trecho selecionado: se não houver seleção completa, o programa avisa e não altera o áudio. A prévia toca apenas o trecho modificado.
+
 Aumentar o volume: Aumenta o volume do áudio em incrementos de 25%.
 
 Diminuir o volume: Diminui o volume do áudio em incrementos de 25%.
@@ -81,6 +83,12 @@ Super eco: Aplica o efeito de super eco no arquivo.
 Reverberação: Aplica o efeito de reverberação no áudio.
 
 Super reverberação: Aplica o efeito de super reverberação no áudio.
+
+Inverter o áudio: Toca o áudio de trás para frente. Atalho: T.
+
+Graves: Aumenta ou reduz os sons graves, de -20 a +20 dB. Use as setas para mudar de 1 em 1 dB, Page Up e Page Down para mudar de 5 em 5, e Home e End para ir aos limites. Atalho: G.
+
+Agudos: Aumenta ou reduz os sons agudos, de -20 a +20 dB, com as mesmas teclas dos Graves. Atalho: H.
 
 4.3- Remover:
 Remove um trecho do áudio.

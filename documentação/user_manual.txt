@@ -66,6 +66,8 @@ Plays the audio file opened in the editor.
 4.2- Effects:
 Here are the available effect options:
 
+With a start and an end marked in the player, the effect letter applies the effect to the selected section; without a selection, to the whole audio. Each effect also appears in the menu as "in the selected section", right below it, activated by Enter or by Shift plus the effect letter. That option applies the effect only to the selected section: if there is no complete selection, the program warns you and does not change the audio. The preview plays only the modified section.
+
 Increase volume: Increases the audio volume in 25% increments.
 
 Decrease volume: Decreases the audio volume in 25% increments.
@@ -81,6 +83,12 @@ Super echo: Applies the super echo effect to the file.
 Reverb: Applies the reverb effect to the audio.
 
 Super reverb: Applies the super reverb effect to the audio.
+
+Reverse audio: Plays the audio backwards. Shortcut: T.
+
+Bass: Boosts or cuts the low sounds, from -20 to +20 dB. Use the arrow keys to change 1 dB at a time, Page Up and Page Down to change 5 dB at a time, and Home and End to go to the limits. Shortcut: B.
+
+Treble: Boosts or cuts the high sounds, from -20 to +20 dB, with the same keys as Bass. Shortcut: H.
 
 4.3- Remove:
 Removes a section of the audio.

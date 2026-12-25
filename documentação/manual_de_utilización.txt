@@ -66,6 +66,8 @@ Reproduce el archivo de audio abierto en el editor.
 4.2- Efectos:
 Aquí tenemos las opciones de efectos disponibles:
 
+Con el inicio y el final marcados en el reproductor, la letra del efecto lo aplica al fragmento seleccionado; sin selección, a todo el audio. Cada efecto también aparece en el menú como "en el fragmento seleccionado", justo debajo de él, y se activa con Intro o con Mayúsculas más la letra del efecto. Esa opción lo aplica solamente al fragmento seleccionado: si no hay una selección completa, el programa avisa y no altera el audio. La vista previa reproduce solo el fragmento modificado.
+
 Aumentar el volumen: Aumenta el volumen del audio en incrementos del 25%.
 
 Disminuir el volumen: Disminuye el volumen del audio en incrementos del 25%.
@@ -81,6 +83,12 @@ Super eco: Aplica el efecto de super eco al archivo.
 Reverberación: Aplica el efecto de reverberación al audio.
 
 Super reverberación: Aplica el efecto de super reverberación al audio.
+
+Invertir el audio: Reproduce el audio de atrás hacia adelante. Atajo: T.
+
+Graves: Aumenta o reduce los sonidos graves, de -20 a +20 dB. Use las flechas para cambiar de 1 en 1 dB, Re Pág y Av Pág para cambiar de 5 en 5, e Inicio y Fin para ir a los límites. Atajo: G.
+
+Agudos: Aumenta o reduce los sonidos agudos, de -20 a +20 dB, con las mismas teclas de los Graves. Atajo: H.
 
 4.3- Eliminar:
 Elimina un fragmento del audio.
