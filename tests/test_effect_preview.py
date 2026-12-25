@@ -10,6 +10,7 @@ from src.models import audio_player
 from src.models.audio_edit import EditError
 from src.models.audio_output import OutputCoordinator
 from src.models.audio_player import AudioPlayer
+from src.models.selection import Selection
 from src.view.confirm_screen import ConfirmScreen
 from src.view.preview_screen import PREVIEW_END_TEXT, PreviewScreen
 from tests.test_audio_output import HEADSET, SPEAKERS, Clock, FakeBackend
@@ -57,6 +58,7 @@ class PlayerPreviewTests(unittest.TestCase):
         self.player.seek(4)
         self.player.mark()
         self.player.seek(2)
+        self.player.mark()
 
     def test_rate_is_public(self):
         self.assertEqual(self.player.rate, RATE)
@@ -79,7 +81,7 @@ class PlayerPreviewTests(unittest.TestCase):
         self.assertFalse(self.player.previewing)
         self.assertIs(self.player.data, data)
         self.assertEqual(self.player.position(), 2)
-        self.assertEqual(self.player.marked, 4)
+        self.assertEqual(self.player.selection, Selection(2 * RATE, 4 * RATE))
         self.assertFalse(self.player.has_changes)
         self.assertFalse(self.player.playing)
 
@@ -87,7 +89,7 @@ class PlayerPreviewTests(unittest.TestCase):
         self.player.start_preview(self.candidate, 0, len(self.candidate))
         self.player.seek(7)
         self.assertEqual(self.player.cursor_frame, 2 * RATE)
-        self.assertEqual(self.player.marked_frame, 4 * RATE)
+        self.assertEqual(self.player.selection.frames, (2 * RATE, 4 * RATE))
 
     def test_editing_is_refused_during_preview(self):
         self.player.start_preview(self.candidate, 0, len(self.candidate))
@@ -168,7 +170,7 @@ class PreviewFlowTests(ScreenFlowCase):
         self.assertFalse(self.player.previewing)
         self.assertTrue(self.player.has_changes)
         self.assertEqual(self.player.position(), 3)
-        self.assertIsNone(self.player.marked)
+        self.assertTrue(self.player.selection.empty)
         self.assertIs(self.manager.current, self.main_menu)
         self.assertEqual(self.finished, 1)
 

@@ -7,6 +7,7 @@ from src.controllers import effects_menu
 from src.controllers.effect_form import CONFIRM_LABEL
 from src.models.effects import equalizer, fade, volume
 from src.models.effects.catalog import EFFECTS
+from src.models.selection import INCOMPLETE
 from src.view.confirm_screen import ConfirmScreen
 from src.view.editor_screen import EditorScreen
 from src.view.preview_screen import PreviewScreen
@@ -86,6 +87,7 @@ class EffectsMenuTests(ScreenFlowCase):
         self.player.seek(2)
         self.player.mark()
         self.player.seek(6)
+        self.player.mark()
         self.letter("A")
         self.apply_preview()
         levels = self.player.levels
@@ -113,6 +115,14 @@ class EffectsMenuTests(ScreenFlowCase):
         self.assertFalse(self.player.previewing)
         self.confirm_form(duracao=3)
         self.assertIsInstance(self.manager.current, PreviewScreen)
+
+    def test_incomplete_selection_is_refused_with_guidance(self):
+        self.player.seek(2)
+        self.player.mark()
+        self.letter("A")
+        self.assertIn(f"erro [aplicar efeito]: {INCOMPLETE[0]} {INCOMPLETE[1]}", self.log)
+        self.assertIs(self.manager.current, self.screen)
+        self.assertIs(self.player.data, self.original)
 
     def gain_form(self, letter: str) -> SettingsScreen:
         self.letter(letter)

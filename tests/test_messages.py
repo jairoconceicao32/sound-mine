@@ -8,6 +8,7 @@ import wx
 
 from src.models import audio_edit
 from src.models.audio_edit import EditError
+from src.models.selection import Selection
 from src.models.audio_player import (
     NO_OUTPUT_HINT,
     NO_OUTPUT_MESSAGE,
@@ -48,9 +49,9 @@ EDIT_ERRORS = {
     "remover antes no final": lambda: audio_edit.remove_before(AUDIO, 10),
     "remover depois no final": lambda: audio_edit.remove_after(AUDIO, 10),
     "remover depois no início": lambda: audio_edit.remove_after(AUDIO, 0),
-    "remover entre sem ponto": lambda: audio_edit.remove_between(AUDIO, 3, None),
-    "remover entre no ponto": lambda: audio_edit.remove_between(AUDIO, 3, 3),
-    "remover entre tudo": lambda: audio_edit.remove_between(AUDIO, 0, 10),
+    "remover seleção sem seleção": lambda: audio_edit.remove_selection(AUDIO, Selection()),
+    "remover seleção incompleta": lambda: audio_edit.remove_selection(AUDIO, Selection(3)),
+    "remover seleção tudo": lambda: audio_edit.remove_selection(AUDIO, Selection(0, 10)),
     "cursor inválido": lambda: audio_edit.remove_before(AUDIO, 20),
     "inserir sem áudio": lambda: audio_edit.insert(AUDIO, EMPTY, 0),
     "fundo sem áudio": lambda: audio_edit.overlay(AUDIO, EMPTY, 0, 100, 30),
@@ -85,11 +86,13 @@ class MessageFormatTests(unittest.TestCase):
                 self.assertNotIn("A operação", user_message(error))
 
     def test_edit_hints_point_to_the_player(self):
-        for name in ("remover antes no início", "remover depois no final", "remover entre sem ponto",
-                     "remover entre no ponto"):
+        for name in ("remover antes no início", "remover depois no final", "remover seleção sem seleção",
+                     "remover seleção incompleta"):
             with self.subTest(name=name):
                 self.assertIn("No player", raised(EDIT_ERRORS[name]).hint)
-        self.assertIn("M", raised(EDIT_ERRORS["remover entre sem ponto"]).hint)
+        for name in ("remover seleção sem seleção", "remover seleção incompleta"):
+            with self.subTest(name=name):
+                self.assertIn("M", raised(EDIT_ERRORS[name]).hint)
 
     def test_load_errors_say_what_to_do(self):
         with tempfile.TemporaryDirectory() as folder:

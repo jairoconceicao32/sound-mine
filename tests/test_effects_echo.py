@@ -152,6 +152,7 @@ class EchoMenuTests(ScreenFlowCase):
         self.player.seek(2)
         self.player.mark()
         self.player.seek(4)
+        self.player.mark()
         self.letter("E")
         tail = echo.repetitions(0.75, echo.FEEDBACK) * round(0.3 * RATE)
         self.assertAlmostEqual(self.player.duration, 2 + tail / RATE, places=3)

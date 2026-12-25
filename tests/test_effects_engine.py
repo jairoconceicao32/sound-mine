@@ -5,6 +5,7 @@ import numpy as np
 from src.models.effects import engine
 from src.models.effects.contract import SOURCE_ASKED, SOURCE_FIXED, SOURCE_SETTINGS, EffectParameter, EffectSpec
 from src.models.effects.errors import EffectError
+from src.models.selection import INCOMPLETE, Selection
 
 RATE = 48000
 
@@ -24,20 +25,21 @@ def effect(process=halve, parameters=()) -> EffectSpec:
 
 
 class SelectionTests(unittest.TestCase):
-    def test_without_marked_point_uses_whole_audio(self):
-        self.assertEqual(engine.selection(100, 40, None), (0, 100))
+    def test_without_selection_uses_whole_audio(self):
+        self.assertEqual(engine.selection(100, Selection()), (0, 100))
 
-    def test_marked_point_at_cursor_uses_whole_audio(self):
-        self.assertEqual(engine.selection(100, 40, 40), (0, 100))
+    def test_complete_selection_is_used_in_any_order(self):
+        self.assertEqual(engine.selection(100, Selection(20, 70)), (20, 70))
+        self.assertEqual(engine.selection(100, Selection(70, 20)), (20, 70))
 
-    def test_order_does_not_matter(self):
-        self.assertEqual(engine.selection(100, 20, 70), (20, 70))
-        self.assertEqual(engine.selection(100, 70, 20), (20, 70))
+    def test_incomplete_selection_is_refused_with_guidance(self):
+        with self.assertRaises(EffectError) as raised:
+            engine.selection(100, Selection(40))
+        self.assertEqual(raised.exception.reason, INCOMPLETE[0])
 
-    def test_positions_outside_audio_are_refused(self):
-        for cursor, marked in ((-1, None), (101, None), (10, 101), (10, -1)):
-            with self.subTest(cursor=cursor, marked=marked), self.assertRaises(EffectError):
-                engine.selection(100, cursor, marked)
+    def test_selection_outside_audio_is_refused(self):
+        with self.assertRaises(EffectError):
+            engine.selection(100, Selection(10, 101))
 
 
 class ParameterValidationTests(unittest.TestCase):

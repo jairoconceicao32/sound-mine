@@ -3,6 +3,7 @@ import unittest
 import numpy as np
 
 from src.models import audio_edit
+from src.models.selection import Selection
 from src.models.effects import engine, volume
 from src.models.effects.catalog import EFFECTS
 
@@ -58,7 +59,7 @@ class MonoEditTests(unittest.TestCase):
         other = mono_audio(1)
         inserted, _ = audio_edit.insert(mono, other, RATE)
         mixed, _ = audio_edit.overlay(mono, other, RATE, 90, 40)
-        removed, _ = audio_edit.remove_between(mono, RATE, RATE * 2)
+        removed, _ = audio_edit.remove_selection(mono, Selection(RATE, RATE * 2))
         for result in (inserted, mixed, removed):
             self.assertEqual(result.shape[1], 1)
 

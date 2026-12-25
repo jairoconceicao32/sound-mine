@@ -4,6 +4,7 @@ import numpy as np
 
 from src.models import audio_edit
 from src.models.audio_edit import EditError
+from src.models.selection import INCOMPLETE, NOTHING_SELECTED, Selection
 
 
 def frames(count: int) -> np.ndarray:
@@ -41,28 +42,30 @@ class RemoveAfterTests(unittest.TestCase):
             audio_edit.remove_after(frames(10), 0)
 
 
-class RemoveBetweenTests(unittest.TestCase):
-    def test_removes_between_cursor_and_marked_point(self):
-        data, cursor = audio_edit.remove_between(frames(10), 2, 6)
+class RemoveSelectionTests(unittest.TestCase):
+    def test_removes_the_selected_range(self):
+        data, cursor = audio_edit.remove_selection(frames(10), Selection(2, 6))
         self.assertEqual(data[:, 0].tolist(), [0, 1, 6, 7, 8, 9])
         self.assertEqual(cursor, 2)
 
-    def test_order_of_points_does_not_matter(self):
-        data, cursor = audio_edit.remove_between(frames(10), 6, 2)
+    def test_end_marked_before_start_removes_the_same_range(self):
+        data, cursor = audio_edit.remove_selection(frames(10), Selection(6, 2))
         self.assertEqual(data[:, 0].tolist(), [0, 1, 6, 7, 8, 9])
         self.assertEqual(cursor, 2)
 
-    def test_missing_marked_point_is_refused(self):
-        with self.assertRaises(EditError):
-            audio_edit.remove_between(frames(10), 2, None)
+    def test_without_selection_is_refused(self):
+        with self.assertRaises(EditError) as raised:
+            audio_edit.remove_selection(frames(10), Selection())
+        self.assertEqual(raised.exception.reason, NOTHING_SELECTED[0])
 
-    def test_same_point_is_refused(self):
-        with self.assertRaises(EditError):
-            audio_edit.remove_between(frames(10), 3, 3)
+    def test_incomplete_selection_is_refused(self):
+        with self.assertRaises(EditError) as raised:
+            audio_edit.remove_selection(frames(10), Selection(3))
+        self.assertEqual(raised.exception.reason, INCOMPLETE[0])
 
     def test_whole_audio_would_empty_audio(self):
         with self.assertRaises(EditError):
-            audio_edit.remove_between(frames(10), 0, 10)
+            audio_edit.remove_selection(frames(10), Selection(0, 10))
 
 
 class InvalidCursorTests(unittest.TestCase):
@@ -72,7 +75,7 @@ class InvalidCursorTests(unittest.TestCase):
                 with self.assertRaises(EditError):
                     operation(frames(10), 11)
         with self.assertRaises(EditError):
-            audio_edit.remove_between(frames(10), 2, -1)
+            audio_edit.remove_selection(frames(10), Selection(2, 11))
 
 
 class InsertTests(unittest.TestCase):
