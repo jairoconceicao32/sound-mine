@@ -454,22 +454,3 @@ Não há trecho selecionado.=No hay ningún fragmento seleccionado.
 No player, pressione M no início e depois no fim do trecho.=En el reproductor, pulsa M al inicio y luego al final del fragmento.
 {opção} no trecho selecionado={opção} en el fragmento seleccionado
 Shift + {letra}=Shift + {letra}
-
-[Fora do catálogo]
-# Traduções de frases que não estão mais no programa. Podem ser apagadas.
-Trecho removido.=Fragmento eliminado.
-Entre o cursor e o ponto memorizado=Entre el cursor y el punto memorizado
-letra Entre o cursor e o ponto memorizado=e
-Ponto memorizado em {tempo}=Punto memorizado en {tempo}
-M: memoriza a posição atual, usada em Remover entre o cursor e o ponto memorizado.=M: memoriza la posición actual, que se utiliza en Eliminar entre el cursor y el punto memorizado.
-Espaço: tocar ou pausar   Setas para os lados: 100 milissegundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor=Espacio: reproducir o pausar   Flechas izquierda y derecha: 100 milisegundos   Home: inicio   End: final   M: memorizar punto   F2: tiempo   F3 y F4: volumen   Esc: volver al editor
-Não há um ponto memorizado.=No hay un punto memorizado.
-No player, pressione M para memorizar um ponto.=En el reproductor, presione M para memorizar un punto.
-O cursor está no ponto memorizado, então não há trecho entre os dois.=El cursor está en el punto memorizado, así que no hay fragmento entre los dos.
-No player, mova o cursor ou memorize outro ponto.=En el reproductor, mueva el cursor o memorice otro punto.
-Inverter=invertir
-letra Inverter=t
-Espaço: tocar ou pausar   Setas para os lados: 5 segundos   Home: início   End: fim   Esc: opções do efeito=Espacio: reproducir o pausar   Flechas izquierda y derecha: 5 segundos   Home: inicio   End: fin   Esc: opciones del efecto
-Seta para a esquerda: volta {segundos} segundos.=Flecha izquierda: retrocede {segundos} segundos.
-Seta para a direita: avança {segundos} segundos.=Flecha derecha: avanza {segundos} segundos.
-Espaço: tocar ou pausar   Setas para os lados: 5 segundos   Home: início   End: fim   M: memorizar ponto   F2: tempo   F3 e F4: volume   Esc: volta ao editor=Espacio: reproducir o pausar   Flechas izquierda y derecha: 5 segundos   Home: inicio   End: fin   M: memorizar punto   F2: tiempo   F3 y F4: volumen   Esc: volver al editor
