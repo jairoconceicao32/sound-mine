@@ -37,6 +37,10 @@ def fake_load(path, memory_mb, rate):
     return np.full((rate * SECONDS, 2), 0.25, dtype=np.float32), rate
 
 
+def applied_effects(player) -> dict[str, str]:
+    return {region.family: region.effect_id for region in player.effect_regions}
+
+
 def make_player(case: unittest.TestCase) -> AudioPlayer:
     outputs = OutputCoordinator(FakeBackend([HEADSET, SPEAKERS], HEADSET), Clock())
     patcher = mock.patch.object(audio_player, "AudioLoading", loading_from(fake_load))

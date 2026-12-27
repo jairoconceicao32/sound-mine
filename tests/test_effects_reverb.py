@@ -11,7 +11,7 @@ from src.models.settings import Settings
 from src.view.confirm_screen import ConfirmScreen
 from src.view.editor_screen import EditorScreen
 from src.view.preview_screen import PreviewScreen
-from tests.test_effect_preview import RATE, SECONDS, make_player
+from tests.test_effect_preview import RATE, SECONDS, applied_effects, make_player
 from tests.test_exit_flow import ScreenFlowCase, flush
 
 SMALL_RATE = 8000
@@ -217,7 +217,7 @@ class ReverbMenuTests(ScreenFlowCase):
         self.assertIn("fala: Prévia do efeito Reverberação", self.log)
         self.apply_preview()
         self.assertEqual(len(self.player.data), SECONDS * RATE + response_length(RATE, 3600) - 1)
-        self.assertEqual(self.player.effects, {"reverberacao": "reverberacao"})
+        self.assertEqual(applied_effects(self.player), {"reverberacao": "reverberacao"})
 
     def test_super_reverb_replaces_reverb(self):
         self.letter("R")
@@ -231,7 +231,7 @@ class ReverbMenuTests(ScreenFlowCase):
                                    parameters(1200, 50))
         np.testing.assert_allclose(self.player.data, expected, rtol=1e-5, atol=1e-6)
         self.assertEqual(len(self.player.data), SECONDS * RATE + response_length(RATE, 1200) - 1)
-        self.assertEqual(self.player.effects, {"reverberacao": "super_reverberacao"})
+        self.assertEqual(applied_effects(self.player), {"reverberacao": "super_reverberacao"})
 
     def test_reverb_and_echo_are_combined(self):
         self.manager.settings.echo_delay = 300

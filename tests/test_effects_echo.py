@@ -9,7 +9,7 @@ from src.models.effects.catalog import find_effect
 from src.view.confirm_screen import ConfirmScreen
 from src.view.editor_screen import EditorScreen
 from src.view.preview_screen import PreviewScreen
-from tests.test_effect_preview import RATE, SECONDS, make_player
+from tests.test_effect_preview import RATE, SECONDS, applied_effects, make_player
 from tests.test_exit_flow import ScreenFlowCase, flush
 
 SMALL_RATE = 1000
@@ -144,7 +144,7 @@ class EchoMenuTests(ScreenFlowCase):
         tail = echo.repetitions(0.75, echo.FEEDBACK) * round(0.3 * RATE)
         self.assertEqual(len(self.player.data), SECONDS * RATE + tail)
         self.assertEqual(len(self.player.levels), len(self.player.data))
-        self.assertEqual(self.player.effects, {"eco": "eco"})
+        self.assertEqual(applied_effects(self.player), {"eco": "eco"})
 
     def test_preview_with_selection_includes_tail(self):
         self.manager.settings.echo_delay = 300
@@ -172,7 +172,7 @@ class EchoMenuTests(ScreenFlowCase):
         expected, _ = engine.apply(echo.SUPER_ECHO, np.asarray(self.original), RATE, 0, len(self.original),
                                    {echo.DELAY: 300, echo.MIX: 50})
         np.testing.assert_allclose(self.player.data, expected, rtol=1e-6)
-        self.assertEqual(self.player.effects, {"eco": "super_eco"})
+        self.assertEqual(applied_effects(self.player), {"eco": "super_eco"})
 
 
 if __name__ == "__main__":

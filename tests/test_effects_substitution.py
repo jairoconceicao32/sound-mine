@@ -18,7 +18,7 @@ from src.models.effects.contract import EffectSpec
 from src.view.confirm_screen import ConfirmScreen
 from src.view.editor_screen import EditorScreen
 from src.view.preview_screen import PreviewScreen
-from tests.test_effect_preview import RATE, make_player
+from tests.test_effect_preview import RATE, applied_effects, make_player
 from tests.test_exit_flow import ScreenFlowCase, flush
 
 _app: wx.App | None = None
@@ -54,21 +54,26 @@ class PlayerRegistryTests(unittest.TestCase):
         base = self.player.before_effect(family)[0] if replacing else self.player.data
         self.player.apply_effect(np.asarray(base) * np.float32(factor), None, family, effect_id, replacing)
 
+    def state(self, family: str = "eco", effect_id: str | None = None) -> str:
+        if effect_id is None:
+            effect_id = "super_eco" if applied_effects(self.player).get(family) != "super_eco" else "eco"
+        return self.player.effect_conflict(family, effect_id, 0, len(self.player.data))[0]
+
     def test_no_family_registered_at_start(self):
-        self.assertEqual(self.player.effects, {})
-        self.assertEqual(self.player.substitution("eco"), SUBSTITUTION_NONE)
+        self.assertEqual(applied_effects(self.player), {})
+        self.assertEqual(self.state(), SUBSTITUTION_NONE)
 
     def test_effect_with_family_is_registered_and_ready_for_substitution(self):
         self.apply(1.5)
-        self.assertEqual(self.player.effects, {"eco": "eco"})
-        self.assertEqual(self.player.substitution("eco"), SUBSTITUTION_READY)
-        self.assertEqual(self.player.substitution("reverberacao"), SUBSTITUTION_NONE)
+        self.assertEqual(applied_effects(self.player), {"eco": "eco"})
+        self.assertEqual(self.state(), SUBSTITUTION_READY)
+        self.assertEqual(self.state("reverberacao", "super_reverberacao"), SUBSTITUTION_NONE)
 
     def test_substitution_does_not_stack(self):
         self.apply(1.5)
         self.apply(2.0, effect_id="super_eco", replacing=True)
         np.testing.assert_allclose(self.player.data, np.asarray(self.original) * 2.0, rtol=1e-6)
-        self.assertEqual(self.player.effects, {"eco": "super_eco"})
+        self.assertEqual(applied_effects(self.player), {"eco": "super_eco"})
         self.apply(1.5, replacing=True)
         np.testing.assert_allclose(self.player.data, np.asarray(self.original) * 1.5, rtol=1e-6)
 
@@ -78,7 +83,7 @@ class PlayerRegistryTests(unittest.TestCase):
         self.apply(1.5)
         self.apply(2.0, effect_id="super_eco", replacing=True)
         np.testing.assert_allclose(self.player.data, np.asarray(before) * 2.0, rtol=1e-6)
-        self.assertEqual(self.player.effects, {"reverberacao": "reverberacao", "eco": "super_eco"})
+        self.assertEqual(applied_effects(self.player), {"reverberacao": "reverberacao", "eco": "super_eco"})
 
     def test_any_later_change_blocks_substitution(self):
         changes = {
@@ -91,41 +96,41 @@ class PlayerRegistryTests(unittest.TestCase):
                 self.player.undo()
                 self.apply(1.5)
                 change()
-                self.assertEqual(self.player.substitution("eco"), SUBSTITUTION_NOT_LAST)
+                self.assertEqual(self.state(), SUBSTITUTION_NOT_LAST)
                 with self.assertRaises(EditError):
                     self.player.before_effect("eco")
 
-    def test_removal_keeps_family_registered(self):
+    def test_removal_keeps_the_rest_of_the_region(self):
         self.apply(1.5)
         self.player.edit(lambda data, cursor, marked: (data[RATE:], 0),
                          lambda levels, cursor, marked: levels[RATE:])
-        self.assertEqual(self.player.effects, {"eco": "eco"})
+        self.assertEqual(applied_effects(self.player), {"eco": "eco"})
 
     def test_registry_and_substitution_survive_save(self):
         self.apply(1.5)
         save(self.player)
-        self.assertEqual(self.player.effects, {"eco": "eco"})
-        self.assertEqual(self.player.substitution("eco"), SUBSTITUTION_READY)
+        self.assertEqual(applied_effects(self.player), {"eco": "eco"})
+        self.assertEqual(self.state(), SUBSTITUTION_READY)
 
     def test_undo_restores_saved_registry_without_substitution_data(self):
         self.apply(1.5)
         save(self.player)
         self.apply(1.2, "reverberacao", "reverberacao")
         self.player.undo()
-        self.assertEqual(self.player.effects, {"eco": "eco"})
-        self.assertEqual(self.player.substitution("eco"), SUBSTITUTION_NO_DATA)
+        self.assertEqual(applied_effects(self.player), {"eco": "eco"})
+        self.assertEqual(self.state(), SUBSTITUTION_NO_DATA)
 
     def test_undo_before_any_save_clears_registry(self):
         self.apply(1.5)
         self.player.undo()
-        self.assertEqual(self.player.effects, {})
+        self.assertEqual(applied_effects(self.player), {})
 
     def test_without_memory_for_the_copy_substitution_has_no_data(self):
         self.player._memory_mb = 1
         self.player._saved = self.player.data[:1]
         self.player.apply_effect(self.player.data[:RATE] * 1.5, np.full(RATE, 100, dtype=np.float32),
                                  "eco", "eco")
-        self.assertEqual(self.player.substitution("eco"), SUBSTITUTION_NO_DATA)
+        self.assertEqual(self.state(), SUBSTITUTION_NO_DATA)
 
     def test_invalid_requests_are_refused(self):
         with self.assertRaises(EditError):
@@ -178,7 +183,7 @@ class SubstitutionFlowTests(ScreenFlowCase):
         self.letter("S")
         self.press(wx.WXK_ESCAPE)
         self.assertIn("fala: Operação cancelada.", self.log)
-        self.assertEqual(self.player.effects, {"eco": "eco"})
+        self.assertEqual(applied_effects(self.player), {"eco": "eco"})
 
     def test_continue_previews_and_replaces(self):
         self.letter("E")
@@ -189,7 +194,7 @@ class SubstitutionFlowTests(ScreenFlowCase):
         self.assertIsInstance(self.manager.current, PreviewScreen)
         self.apply_preview()
         np.testing.assert_allclose(self.player.data, np.asarray(self.original) * 2.0, rtol=1e-6)
-        self.assertEqual(self.player.effects, {"eco": "super_eco"})
+        self.assertEqual(applied_effects(self.player), {"eco": "super_eco"})
         self.assertIs(self.manager.current, self.menu_screen)
 
     def test_not_applying_the_new_effect_keeps_previous(self):
@@ -203,17 +208,17 @@ class SubstitutionFlowTests(ScreenFlowCase):
         self.press(wx.WXK_DOWN)
         self.press(wx.WXK_RETURN)
         self.assertIs(self.player.data, data)
-        self.assertEqual(self.player.effects, {"eco": "eco"})
+        self.assertEqual(applied_effects(self.player), {"eco": "eco"})
 
     def assert_refused(self, key: str, label: str) -> None:
         data = self.player.data
-        effects = self.player.effects
+        effects = applied_effects(self.player)
         self.log.clear()
         self.letter(key)
         self.assertIn(f"fala: {effects_menu.already_applied_message(label)}", self.log)
         self.assertIs(self.manager.current, self.menu_screen)
         self.assertIs(self.player.data, data)
-        self.assertEqual(self.player.effects, effects)
+        self.assertEqual(applied_effects(self.player), effects)
 
     def test_same_effect_is_refused(self):
         for key, label in (("E", "Eco"), ("R", "Reverberação")):
@@ -228,12 +233,14 @@ class SubstitutionFlowTests(ScreenFlowCase):
         self.apply_preview()
         self.assert_refused("E", "Eco")
 
-    def test_same_effect_is_refused_without_substitution_data(self):
+    def test_same_effect_in_the_saved_version_is_refused_without_undo_guidance(self):
         self.letter("E")
         self.apply_preview()
         save(self.player)
-        self.player.undo()
-        self.assert_refused("E", "Eco")
+        self.log.clear()
+        self.letter("E")
+        self.assertIn(f"fala: {effects_menu.already_saved_message('Eco')}", self.log)
+        self.assertIs(self.manager.current, self.menu_screen)
 
     def test_same_effect_can_be_applied_after_undo(self):
         self.letter("E")

@@ -386,7 +386,7 @@ class PlayerDiskTests(unittest.TestCase):
         with mock.patch.object(audio_player, "system_room_bytes", return_value=-1):
             player.apply_effect(self.small_change(player), player.levels, "eco", "eco")
         self.assertIsNone(player._saved)
-        self.assertEqual(player.substitution("eco"), audio_player.SUBSTITUTION_NO_DATA)
+        self.assertEqual(player.effect_conflict("eco", "super_eco", 0, len(player.data))[0], audio_player.SUBSTITUTION_NO_DATA)
         player.undo()
         self.assertEqual(self.loads, 2)
         np.testing.assert_array_equal(np.asarray(player.data), fake_load(None, 0, RATE)[0])
@@ -395,7 +395,7 @@ class PlayerDiskTests(unittest.TestCase):
         player = self.player(True)
         player.apply_effect(self.small_change(player), player.levels, "eco", "eco")
         self.assertIsNotNone(player._saved)
-        self.assertEqual(player.substitution("eco"), audio_player.SUBSTITUTION_READY)
+        self.assertEqual(player.effect_conflict("eco", "super_eco", 0, len(player.data))[0], audio_player.SUBSTITUTION_READY)
 
     def test_unchecked_never_releases_copies_after_effect(self):
         player = self.player(False)
