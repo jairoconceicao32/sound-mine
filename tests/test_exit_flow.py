@@ -19,6 +19,8 @@ def setUpModule() -> None:
 
 
 class FakeSpeaker:
+    screen_reader_active = True
+
     def __init__(self, log: list[str]) -> None:
         self._log = log
 

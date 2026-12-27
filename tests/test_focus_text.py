@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 import wx
 
@@ -11,7 +12,7 @@ from src.view.keys import Command, KeyCommand
 from src.view.list_screen import ListScreen
 from src.view.menu_screen import MenuScreen
 from src.view.screen import Screen
-from src.view.settings_screen import SettingsScreen
+from src.view.settings_screen import ANNOUNCE_DELAY_MS, SettingsScreen
 from tests.test_help_tips import FakeAnnouncer, FakeSounds, FakeSpeaker, flush
 
 TITLE = "Sound Mine teste"
@@ -82,6 +83,29 @@ class FocusTextTest(unittest.TestCase):
         self.assertEqual(self.exposed()[0], form.text_of(form.current()))
         self.manager.pop()
         self.assert_title()
+
+    def move_back_from_button(self, reader: bool) -> tuple[SettingsScreen, mock.Mock, mock.Mock]:
+        self.push_menu()
+        screen = SettingsScreen(self.manager.parent, self.manager, build_settings_form(self.manager))
+        self.manager.push(screen)
+        screen.handle_command(KeyCommand(Command.NEXT_FIELD))
+        screen.handle_command(KeyCommand(Command.NEXT_FIELD))
+        self.manager.speaker = mock.Mock(screen_reader_active=reader)
+        with mock.patch("src.view.settings_screen.wx.CallLater") as later:
+            screen.handle_command(KeyCommand(Command.PREV_FIELD))
+        return screen, self.manager.speaker, later
+
+    def test_screen_reader_announces_field_after_native_control_alone(self):
+        screen, speaker, later = self.move_back_from_button(reader=True)
+        self.assertTrue(self.exposed()[0].startswith("Idioma: "))
+        later.assert_not_called()
+        speaker.speak.assert_not_called()
+        screen.handle_command(KeyCommand(Command.PREV_FIELD))
+        speaker.speak.assert_called_once_with("Guia: Geral")
+
+    def test_program_speaks_field_after_native_control_without_screen_reader(self):
+        screen, speaker, later = self.move_back_from_button(reader=False)
+        later.assert_called_once_with(ANNOUNCE_DELAY_MS, screen._speak_current)
 
     def push_list(self, main_menu: bool = False) -> ListScreen:
         items = [ListItem("Menu principal: completa", lambda: None), ListItem("Voltar", lambda: None)]

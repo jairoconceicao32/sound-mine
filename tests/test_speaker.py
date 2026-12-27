@@ -64,6 +64,18 @@ class SpeakerTests(unittest.TestCase):
         self.assertEqual(self.nvda.calls, [("speak", "Abrir arquivo", True)])
         self.assertEqual(self.workers, [])
 
+    def test_screen_reader_active(self):
+        for output, expected in ((self.nvda, True), (self.sapi, False), (None, False)):
+            with self.subTest(saida=output):
+                speaker, _ = make_speaker(output, self.workers)
+                self.assertIs(speaker.screen_reader_active, expected)
+
+    def test_screen_reader_query_failure_is_logged(self):
+        speaker, auto = make_speaker(self.nvda, self.workers)
+        auto.get_first_available_output = mock.Mock(side_effect=OSError)
+        with self.assertLogs("src.view.speaker", "WARNING"):
+            self.assertFalse(speaker.screen_reader_active)
+
     def test_windows_voice_goes_through_one_worker(self):
         speaker, _ = make_speaker(self.sapi, self.workers)
         speaker.speak("um")

@@ -20,6 +20,8 @@ def setUpModule() -> None:
 
 
 class FakeSpeaker:
+    screen_reader_active = True
+
     def speak(self, text: str, interrupt: bool = True) -> None:
         pass
 
