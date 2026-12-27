@@ -354,10 +354,10 @@ class SettingsScreen(Screen):
         after_native = self._show_native()
         if self._native_control() is not None:
             return
-        if after_native:
-            wx.CallLater(ANNOUNCE_DELAY_MS, self._speak_current)
-        else:
+        if not after_native:
             self._speak_current()
+        elif not self.manager.speaker.screen_reader_active:
+            wx.CallLater(ANNOUNCE_DELAY_MS, self._speak_current)
 
     def _on_value_changed(self, changed: bool) -> None:
         if not changed:

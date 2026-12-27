@@ -84,6 +84,17 @@ class Speaker:
     def available(self) -> bool:
         return self._output is not None
 
+    @property
+    def screen_reader_active(self) -> bool:
+        if self._output is None:
+            return False
+        try:
+            current = self._output.get_first_available_output()
+        except Exception as error:
+            logger.warning("Falha ao consultar o leitor de tela (%s).", type(error).__name__)
+            return False
+        return current is not None and not self._is_sapi(current)
+
     def speak(self, text: str, interrupt: bool = True) -> None:
         if self._output is None or not text:
             return
@@ -99,11 +110,14 @@ class Speaker:
             logger.warning("Falha ao falar pelo leitor de tela (%s).", type(error).__name__)
 
     def _target(self, output):
-        if self._sapi_class is None or not isinstance(output, self._sapi_class):
+        if not self._is_sapi(output):
             return output
         if self._worker is None:
             self._worker = self._worker_factory()
         return self._worker
+
+    def _is_sapi(self, output) -> bool:
+        return self._sapi_class is not None and isinstance(output, self._sapi_class)
 
     @staticmethod
     def _silence(output) -> None:
