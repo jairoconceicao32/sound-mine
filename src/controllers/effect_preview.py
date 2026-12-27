@@ -44,7 +44,8 @@ def effect_options(label: str, on_apply: Callable[[], None], on_discard: Callabl
 
 def open_preview(manager, player, label: str, candidate: np.ndarray, start: int, end: int,
                  on_finish: Callable[[], None] | None = None, levels: np.ndarray | None = None,
-                 family: str | None = None, effect_id: str | None = None, replacing: bool = False) -> bool:
+                 family: str | None = None, effect_id: str | None = None, replacing: bool = False,
+                 region: tuple[int, int] | None = None) -> bool:
     with log_operation(APPLY_EFFECT):
         try:
             player.start_preview(candidate, start, end)
@@ -67,7 +68,7 @@ def open_preview(manager, player, label: str, candidate: np.ndarray, start: int,
         player.stop_preview()
         with log_operation(APPLY_EFFECT):
             try:
-                player.apply_effect(candidate, levels, family, effect_id, replacing)
+                player.apply_effect(candidate, levels, family, effect_id, replacing, region)
             except EditError as error:
                 manager.announcer.error(user_message(error), APPLY_EFFECT, error)
                 finish()

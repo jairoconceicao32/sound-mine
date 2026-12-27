@@ -14,13 +14,21 @@ from src.controllers.menu_model import LetterMode, Menu, MenuItem
 from src.models.app_log import operation as log_operation
 from src.models.audio_buffer import StorageError
 from src.models.audio_edit import EditError
-from src.models.audio_player import SUBSTITUTION_NO_DATA, SUBSTITUTION_NONE, SUBSTITUTION_NOT_LAST
+from src.models.audio_player import (
+    REPEATED,
+    REPEATED_PARTS,
+    REPEATED_SAVED,
+    SUBSTITUTION_NO_DATA,
+    SUBSTITUTION_NONE,
+    SUBSTITUTION_NOT_LAST,
+    SUBSTITUTION_PARTIAL,
+)
 from src.models.audio_save import SaveCanceled
 from src.models.effects import engine, progress, volume
 from src.models.effects.catalog import EFFECTS, find_effect
 from src.models.effects.contract import SOURCE_ASKED, SOURCE_SETTINGS, EffectSpec
 from src.models.effects.errors import INTERNAL_ERROR, EffectError
-from src.models.errors import APPLY_EFFECT, user_message
+from src.models.errors import APPLY_EFFECT, UNDO, user_message
 from src.models.save_feedback import percent
 from src.models.selection import INCOMPLETE, NOTHING_SELECTED
 from src.models.save_task import SaveTask
@@ -36,6 +44,8 @@ COMPUTE_SHARE = 0.95
 TITLE = N_("Qual efeito")
 QUESTION = N_("Qual sua opção?")
 SUBSTITUTION_TITLE = N_("Substituir efeito")
+UNDO_TITLE = N_("Efeito já aplicado em trechos")
+UNDO_LABEL = N_("Desfazer")
 CONTINUE_LABEL = N_("Continuar")
 CANCEL_LABEL = N_("Cancelar")
 VOLUME_ITEMS = (
@@ -85,6 +95,29 @@ def already_applied_message(label: str) -> str:
                      "Para aplicá-lo outra vez, desfaça a modificação.", efeito=_(label))
 
 
+def already_applied_to_region_message(label: str) -> str:
+    return formatted("O efeito {efeito} já foi aplicado neste trecho ou em parte dele e não pode ser aplicado novamente. "
+                     "Para aplicá-lo outra vez, desfaça a modificação.", efeito=_(label))
+
+
+def already_saved_message(label: str) -> str:
+    return formatted("O efeito {efeito} já foi aplicado aqui, no todo ou em parte, e está na última versão salva. "
+                     "Por isso, não pode ser desfeito nem aplicado novamente. "
+                     "Você pode aplicá-lo em um trecho que ainda não tenha o efeito.", efeito=_(label))
+
+
+def undo_question(label: str) -> str:
+    return formatted("O efeito {efeito} já foi aplicado em trechos deste áudio. Para aplicá-lo no áudio inteiro, "
+                     "é preciso desfazer as alterações e recuperar a última versão salva. "
+                     "Todas as alterações feitas depois dela serão perdidas, inclusive cortes e outros efeitos. "
+                     "Deseja desfazer?", efeito=_(label))
+
+
+def undone_message(label: str) -> str:
+    return formatted("Última versão salva recuperada. O efeito {efeito} já pode ser aplicado no áudio inteiro.",
+                     efeito=_(label))
+
+
 def conflict_question(previous: str, new: str) -> str:
     return formatted("Este áudio já possui o efeito {anterior} aplicado. "
                      "Para utilizar {novo}, será necessário substituir o efeito existente.",
@@ -96,6 +129,12 @@ def not_last_error(previous: str, new: str) -> EffectError:
                                  anterior=_(previous)),
                        formatted("Para aplicar {novo}, desfaça as alterações feitas depois do efeito {anterior}.",
                                  novo=_(new), anterior=_(previous)))
+
+
+def partial_error(previous: str, new: str) -> EffectError:
+    return EffectError(formatted("O efeito {anterior} já foi aplicado em parte deste trecho.", anterior=_(previous)),
+                       formatted("Para substituí-lo por {novo}, selecione todo o trecho em que ele foi aplicado. "
+                                 "Você também pode escolher um trecho sem ele.", novo=_(new)))
 
 
 def no_data_error(previous: str) -> EffectError:
@@ -218,7 +257,8 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
             with progress.stage(0.0, COMPUTE_SHARE), stored():
                 candidate, effect_end = engine.apply(effect, base, rate, start, end, values)
                 levels = volume.extend_levels(base_levels, len(candidate))
-            return prepared(candidate, levels), start, effect_end, levels
+            region = (0, len(candidate)) if (start, end) == (0, len(base)) else (start, end)
+            return prepared(candidate, levels), start, effect_end, levels, region
 
         run(effect.label, compute, on_result)
 
@@ -233,10 +273,10 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
                 return
 
         def preview(result) -> None:
-            candidate, start, end, levels = result
+            candidate, start, end, levels, region = result
             open_preview(manager, player, effect.label, candidate, start, end, levels=levels,
                          family=effect.family, effect_id=effect.effect_id if effect.family else None,
-                         replacing=replacing)
+                         replacing=replacing, region=region)
 
         values = {parameter.name: getattr(manager.settings, parameter.name)
                   for parameter in effect.parameters if parameter.source == SOURCE_SETTINGS}
@@ -276,17 +316,56 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
             initial_index=1,
         )))
 
+    def ask_undo(effect: EffectSpec) -> None:
+        def undo() -> None:
+            with log_operation(UNDO):
+                try:
+                    player.undo()
+                except EditError as error:
+                    manager.announcer.error(user_message(error), UNDO, error)
+                    wx.CallAfter(manager.pop)
+                    return
+            manager.announcer.done(undone_message(effect.label))
+            wx.CallAfter(manager.pop)
+
+        def cancel() -> None:
+            def back() -> None:
+                manager.pop()
+                manager.speaker.speak(_(CANCELED_MESSAGE))
+            wx.CallAfter(back)
+
+        manager.push(ConfirmScreen(manager.parent, manager, Confirmation(
+            title=UNDO_TITLE,
+            question=undo_question(effect.label),
+            options=(ConfirmOption(UNDO_LABEL, undo), ConfirmOption(CANCEL_LABEL, cancel)),
+            on_cancel=cancel,
+            initial_index=1,
+        )))
+
     def start_effect(effect: EffectSpec) -> None:
         if effect.family is None:
             run_effect(effect, replacing=False)
             return
-        state = player.substitution(effect.family)
+        with log_operation(APPLY_EFFECT):
+            try:
+                start, end = selection()
+            except EffectError as error:
+                fail(error)
+                return
+        state, previous_id = player.effect_conflict(effect.family, effect.effect_id, start, end)
         if state == SUBSTITUTION_NONE:
             run_effect(effect, replacing=False)
             return
-        previous_id = player.effects[effect.family]
-        if previous_id == effect.effect_id:
-            manager.speaker.speak(already_applied_message(effect.label))
+        if state == REPEATED_PARTS:
+            ask_undo(effect)
+            return
+        if state == REPEATED_SAVED:
+            manager.speaker.speak(already_saved_message(effect.label))
+            return
+        if state == REPEATED:
+            whole = (start, end) == (0, len(player.data))
+            message = already_applied_message if whole else already_applied_to_region_message
+            manager.speaker.speak(message(effect.label))
             return
         previous = label_of(previous_id)
         if state == SUBSTITUTION_NOT_LAST:
@@ -295,6 +374,9 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
         elif state == SUBSTITUTION_NO_DATA:
             with log_operation(APPLY_EFFECT):
                 fail(no_data_error(previous))
+        elif state == SUBSTITUTION_PARTIAL:
+            with log_operation(APPLY_EFFECT):
+                fail(partial_error(previous, effect.label))
         else:
             ask_substitution(effect, previous)
 

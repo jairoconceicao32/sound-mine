@@ -14,6 +14,7 @@ from src.models.audio_edit import INTERNAL_ERROR, EditError
 from src.models.audio_output import OutputStatus
 from src.models.audio_save import Progress, save_audio
 from src.models.audio_track import BLOCK_FRAMES, AudioTrack, distinct_bytes, flush, on_disk, spilled
+from src.models.effects.regions import EffectRegion, Regions, follow
 from src.models.effects.volume import extend_levels, is_original, level_bytes, original_levels
 from src.models.errors import MEMORY_HINT, SoundMineError, memory_hint
 from src.models.memory_budget import memory_limit_bytes, system_room_bytes
@@ -46,6 +47,10 @@ SUBSTITUTION_NONE = "none"
 SUBSTITUTION_READY = "ready"
 SUBSTITUTION_NOT_LAST = "not_last"
 SUBSTITUTION_NO_DATA = "no_data"
+SUBSTITUTION_PARTIAL = "partial"
+REPEATED = "repeated"
+REPEATED_PARTS = "repeated_parts"
+REPEATED_SAVED = "repeated_saved"
 
 
 class AudioLoadError(SoundMineError):
@@ -365,11 +370,12 @@ class AudioPlayer:
         self._load_watchers: list[Callable[[AudioLoadError | None], None]] = []
         self._levels = original_levels(0)
         self._saved_levels = self._levels
-        self._effects: dict[str, str] = {}
-        self._saved_effects = self._effects
-        self._last_family: str | None = None
-        self._saved_last_family: str | None = None
-        self._before_effect: tuple[AudioTrack, np.ndarray, dict[str, str]] | None = None
+        self._regions: Regions = ()
+        self._saved_regions = self._regions
+        self._next_mark = 0
+        self._last_region: EffectRegion | None = None
+        self._saved_last_region: EffectRegion | None = None
+        self._before_effect: tuple[AudioTrack, np.ndarray, Regions] | None = None
         if not outputs.register(self):
             outputs.unregister(self)
             self._loading.cancel()
@@ -584,28 +590,34 @@ class AudioPlayer:
                 with audio_buffer.allocating(allocation):
                     data, cursor = operation(self._data, self._frame, self._selection)
                     if levels_operation is None:
-                        levels = self._levels
+                        levels, regions = self._levels, self._regions
                     else:
                         levels = levels_operation(self._levels, self._frame, self._selection)
+                        regions = follow(self._regions, len(self._data),
+                                         lambda track: levels_operation(track, self._frame, self._selection))
             except StorageError as error:
                 raise EditError(error.reason, error.hint) from None
             levels = _levels_track(levels, len(data))
             data, _ = self._fitted(AudioTrack.wrap(data), levels, self._data)
             self._data = data
             self._levels = levels
+            self._regions = regions
             self._frame = cursor
             self._selection = Selection()
-            self._last_family = None
+            self._last_region = None
             self._before_effect = None
 
     def apply_effect(self, candidate: "AudioTrack | np.ndarray", levels: "AudioTrack | np.ndarray | None" = None,
                      family: str | None = None, effect_id: str | None = None,
-                     replacing: bool = False) -> None:
+                     replacing: bool = False, region: tuple[int, int] | None = None) -> None:
         self.wait_loaded()
         with self._lock:
             if self._preview is not None or (family is None) != (effect_id is None):
                 raise EditError(*INTERNAL_ERROR)
-            if replacing and (family is None or self._last_family != family or self._before_effect is None):
+            if replacing and (family is None or self._last_of(family) is None or self._before_effect is None):
+                raise EditError(*INTERNAL_ERROR)
+            start, end = (0, len(candidate)) if region is None else region
+            if family is not None and not 0 <= start < end <= len(candidate):
                 raise EditError(*INTERNAL_ERROR)
             levels = _levels_track(self._levels if levels is None else levels, len(candidate))
             candidate = AudioTrack.wrap(candidate)
@@ -614,10 +626,11 @@ class AudioPlayer:
             limit = self._memory_limit()
             crowded = self._windows_crowded()
             before = self._before_effect if replacing else None
+            regions = before[2] if replacing else self._regions
             if family is not None and not replacing and not crowded:
                 kept = distinct_bytes(self._saved, candidate, self._data) + level_bytes(levels) + level_bytes(self._levels)
                 if kept <= limit:
-                    before = (self._data, self._levels, dict(self._effects))
+                    before = (self._data, self._levels, self._regions)
             if crowded and self._saved is not None and distinct_bytes(self._saved, candidate) > distinct_bytes(candidate):
                 self._saved = None
             self._playing = False
@@ -625,9 +638,12 @@ class AudioPlayer:
             self._levels = levels
             self._frame = min(self._frame, len(candidate))
             self._selection = Selection()
+            self._last_region = None
             if family is not None:
-                self._effects = {**self._effects, family: effect_id}
-            self._last_family = family
+                self._next_mark += 1
+                self._last_region = EffectRegion(self._next_mark, family, effect_id, start, end)
+                regions = (*regions, self._last_region)
+            self._regions = regions
             self._before_effect = before
 
     @property
@@ -637,24 +653,53 @@ class AudioPlayer:
             return self._levels
 
     @property
-    def effects(self) -> dict[str, str]:
+    def effect_regions(self) -> Regions:
         with self._lock:
-            return dict(self._effects)
+            return self._regions
 
-    def substitution(self, family: str) -> str:
+    def _last_of(self, family: str) -> EffectRegion | None:
+        last = self._last_region
+        return last if last is not None and last.family == family else None
+
+    def _is_saved(self, region: EffectRegion) -> bool:
+        return any(saved.mark == region.mark for saved in self._saved_regions)
+
+    def effect_conflict(self, family: str, effect_id: str, start: int, end: int) -> tuple[str, str | None]:
+        self.wait_loaded()
         with self._lock:
-            if family not in self._effects:
-                return SUBSTITUTION_NONE
-            if self._last_family != family:
-                return SUBSTITUTION_NOT_LAST
+            found = [region for region in self._regions
+                     if region.family == family and region.overlaps(start, end)]
+            if not found:
+                return SUBSTITUTION_NONE, None
+            same = [region for region in found if region.effect_id == effect_id]
+            if same:
+                return self._repetition(same, start, end), effect_id
+            last = self._last_of(family)
+            earlier = next((region for region in found if region != last), None)
+            if earlier is not None:
+                return SUBSTITUTION_NOT_LAST, earlier.effect_id
             if self._before_effect is None:
-                return SUBSTITUTION_NO_DATA
-            return SUBSTITUTION_READY
+                return SUBSTITUTION_NO_DATA, last.effect_id
+            if not last.inside(start, end):
+                return SUBSTITUTION_PARTIAL, last.effect_id
+            return SUBSTITUTION_READY, last.effect_id
+
+    def _repetition(self, same: list[EffectRegion], start: int, end: int) -> str:
+        if any(self._is_saved(region) for region in same):
+            return REPEATED_SAVED
+        whole = start == 0 and end == len(self._data)
+        if not whole or any(region.covers(start, end) for region in same):
+            return REPEATED
+        first = same[0]
+        if any((saved.family, saved.effect_id) == (first.family, first.effect_id)
+               for saved in self._saved_regions):
+            return REPEATED_SAVED
+        return REPEATED_PARTS
 
     def before_effect(self, family: str) -> tuple[np.ndarray, np.ndarray]:
         self.wait_loaded()
         with self._lock:
-            if self._last_family != family or self._before_effect is None:
+            if self._last_of(family) is None or self._before_effect is None:
                 raise EditError(*INTERNAL_ERROR)
             data, levels, _ = self._before_effect
             return data, levels
@@ -672,13 +717,13 @@ class AudioPlayer:
         with self._lock:
             self._playing = False
             data, rate, levels = self._data, self._rate, self._levels
-            effects, last_family = self._effects, self._last_family
+            regions, last_region = self._regions, self._last_region
         saved_rate = save_audio(data, rate, path, file_format, channel, sample_rate, progress)
         with self._lock:
             self._saved = data
             self._saved_levels = levels
-            self._saved_effects = effects
-            self._saved_last_family = last_family
+            self._saved_regions = regions
+            self._saved_last_region = last_region
             if self._before_effect is not None and on_disk(self._before_effect[0]):
                 self._before_effect = None
             self.path = path
@@ -698,8 +743,8 @@ class AudioPlayer:
             self._playing = False
             self._data = saved
             self._levels = self._saved_levels
-            self._effects = self._saved_effects
-            self._last_family = self._saved_last_family
+            self._regions = self._saved_regions
+            self._last_region = self._saved_last_region
             self._before_effect = None
             self._frame = min(self._frame, len(self._data))
             self._selection = Selection()
@@ -715,8 +760,8 @@ class AudioPlayer:
             self._data = EMPTY_AUDIO
             self._levels = original_levels(0)
             self._restore_levels = self._saved_levels
-            self._effects = self._saved_effects
-            self._last_family = self._saved_last_family
+            self._regions = self._saved_regions
+            self._last_region = self._saved_last_region
             self._before_effect = None
             self._selection = Selection()
             self._loading = loading
