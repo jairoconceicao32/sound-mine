@@ -135,6 +135,9 @@ class SettingsScreen(Screen):
     def focus_target(self) -> wx.Window | None:
         return self._native_control()
 
+    def focus_text(self) -> str | None:
+        return self._form.text_of(self._form.current())
+
     def help_lines(self) -> list[str]:
         return [_(line) for line in self._form.help_lines]
 

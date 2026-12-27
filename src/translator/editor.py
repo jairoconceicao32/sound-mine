@@ -91,7 +91,7 @@ class TranslationEditor:
         self._code_info: tuple[list[list[str]], dict[str, str]] | None = None
 
     def start(self) -> None:
-        self.manager.push(ListScreen(self.manager.parent, self.manager, self._main_list()))
+        self.manager.push(ListScreen(self.manager.parent, self.manager, self._main_list(), main_menu=True))
 
     def has_source(self) -> bool:
         return self._source_folder.is_dir()

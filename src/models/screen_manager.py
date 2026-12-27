@@ -51,7 +51,7 @@ class ScreenManager:
         self._container = NoFocusPanel(self._key_panel)
         self._sizer = wx.BoxSizer(wx.VERTICAL)
         self._container.SetSizer(self._sizer)
-        self._focus_sink = FocusSink(self._key_panel)
+        self._focus_sink = FocusSink(self._key_panel, self._focus_text)
         panel_sizer = wx.BoxSizer(wx.VERTICAL)
         panel_sizer.Add(self._focus_sink, 0)
         panel_sizer.Add(self._container, 1, wx.EXPAND)
@@ -157,6 +157,9 @@ class ScreenManager:
         self._key_panel.Layout()
         self.focus_window()
         screen.on_activate()
+
+    def _focus_text(self) -> str | None:
+        return self.current.focus_text() if self.current is not None else None
 
     def _focus_now(self) -> None:
         if not self._frame or self._frame.IsBeingDeleted():

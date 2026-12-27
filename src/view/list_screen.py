@@ -13,9 +13,10 @@ logger = logging.getLogger(__name__)
 
 
 class ListScreen(Screen):
-    def __init__(self, parent: wx.Window, manager, model: ListModel) -> None:
+    def __init__(self, parent: wx.Window, manager, model: ListModel, main_menu: bool = False) -> None:
         super().__init__(parent, manager)
         self._model = model
+        self._main_menu = main_menu
         self._view = MenuView(self)
 
         sizer = wx.BoxSizer(wx.VERTICAL)
@@ -62,6 +63,11 @@ class ListScreen(Screen):
             case _:
                 return False
         return True
+
+    def focus_text(self) -> str | None:
+        if self._main_menu or not self._model.items:
+            return None
+        return self._model.current().label
 
     def help_lines(self) -> list[str]:
         return [
