@@ -76,7 +76,7 @@ O processamento deverá preservar a qualidade do áudio, evitando distorções d
 
 **Decisões de implementação (aprovadas em 25/12/2026)**
 
-- **Famílias:** Equalização é o nome do grupo. Para a compatibilidade entre efeitos (RN14 e RN15 do sistema de efeitos), Graves e Agudos têm cada um a sua família. Assim, os dois podem ser aplicados no mesmo áudio. Aplicar novamente o mesmo ajuste é recusado como aplicação repetida (RN15); para mudar o valor, o usuário desfaz a modificação e aplica de novo. Com isso, o mesmo ajuste nunca se acumula, e o teto de -20 dB a +20 dB é respeitado.
+- **Famílias:** Equalização é o nome do grupo. Para a compatibilidade entre efeitos (RN14 e RN15 do sistema de efeitos), Graves e Agudos têm cada um a sua família. Assim, os dois podem ser aplicados no mesmo áudio. Aplicar novamente o mesmo ajuste em um trecho que já o tenha, no todo ou em parte, é recusado como aplicação repetida (RN15); para mudar o valor, o usuário desfaz a modificação e aplica de novo. Com isso, o mesmo ajuste nunca se acumula, e o teto de -20 dB a +20 dB é respeitado.
 - **Frequências:** os graves são ajustados abaixo de 100 Hz e os agudos acima de 3000 Hz, com filtros de prateleira (shelving), os mesmos do SoX e do FFmpeg.
 - **Clipping:** quando o reforço levaria o pico acima do limite digital, o trecho processado é normalizado, conforme a RN17 do sistema de efeitos. O ajuste não é recusado. Por isso, com reforço alto, o trecho pode soar mais baixo que o restante do áudio.
 - **Bordas:** quando o ajuste é aplicado a um trecho selecionado, há uma transição curta (15 ms) dentro do trecho, nas duas bordas, para evitar estalos.

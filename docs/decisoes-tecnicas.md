@@ -365,6 +365,12 @@ O editor (RN02, RN02.1 a RN02.4 e RN03) foi desenvolvido primeiro como um protó
 
 **Alteração em `keys.py`:** foram acrescentados os comandos `TIME` (F2), `VOLUME_DOWN` (F3) e `VOLUME_UP` (F4). Nas telas que não os utilizam, a tecla segue sem efeito.
 
+**Registro dos efeitos por trecho:** o `AudioPlayer` guarda um `EffectRegion` (`src/models/effects/regions.py`) para cada efeito com família, com o identificador do efeito, o início e o fim em quadros e uma marca própria. As regras estão na RN14, na RN15 e na RN16 de `docs/regras_negocio_efeitos.md`.
+
+- `effect_conflict` compara o trecho escolhido com os registrados e devolve a situação: livre, repetido, repetido em trechos, repetido na versão salva ou uma das situações de substituição.
+- Nas edições, `follow` monta uma faixa de marcação para cada trecho e aplica nela a mesma operação usada nos níveis de volume. Assim, uma edição nova que já ajuste os níveis ajusta também o registro, sem código próprio.
+- A marca do trecho é mantida depois das edições. É por ela que o programa sabe se o efeito está na última versão salva e, portanto, não pode ser desfeito.
+
 ## DT08 — Player de áudio
 
 O player usa o **PyAV** (FFmpeg) para ler o arquivo e a **sounddevice** para tocar.

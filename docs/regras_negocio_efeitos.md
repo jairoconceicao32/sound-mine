@@ -381,35 +381,40 @@ O limite da escala e a proteção contra clipping são controles diferentes. O l
 
 Os efeitos são organizados em famílias para controlar a compatibilidade entre eles. O Eco e o Super eco pertencem à família Eco. A Reverberação e a Super reverberação pertencem à família Reverberação. Graves e Agudos formam o grupo Equalização, mas cada um tem a sua própria família de compatibilidade (família Graves e família Agudos), para que os dois possam ser aplicados no mesmo áudio (`docs/regras_negocio_marcacoes_equalizacao.md`, RN02).
 
-Efeitos da mesma família não podem ser acumulados sem a remoção ou a substituição do efeito anterior, conforme a RN15. Quando o usuário tenta aplicar novamente o mesmo efeito, a aplicação é recusada, conforme a RN15.
+Efeitos da mesma família não podem ser acumulados no mesmo trecho sem a remoção ou a substituição do efeito anterior, conforme a RN15. Quando o usuário tenta aplicar novamente o mesmo efeito em um trecho que já o recebeu, no todo ou em parte, a aplicação é recusada, conforme a RN15.
 
 Efeitos de famílias diferentes podem ser combinados, desde que o processamento seja tecnicamente seguro.
 
 A escala de volume (RN13) resolve os incrementos e os limites de ganho, mas não substitui a regra de compatibilidade entre efeitos da mesma família. São responsabilidades diferentes.
 
-A presença de um efeito da família é controlada no áudio inteiro, mesmo que o efeito tenha sido aplicado somente a um trecho selecionado. Assim, se o áudio possuir um Eco aplicado em um trecho, a aplicação de qualquer efeito da família Eco em outro trecho também depende da substituição definida na RN15. A mesma regra vale para a família Reverberação.
+A presença de um efeito da família é controlada por trecho. Assim, se o áudio possuir um Eco em um trecho, o Eco ou o Super eco podem ser aplicados em outro trecho, e a aplicação anterior é preservada. O conflito só existe quando o novo trecho coincide, no todo ou em parte, com um trecho que já tem um efeito da família. Trechos encostados, em que um começa onde o outro termina, não têm conflito. A regra vale para as famílias Eco, Reverberação, Graves e Agudos.
+
+O trecho do efeito é o trecho selecionado. A cauda do eco e da reverberação que continua depois dele não conta como parte do trecho. Quando o efeito é aplicado ao áudio inteiro, o trecho é o áudio inteiro, incluindo a cauda que o deixou mais longo.
 
 **Critérios de aceitabilidade:**
 
-- Reconhecer, pelo registro dos efeitos (RN16), quando o áudio já possui um efeito da mesma família.
+- Reconhecer, pelo registro dos efeitos (RN16), quando o trecho escolhido já possui um efeito da mesma família, no todo ou em parte.
+- Permitir efeitos da mesma família em trechos diferentes do áudio, preservando as aplicações anteriores.
 - Permitir a combinação de efeitos de famílias diferentes, desde que o processamento seja tecnicamente seguro.
 - Preservar os efeitos anteriormente confirmados quando um novo efeito compatível for aplicado.
 
 **Critérios de não aceitabilidade:**
 
-- Não acumular efeitos da mesma família.
-- Não permitir que efeitos da mesma família coexistam em trechos diferentes do áudio sem a substituição definida na RN15.
+- Não acumular efeitos da mesma família no mesmo trecho.
+- Não bloquear um trecho por causa de um efeito aplicado em outro.
 - Não empilhar um novo processamento sobre o resultado de um efeito da mesma família.
 
 ### RN15 — Substituição de efeitos da mesma família
 
-Quando o usuário tentar aplicar um efeito que pertença à mesma família de outro efeito já aplicado, o sistema deverá informar qual efeito está presente e oferecer a possibilidade de substituí-lo, desde que as condições desta regra sejam atendidas. Quando o efeito presente for o mesmo que o usuário escolheu, a aplicação é recusada, conforme a seção Aplicação repetida do mesmo efeito.
+Quando o usuário tentar aplicar um efeito em um trecho que já tenha outro efeito da mesma família, o sistema deverá informar qual efeito está presente e oferecer a possibilidade de substituí-lo, desde que as condições desta regra sejam atendidas. Quando o efeito presente for o mesmo que o usuário escolheu, a aplicação é recusada, conforme a seção Aplicação repetida do mesmo efeito.
 
 A substituição não empilha o novo processamento sobre o resultado anterior: o efeito da mesma família é substituído, e os demais efeitos e alterações compatíveis são preservados. Essa regra vale para o Eco, o Super eco, a Reverberação e a Super reverberação.
 
 #### Condições para a substituição
 
 A substituição só é possível quando o efeito da mesma família for a última alteração confirmada no áudio. Se houver qualquer alteração posterior a esse efeito, a substituição é recusada, e o sistema informa o motivo ao usuário com a mensagem "O efeito *anterior* não pode ser substituído, porque o áudio foi alterado depois dele. Para aplicar *novo efeito*, desfaça as alterações feitas depois do efeito *anterior*.".
+
+O novo trecho também precisa conter todo o trecho do efeito anterior. Se ele contiver só uma parte, a substituição é recusada com a mensagem "O efeito *anterior* já foi aplicado em parte deste trecho. Para substituí-lo por *novo efeito*, selecione todo o trecho em que ele foi aplicado. Você também pode escolher um trecho sem ele.". A substituição não altera os efeitos aplicados em outros trechos.
 
 A substituição depende também da disponibilidade do estado anterior do áudio, ou de uma versão recuperável que permita remover o processamento anterior sem comprometer as demais alterações. Quando o usuário aplicar um efeito, salvar o arquivo e depois tentar substituí-lo, o sistema deverá verificar se ainda dispõe dos dados necessários para realizar a operação corretamente.
 
@@ -419,7 +424,12 @@ Uma solução baseada em histórico não destrutivo ou em armazenamento de vers�
 
 #### Aplicação repetida do mesmo efeito
 
-Quando o efeito presente for o mesmo que o usuário escolheu, o sistema não abre a substituição nem a prévia. Ele fala "O efeito *efeito* já foi aplicado neste áudio e não pode ser aplicado novamente. Para aplicá-lo outra vez, desfaça a modificação.", preserva o áudio como está e permanece no menu de efeitos. Os efeitos não são acumulados. Para aplicar o efeito novamente, o usuário precisa desfazer a modificação.
+Quando o trecho escolhido já tiver o mesmo efeito, o sistema não abre a substituição nem a prévia, e o áudio é preservado como está. Os efeitos não são acumulados. O comportamento depende do caso:
+
+- **Mesmo trecho, ou trecho que coincide em parte:** fala "O efeito *efeito* já foi aplicado neste trecho ou em parte dele e não pode ser aplicado novamente. Para aplicá-lo outra vez, desfaça a modificação." e permanece no menu de efeitos.
+- **Áudio inteiro, com o efeito já aplicado ao áudio inteiro:** fala "O efeito *efeito* já foi aplicado neste áudio e não pode ser aplicado novamente. Para aplicá-lo outra vez, desfaça a modificação." e permanece no menu de efeitos.
+- **Áudio inteiro, com o efeito já aplicado em trechos:** pergunta "O efeito *efeito* já foi aplicado em trechos deste áudio. Para aplicá-lo no áudio inteiro, é preciso desfazer as alterações e recuperar a última versão salva. Todas as alterações feitas depois dela serão perdidas, inclusive cortes e outros efeitos. Deseja desfazer?", com as opções **Desfazer** e **Cancelar**. **Cancelar** vem selecionada, e `Esc` equivale a ela. **Desfazer** recupera a última versão salva, da mesma forma que a opção Desfazer do menu de edição, informa "Última versão salva recuperada. O efeito *efeito* já pode ser aplicado no áudio inteiro." e volta ao menu de efeitos.
+- **Efeito que está na última versão salva:** desfazer não o removeria, por isso o sistema não oferece nem sugere essa opção. Ele fala "O efeito *efeito* já foi aplicado aqui, no todo ou em parte, e está na última versão salva. Por isso, não pode ser desfeito nem aplicado novamente. Você pode aplicá-lo em um trecho que ainda não tenha o efeito.".
 
 #### Etapa 1 — Identificação do conflito
 
@@ -446,7 +456,9 @@ Todas as mensagens, opções, mudanças de foco e confirmações da substituiç�
 - Informar o motivo quando a substituição for recusada por existirem alterações posteriores ao efeito.
 - Informar claramente quando o sistema não possuir os dados necessários para substituir o efeito.
 - Apresentar as opções Continuar e Cancelar, com Cancelar selecionada por padrão.
-- Recusar, com a mensagem falada, a aplicação de um efeito que já esteja aplicado.
+- Recusar, com a mensagem falada, a aplicação de um efeito em um trecho que já o tenha, no todo ou em parte.
+- Oferecer o Desfazer, com aviso da perda das alterações e Cancelar selecionada, ao aplicar no áudio inteiro um efeito que já esteja em trechos dele.
+- Informar que o efeito não pode ser desfeito quando ele estiver na última versão salva.
 - Apresentar a prévia do novo efeito ao escolher Continuar.
 - Confirmar a substituição pela opção Aplicar efeito e cancelá-la pela opção Não aplicar, nas opções do efeito da prévia.
 - Preservar integralmente o estado anterior do áudio quando o usuário cancelar em qualquer uma das etapas.
@@ -463,19 +475,20 @@ Todas as mensagens, opções, mudanças de foco e confirmações da substituiç�
 
 ### RN16 — Registro dos efeitos durante a sessão de edição
 
-O sistema mantém um registro dos efeitos confirmados durante a sessão atual de edição, utilizado no controle de compatibilidade entre efeitos da mesma família (RN14 e RN15).
+O sistema mantém um registro dos efeitos confirmados durante a sessão atual de edição, utilizado no controle de compatibilidade entre efeitos da mesma família (RN14 e RN15). O registro guarda cada efeito e o trecho em que ele foi aplicado.
 
-O registro permanece válido durante toda a sessão de edição, inclusive depois que o usuário salvar o arquivo. Salvar o áudio não zera o registro. Por exemplo, se o usuário aplicar o Eco e salvar o arquivo, o registro do Eco continua ativo, e uma nova tentativa de aplicar o Eco deverá ser recusada, conforme a RN15. Essa regra evita que o usuário acumule acidentalmente o mesmo efeito apenas porque salvou o arquivo.
+O registro permanece válido durante toda a sessão de edição, inclusive depois que o usuário salvar o arquivo. Salvar o áudio não zera o registro. Por exemplo, se o usuário aplicar o Eco e salvar o arquivo, o registro do Eco continua ativo, e uma nova tentativa de aplicar o Eco no mesmo trecho deverá ser recusada, conforme a RN15. Essa regra evita que o usuário acumule acidentalmente o mesmo efeito apenas porque salvou o arquivo.
 
 O registro dos efeitos não é atualizado isoladamente do estado do áudio. Uma mudança no registro sempre acompanha a alteração correspondente do áudio.
 
-A remoção de trechos não altera o registro. Mesmo que o trecho em que o efeito foi aplicado seja removido, a família continua registrada, e a aplicação de outro efeito da mesma família continua dependendo da substituição (RN15).
+O registro acompanha as edições. Quando um trecho do áudio é removido, o registro do efeito sai junto com a parte removida. O áudio inserido pela Adição de áudio entra sem efeito registrado. O Fundo sonoro não altera o registro. Ao desfazer, o registro volta a ser o da última versão salva.
 
 Depois de fechar o editor e abrir novamente um arquivo de áudio comum, não se presume que os efeitos existentes possam ser identificados automaticamente. O sistema não identifica efeitos por meio da análise sonora do arquivo. A identificação de efeitos aplicados em sessões anteriores dependerá de um mecanismo confiável de persistência de metadados ou de histórico, cuja solução será avaliada posteriormente na documentação técnica.
 
 **Critérios de aceitabilidade:**
 
 - Registrar os efeitos confirmados durante a sessão atual de edição.
+- Guardar o trecho de cada efeito e ajustá-lo quando o áudio for removido ou inserido.
 - Manter o registro depois de salvar o arquivo.
 - Atualizar o registro quando um efeito for substituído (RN15).
 
