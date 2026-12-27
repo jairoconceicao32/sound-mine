@@ -32,7 +32,13 @@ O Sound Mine não utiliza barra de menus, menus suspensos, submenus nem listas n
 - Todas as teclas chegam pelo `EVT_CHAR_HOOK` da janela e são traduzidas em comandos em um único lugar (`src/view/keys.py`). Isso garante a mesma navegação em todas as telas.
 - O foco é devolvido com `wx.CallAfter` sempre que a janela é exibida ou reativada. Cada tela pode indicar outro destino para o foco (`focus_target`).
 
-**Ponto de foco invisível:** se o foco ficasse na janela, o NVDA falaria o título sempre que o foco voltasse para ela (por exemplo, ao sair de uma caixa de edição). O título deve ser falado apenas quando a janela ganha o foco e no NVDA+T. O ponto de foco tem como nome um caractere invisível (U+200B), porque o NVDA ignora nomes formados só por espaços e, para um objeto sem nome, fala o tipo ("desconhecido").
+**Ponto de foco:** se o foco ficasse na janela, o NVDA falaria o título sempre que o foco voltasse para ela (por exemplo, ao sair de uma caixa de edição). Por isso ele fica no `FocusSink`, que informa um nome e um tipo ao leitor de tela por meio de `wx.Accessible` (`FocusAccessible`). É o que o leitor fala no Insert+Tab:
+
+- nos menus e nas demais telas do programa, o título da janela, com o tipo "aplicativo" (o Narrador recebe "janela");
+- nos formulários de configurações, o campo atual e o seu valor, com o tipo "item de lista" (`Screen.focus_text`). Campos com controle nativo são anunciados pelo próprio leitor;
+- no editor de traduções, o título na lista principal (idiomas) e o item em foco, com o tipo "item de lista", nas listas de seções e de frases (`ListScreen`).
+
+O nome é lido no momento da consulta. Não se usa `SetLabel` para isso, porque ele dispara o evento de mudança de nome do Windows e o leitor poderia falar o item duas vezes.
 
 **Exceção — controles nativos nas configurações:** a tela de configurações usa controles nativos do Windows nos campos em que o anúncio do próprio leitor de tela é necessário:
 
