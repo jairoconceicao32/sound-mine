@@ -278,6 +278,13 @@ letra Graves=G
 Agudos=Agudos
 # Letra de atalho da opção "Agudos". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Agudos=h
+Efeito já aplicado em trechos=Efecto ya aplicado en fragmentos
+O efeito {efeito} já foi aplicado neste trecho ou em parte dele e não pode ser aplicado novamente. Para aplicá-lo outra vez, desfaça a modificação.=El efecto {efeito} ya se ha aplicado a este fragmento o a parte de él y no se puede volver a aplicar. Para aplicarlo de nuevo, deshaga la modificación.
+O efeito {efeito} já foi aplicado aqui, no todo ou em parte, e está na última versão salva. Por isso, não pode ser desfeito nem aplicado novamente. Você pode aplicá-lo em um trecho que ainda não tenha o efeito.=El efecto {efeito} ya se ha aplicado aquí, por completo o en parte, y está en la última versión guardada. Por eso, no se puede deshacer ni volver a aplicar. Puede aplicarlo en un fragmento que aún no tenga el efecto.
+O efeito {efeito} já foi aplicado em trechos deste áudio. Para aplicá-lo no áudio inteiro, é preciso desfazer as alterações e recuperar a última versão salva. Todas as alterações feitas depois dela serão perdidas, inclusive cortes e outros efeitos. Deseja desfazer?=El efecto {efeito} ya se ha aplicado en fragmentos de este audio. Para aplicarlo a todo el audio, es necesario deshacer los cambios y recuperar la última versión guardada. Se perderán todos los cambios realizados después de ella, incluidos los cortes y otros efectos. ¿Desea deshacer?
+Última versão salva recuperada. O efeito {efeito} já pode ser aplicado no áudio inteiro.=Última versión guardada recuperada. El efecto {efeito} ya se puede aplicar a todo el audio.
+O efeito {anterior} já foi aplicado em parte deste trecho.=El efecto {anterior} ya se ha aplicado a parte de este fragmento.
+Para substituí-lo por {novo}, selecione todo o trecho em que ele foi aplicado. Você também pode escolher um trecho sem ele.=Para reemplazarlo por {novo}, seleccione todo el fragmento en el que se aplicó. También puede elegir un fragmento sin él.
 
 [Mini player]
 Nenhuma saída de som disponível.=Ninguna salida de audio disponible.

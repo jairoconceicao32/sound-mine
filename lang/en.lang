@@ -278,6 +278,13 @@ letra Graves=b
 Agudos=Treble
 # Letra de atalho da opção "Agudos". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Agudos=h
+Efeito já aplicado em trechos=Effect already applied to parts
+O efeito {efeito} já foi aplicado neste trecho ou em parte dele e não pode ser aplicado novamente. Para aplicá-lo outra vez, desfaça a modificação.=The {efeito} effect has already been applied to this section or part of it and cannot be applied again. To apply it once more, undo the change.
+O efeito {efeito} já foi aplicado aqui, no todo ou em parte, e está na última versão salva. Por isso, não pode ser desfeito nem aplicado novamente. Você pode aplicá-lo em um trecho que ainda não tenha o efeito.=The {efeito} effect has already been applied here, in whole or in part, and is in the last saved version. For this reason, it cannot be undone or applied again. You can apply it to a section that does not have the effect yet.
+O efeito {efeito} já foi aplicado em trechos deste áudio. Para aplicá-lo no áudio inteiro, é preciso desfazer as alterações e recuperar a última versão salva. Todas as alterações feitas depois dela serão perdidas, inclusive cortes e outros efeitos. Deseja desfazer?=The {efeito} effect has already been applied to parts of this audio. To apply it to the whole audio, you need to undo the changes and restore the last saved version. All changes made after it will be lost, including cuts and other effects. Do you want to undo?
+Última versão salva recuperada. O efeito {efeito} já pode ser aplicado no áudio inteiro.=Last saved version restored. The {efeito} effect can now be applied to the whole audio.
+O efeito {anterior} já foi aplicado em parte deste trecho.=The {anterior} effect has already been applied to part of this section.
+Para substituí-lo por {novo}, selecione todo o trecho em que ele foi aplicado. Você também pode escolher um trecho sem ele.=To replace it with {novo}, select the whole section where it was applied. You can also choose a section without it.
 
 [Mini player]
 Nenhuma saída de som disponível.=No sound output available.

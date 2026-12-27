@@ -274,6 +274,13 @@ letra Graves
 Agudos
 # Letra de atalho da opção "Agudos". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Agudos
+Efeito já aplicado em trechos
+O efeito {efeito} já foi aplicado neste trecho ou em parte dele e não pode ser aplicado novamente. Para aplicá-lo outra vez, desfaça a modificação.
+O efeito {efeito} já foi aplicado aqui, no todo ou em parte, e está na última versão salva. Por isso, não pode ser desfeito nem aplicado novamente. Você pode aplicá-lo em um trecho que ainda não tenha o efeito.
+O efeito {efeito} já foi aplicado em trechos deste áudio. Para aplicá-lo no áudio inteiro, é preciso desfazer as alterações e recuperar a última versão salva. Todas as alterações feitas depois dela serão perdidas, inclusive cortes e outros efeitos. Deseja desfazer?
+Última versão salva recuperada. O efeito {efeito} já pode ser aplicado no áudio inteiro.
+O efeito {anterior} já foi aplicado em parte deste trecho.
+Para substituí-lo por {novo}, selecione todo o trecho em que ele foi aplicado. Você também pode escolher um trecho sem ele.
 
 [Mini player]
 Nenhuma saída de som disponível.
