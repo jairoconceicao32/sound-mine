@@ -2,7 +2,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.controllers.translations import install_translation, restore_translations
+from src.controllers.translations import install_translation, restore_translations, translator_available
 from src.models.app_log import operation as log_operation
 from src.models.errors import LOAD_SETTINGS, SAVE_SETTINGS, user_message
 from src.models.settings import OPTIONS, RANGES
@@ -400,7 +400,11 @@ def load_startup_settings(manager, path: Path = SETTINGS_PATH) -> None:
             manager.announcer.error(_(message), LOAD_SETTINGS)
 
 
-def build_settings_form(manager, path: Path = SETTINGS_PATH) -> SettingsForm:
+def build_settings_form(manager, path: Path = SETTINGS_PATH,
+                        for_translator: bool | None = None) -> SettingsForm:
+    if for_translator is None:
+        for_translator = translator_available()
+
     def save() -> None:
         manager.settings.language = form.values["language"]
         manager.settings.format = form.values["format"]
@@ -426,14 +430,18 @@ def build_settings_form(manager, path: Path = SETTINGS_PATH) -> SettingsForm:
                 return
         manager.announcer.info(_("Configurações salvas."))
 
+    translation_buttons = [
+        ButtonField(N_("Instalar tradução"), lambda: install_translation(manager)),
+        ButtonField(N_("Restaurar traduções originais"), lambda: restore_translations(manager)),
+    ] if for_translator else []
+
     form = SettingsForm(
         title=N_("Configurações"),
         tabs=[
             SettingsTab(N_("Geral"), [
                 OptionField("language", N_("Idioma"), OPTIONS["language"],
                             {code: language_text(code) for code in OPTIONS["language"]}),
-                ButtonField(N_("Instalar tradução"), lambda: install_translation(manager)),
-                ButtonField(N_("Restaurar traduções originais"), lambda: restore_translations(manager)),
+                *translation_buttons,
                 OptionField("format", N_("Formato de áudio que o arquivo será salvo"), OPTIONS["format"]),
                 OptionField("channel", N_("Tipo de canal que o arquivo será salvo"), OPTIONS["channel"]),
                 OptionField("sample_rate", N_("Taxa de amostragem que o áudio será salvo"),

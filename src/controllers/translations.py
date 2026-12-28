@@ -1,3 +1,4 @@
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from src.controllers.confirmation import Confirmation, yes_no
 from src.controllers.editor_exit import CANCELED_MESSAGE
 from src.models.app_log import operation as log_operation
 from src.models.errors import INSTALL_TRANSLATION, RESTORE_TRANSLATIONS, user_message
+from src.models.update_install import current_program_folder
 from src.translator.install import (
     NOTHING_INSTALLED,
     CheckedTranslation,
@@ -21,12 +23,21 @@ from src.translator.language import N_, _, formatted, reload_if_changed, user_la
 from src.view.confirm_screen import ConfirmScreen
 from src.view.file_dialog import INSTALL_TITLE, choose_translation_file
 
+TRANSLATOR_EXE = "tradutor.exe"
 RESTORE_TITLE = N_("Restaurar traduções originais")
 REPLACE_QUESTION = N_("Já existe uma tradução instalada em {idioma}. Deseja substituir?")
 RESTORE_QUESTION = N_("Deseja restaurar as traduções originais? As traduções instaladas serão apagadas.")
 
 FolderSource = Callable[[], Path | None]
 Chooser = Callable[[wx.Window], Path | None]
+
+
+def translator_available(frozen: bool | None = None, folder: Path | None = None) -> bool:
+    if frozen is None:
+        frozen = bool(getattr(sys, "frozen", False))
+    if not frozen:
+        return True
+    return ((folder or current_program_folder()) / TRANSLATOR_EXE).is_file()
 
 
 def _ask(manager, confirmation: Confirmation) -> None:
