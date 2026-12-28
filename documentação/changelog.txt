@@ -1,3 +1,26 @@
+V 1.3.0
+
+Novidades
+- Adicionados novos efeitos:
+  - Graves;
+  - Agudos;
+  - Inversão de áudio.
+- Implementada a possibilidade de aplicar efeitos em trechos específicos do áudio.
+- Shift + letra do efeito: aplica o efeito correspondente com prévia apenas no trecho selecionado.
+- Adicionada a funcionalidade de seleção de trechos pelo player:
+  - M: marca o início da seleção. Pressionada novamente, marca o fim;
+  - M duas vezes seguidas: desfaz a seleção.
+- As opções de instalar e restaurar traduções nas configurações agora estão disponíveis apenas para quem for traduzir o programa.
+
+Melhorias
+- Reformulado o sistema de marcações do player, permitindo editar trechos específicos de um arquivo de áudio.
+- As setas direita e esquerda avançam e retrocedem a cada 100 ms.
+- Atualizados os manuais do programa para refletir as novas implementações.
+
+Correções
+- Corrigidos alguns títulos do programa que não eram anunciados pelo leitor de telas.
+- Corrigido o problema que impedia a aplicação do mesmo efeito em mais de um trecho do áudio.
+
 V 1.2.0
 
 Novidades

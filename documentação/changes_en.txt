@@ -1,3 +1,17 @@
+V 1.3.0
+
+New Features
+- Added new effects:
+  - Bass;
+  - Treble;
+  - Audio inversion.
+- Implemented the ability to apply effects to specific sections of the audio.
+- Shift + effect letter: applies the corresponding effect with a preview of only the selected section.
+- Added the ability to select audio sections using the player:
+  - M: marks the beginning of the selection. Pressing it again marks the end;
+  - Pressing M twice in a row: clears the selection.
+- The options to install and restore translations in the settings are now available only to those who intend to translate the program.
+
 V 1.2.0
 
 New Features

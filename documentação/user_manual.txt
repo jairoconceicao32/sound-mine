@@ -130,9 +130,9 @@ End: Goes to the end of the audio.
 
 M: Marks the start of the selection at the current position. Press M again to mark the end. Press M twice in a row to clear the selection. The selection is used by the effects and by the Remove selection option.
 
-Left arrow: Rewinds the audio by five seconds.
+Left Arrow: Moves backward 100 milliseconds in the audio.
 
-Right arrow: Advances the audio by five seconds.
+Right Arrow: Moves forward 100 milliseconds in the audio.
 
 6- Preview:
 
@@ -154,7 +154,7 @@ Letters: In the editor, some letters perform specific actions, such as playing t
 
 Examples:
 
-T: Play file.
+P: Play file.
 
 E: Effects.
 

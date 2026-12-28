@@ -130,9 +130,9 @@ End: Vai para o final do áudio.
 
 M: Marca o início da seleção na posição atual. Pressione M de novo para marcar o fim. Pressione M duas vezes seguidas para desfazer a seleção. A seleção é usada pelos efeitos e pela opção Remover a seleção.
 
-Seta para a esquerda: Retrocede cinco segundos no áudio.
+Seta para a esquerda: Retrocede 100 milissegundos no áudio.
 
-Seta para a direita: Avança cinco segundos no áudio.
+Seta para a direita: Avança 100 milissegundos no áudio.
 
 6- Prévia:
 
