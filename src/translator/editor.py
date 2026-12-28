@@ -1,3 +1,5 @@
+import shutil
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -11,10 +13,11 @@ from src.models.audio_output import OutputCoordinator
 from src.models.errors import START_SPEECH
 from src.models.screen_manager import ScreenManager
 from src.models.settings import Settings
-from src.translator.catalog import MAX_LINE_CHARS, CatalogPhrase, CatalogSection, escape
-from src.translator.language import LANGUAGE_NAMES, PROGRAM_LANG_FOLDER, PROJECT_ROOT, TRANSLATED
+from src.translator.catalog import CATALOG_NAME, MAX_LINE_CHARS, CatalogPhrase, CatalogSection, escape
+from src.translator.language import LANG_SUFFIX, LANGUAGE_NAMES, PROGRAM_LANG_FOLDER, PROJECT_ROOT, TRANSLATED
+from src.translator.phrases import PROGRAM_PHRASES, PhraseListError, read_phrases
 from src.translator.session import SessionError, TranslationSession, load_catalog
-from src.translator.sync import SOURCE_FOLDER, extract, report_lines, synchronize
+from src.translator.sync import SOURCE_FOLDER, extract, report_lines, synchronize, synchronize_with
 from src.view.announcer import Announcer
 from src.view.confirm_screen import ConfirmScreen
 from src.view.interface_sounds import InterfaceSounds
@@ -26,6 +29,10 @@ EDITOR_TITLE = "Editor de traduções"
 OPEN_TRANSLATION = "abrir a tradução"
 SAVE_TRANSLATION = "salvar a tradução"
 SYNCHRONIZE = "sincronizar as frases"
+PREPARE_FOLDER = "preparar a pasta de traduções"
+WORK_FOLDER_NAME = "traducoes"
+WRITE_FAILED_MESSAGE = "Não foi possível gravar os arquivos de tradução."
+PHRASES_FAILED_MESSAGE = "A lista de frases do editor não pôde ser lida. Nada foi alterado."
 TRANSLATION_FIELD = "translation"
 END_OF_LIST = "Fim da lista."
 NO_MORE_PENDING = "Não há mais frases pendentes nesta lista."
@@ -83,11 +90,13 @@ def max_translation_length(text: str) -> int:
 
 class TranslationEditor:
     def __init__(self, manager: ScreenManager, lang_folder: Path = PROGRAM_LANG_FOLDER,
-                 source_folder: Path = SOURCE_FOLDER, root: Path = PROJECT_ROOT) -> None:
+                 source_folder: Path = SOURCE_FOLDER, root: Path = PROJECT_ROOT,
+                 phrases_path: Path = PROGRAM_PHRASES) -> None:
         self.manager = manager
         self._lang_folder = lang_folder
         self._source_folder = source_folder
         self._root = root
+        self._phrases_path = phrases_path
         self._code_info: tuple[list[list[str]], dict[str, str]] | None = None
 
     def start(self) -> None:
@@ -95,6 +104,9 @@ class TranslationEditor:
 
     def has_source(self) -> bool:
         return self._source_folder.is_dir()
+
+    def can_synchronize(self) -> bool:
+        return self.has_source() or self._phrases_path.is_file()
 
     def session(self, code: str) -> TranslationSession:
         menus, letters = self._menus_and_letters()
@@ -106,14 +118,18 @@ class TranslationEditor:
                 extraction = extract(self._source_folder, self._root)
                 self._code_info = (extraction.menus, extraction.letters)
             else:
-                self._code_info = ([], {})
+                try:
+                    extraction = read_phrases(self._phrases_path).extraction
+                    self._code_info = (extraction.menus, extraction.letters)
+                except PhraseListError:
+                    self._code_info = ([], {})
         return self._code_info
 
     def _main_list(self) -> ListModel:
         def items() -> list[ListItem]:
             found = [ListItem(self._language_label(code), lambda code=code: self._open_language(code))
                      for code in TRANSLATED]
-            if self.has_source():
+            if self.can_synchronize():
                 found.append(ListItem("Sincronizar frases com o programa", self._synchronize))
             found.append(ListItem("Sair", self.manager.close))
             return found
@@ -261,9 +277,16 @@ class TranslationEditor:
 
     def _synchronize(self) -> None:
         try:
-            report = synchronize(self._source_folder, self._lang_folder, self._root)
-        except OSError:
-            self.manager.announcer.error("Não foi possível gravar os arquivos de tradução.", SYNCHRONIZE)
+            if self.has_source():
+                report = synchronize(self._source_folder, self._lang_folder, self._root)
+            else:
+                phrases = read_phrases(self._phrases_path)
+                report = synchronize_with(phrases.catalog, phrases.extraction, self._lang_folder)
+        except PhraseListError as error:
+            self.manager.announcer.error(PHRASES_FAILED_MESSAGE, SYNCHRONIZE, error)
+            return
+        except OSError as error:
+            self.manager.announcer.error(WRITE_FAILED_MESSAGE, SYNCHRONIZE, error)
             return
         self._code_info = None
         self.manager.announcer.dialog("\n".join(report_lines(report)), "Sincronização")
@@ -280,6 +303,20 @@ def copy_to_clipboard(text: str) -> bool:
     if copied:
         clipboard.Flush()
     return copied
+
+
+def prepare_work_folder(work_folder: Path, program_folder: Path = PROGRAM_LANG_FOLDER,
+                        phrases_path: Path = PROGRAM_PHRASES) -> None:
+    if (work_folder / CATALOG_NAME).is_file():
+        return
+    phrases = read_phrases(phrases_path)
+    work_folder.mkdir(parents=True, exist_ok=True)
+    for code in TRANSLATED:
+        source = program_folder / f"{code}{LANG_SUFFIX}"
+        target = work_folder / source.name
+        if source.is_file() and not target.exists():
+            shutil.copyfile(source, target)
+    synchronize_with(phrases.catalog, phrases.extraction, work_folder)
 
 
 def main(version: str) -> None:
@@ -300,5 +337,14 @@ def main(version: str) -> None:
             "Instale as dependências com: python -m pip install -r requirements.txt",
             START_SPEECH,
         )
-    TranslationEditor(manager).start()
+    lang_folder = PROGRAM_LANG_FOLDER
+    if getattr(sys, "frozen", False):
+        lang_folder = Path(sys.executable).resolve().parent / WORK_FOLDER_NAME
+        try:
+            prepare_work_folder(lang_folder)
+        except PhraseListError as error:
+            announcer.error(PHRASES_FAILED_MESSAGE, PREPARE_FOLDER, error)
+        except OSError as error:
+            announcer.error(WRITE_FAILED_MESSAGE, PREPARE_FOLDER, error)
+    TranslationEditor(manager, lang_folder).start()
     app.MainLoop()

@@ -255,10 +255,25 @@ def synchronize(source_folder: Path = SOURCE_FOLDER, lang_folder: Path = PROGRAM
     except FileNotFoundError:
         catalog = Catalog()
     report.added, report.removed = update_catalog(catalog, extraction)
-    write_text(catalog_path, catalog_text(catalog))
+    _write_files(report, catalog, extraction, lang_folder)
+    return report
+
+
+def synchronize_with(catalog: Catalog, extraction: Extraction, lang_folder: Path) -> SyncReport:
+    try:
+        before = set(parse_catalog(read_text(lang_folder / CATALOG_NAME)).texts())
+    except (FileNotFoundError, LangFileError):
+        before = set()
+    after = set(catalog.texts())
+    report = SyncReport(added=len(after - before), removed=len(before - after))
+    _write_files(report, catalog, extraction, lang_folder)
+    return report
+
+
+def _write_files(report: SyncReport, catalog: Catalog, extraction: Extraction, lang_folder: Path) -> None:
+    write_text(lang_folder / CATALOG_NAME, catalog_text(catalog))
     for code in TRANSLATED:
         report.languages.append(_sync_language(catalog, extraction, lang_folder, code))
-    return report
 
 
 def _sync_language(catalog: Catalog, extraction: Extraction, lang_folder: Path, code: str) -> LanguageReport:
