@@ -723,6 +723,7 @@ Frase que saiu do programa=Phrase removed from the program
 - Todos os problemas são gravados no log com o número da linha, sem o texto da tradução (DT11).
 - **Instalar tradução** valida o arquivo inteiro antes de copiá-lo. Qualquer linha com erro recusa a instalação. A cópia é feita como em DT12: arquivo temporário na mesma pasta e depois `os.replace`.
 - Só são aceitos os códigos `en` e `es`. O arquivo é gravado com o nome montado pelo programa (`<código>.lang`), nunca com o nome escolhido pelo usuário.
+- As duas opções só aparecem quando `translator_available` (`src/controllers/translations.py`) encontra o `tradutor.exe` na pasta do programa, ou pelo código-fonte. É uma simplificação das configurações, não uma proteção: os arquivos escolhidos continuam sendo validados por inteiro.
 - **Restaurar traduções originais** apaga apenas `en.lang` e `es.lang` da pasta do usuário.
 
 **Sincronização (`python -m src.translator.sync`):**
@@ -749,9 +750,11 @@ Frase que saiu do programa=Phrase removed from the program
   - **Copiar original** e o atalho `Ctrl+Shift+C`, que funciona em qualquer campo do formulário, copiam só a frase original, sem a dica, para a área de transferência e falam "Original copiado." (ou "Não foi possível copiar o original."). `Ctrl+C` não foi usado, para não atrapalhar o copiar dentro da caixa de tradução. O `F1` mostra as teclas do formulário, inclusive esse atalho. Peças: `Command.COPY` (`src/view/keys.py`) e os parâmetros `on_copy` e `help_lines` do `SettingsForm`.
   - No fim da lista, fala "Fim da lista." e volta à lista. Sem mais pendentes, fala "Não há mais frases pendentes nesta lista." Na primeira frase, **Salvar e anterior** grava e fala "Esta é a primeira frase.", sem sair.
 - Grava o `.lang` a cada frase alterada, pela sessão de tradução (`src/translator/session.py`), no mesmo formato da sincronização. Com o Sound Mine aberto no mesmo idioma, a tradução nova passa a valer sozinha (etapa 5).
-- **Conferências antes de gravar:** letra de atalho com mais de um caractere e tradução longa demais para a linha do `.lang` são recusadas, com aviso falado. Marcadores diferentes do original e letra já usada em outra opção do mesmo menu pedem confirmação ("Salvar assim mesmo?", com **Não** selecionado). A conferência das letras usa os menus encontrados no código, então só funciona quando a pasta `src` existe.
+- **Conferências antes de gravar:** letra de atalho com mais de um caractere e tradução longa demais para a linha do `.lang` são recusadas, com aviso falado. Marcadores diferentes do original e letra já usada em outra opção do mesmo menu pedem confirmação ("Salvar assim mesmo?", com **Não** selecionado). A conferência das letras usa os menus encontrados no código, ou, no `tradutor.exe`, os da lista de frases incluída nele.
 - Um `.lang` com linha mal escrita não é aberto: o editor informa o arquivo, a linha e o motivo e pede a correção no Bloco de Notas, para não perder o trabalho do tradutor ao regravar.
-- Tem a opção **Sincronizar frases com o programa**, que faz o mesmo que `python -m src.translator.sync` e mostra o resumo numa caixa de mensagem. Ela só aparece quando a pasta `src` existe, ou seja, para quem tem o código-fonte.
+- Tem a opção **Sincronizar frases com o programa**, que faz o mesmo que `python -m src.translator.sync` e mostra o resumo numa caixa de mensagem. No `tradutor.exe`, usa a lista de frases incluída nele.
+- **Executável (`tradutor.exe`):** arquivo único, gerado por `empacotamento/tradutor.spec`. Na geração, `src/translator/phrases.py` reúne o catálogo, as letras e os menus em `frases.json`, que vai dentro do executável; o código-fonte não vai. Se o catálogo estiver diferente do código, a geração para e pede a sincronização.
+- O `tradutor.exe` grava em `traducoes`, ao lado dele. Na primeira abertura, a pasta recebe as traduções que acompanham o editor. Depois disso, o trabalho do tradutor não é substituído: para receber frases novas, ele troca o `tradutor.exe` pelo novo e usa **Sincronizar frases com o programa**.
 - Não cria idiomas novos: o programa só oferece português, inglês e espanhol. Um idioma novo exige uma versão nova do programa.
 - Os textos do editor ficam em português e não são traduzidos: quem traduz a partir do português precisa ler português.
 

@@ -71,7 +71,7 @@ As configurações são guardadas no arquivo `settings.dat` e carregadas ao abri
 - O primeiro campo é o seletor de guias. Nele, as setas para cima e para baixo trocam de guia.
 - `Ctrl+Tab` e `Ctrl+Shift+Tab`: trocam de guia a partir de qualquer campo.
 - Nos campos de lista, as setas para cima e para baixo trocam o valor.
-- `Enter`: ativa Salvar configurações, Cancelar, Instalar tradução ou Restaurar traduções originais.
+- `Enter`: ativa Salvar configurações, Cancelar e, quando aparecem, Instalar tradução e Restaurar traduções originais.
 - `Esc`: cancela as configurações e volta ao menu principal.
 
 #### Guia Geral
@@ -79,8 +79,8 @@ As configurações são guardadas no arquivo `settings.dat` e carregadas ao abri
 | Campo | Tipo | Opções | Padrão |
 |---|---|---|---|
 | Idioma | Lista | Padrão do sistema, Português, English, Español | Padrão do sistema |
-| Instalar tradução | Botão | — | — |
-| Restaurar traduções originais | Botão | — | — |
+| Instalar tradução (só para tradutores) | Botão | — | — |
+| Restaurar traduções originais (só para tradutores) | Botão | — | — |
 | Formato de áudio que o arquivo será salvo | Lista | mp3, m4a, wav, ogg | mp3 |
 | Tipo de canal que o arquivo será salvo | Lista | Estéreo, Mono | Estéreo |
 | Taxa de amostragem que o áudio será salvo | Lista | 44100, 48000, 96000 | 44100 |
@@ -93,7 +93,7 @@ As configurações são guardadas no arquivo `settings.dat` e carregadas ao abri
 - **Desativar sons da interface:** quando marcada, os sons de navegação, confirmação e borda dos menus deixam de tocar. Os sons de abertura e de fechamento do programa sempre tocam.
 - **Desativar dicas do programa:** quando marcada, os menus falam apenas o título ao abrir (por exemplo, "Menu principal"), sem a explicação de navegação, e a tecla `F1` não faz nada em nenhuma tela. A linha de teclas das telas de progresso (salvar, efeito, download e preparação da atualização) deixa de mostrar "F1: ajuda". Vem desmarcada por padrão, com as dicas e a ajuda ativadas.
 - **Idioma:** define o idioma da interface. Regras completas em RN01.2.
-- **Instalar tradução** e **Restaurar traduções originais:** instalam e removem correções de tradução distribuídas pelo responsável do projeto. Não dependem de Salvar configurações nem são desfeitas por Cancelar. Regras completas em RN01.2.
+- **Instalar tradução** e **Restaurar traduções originais:** instalam e removem traduções. Só aparecem para tradutores, quando o `tradutor.exe` está na pasta do programa. Não dependem de Salvar configurações nem são desfeitas por Cancelar. Regras completas em RN01.2.
 
 #### Guia Efeitos de áudio
 
@@ -154,7 +154,7 @@ Os efeitos serão aplicados ao áudio quando as operações de edição forem im
 
 O Sound Mine é escrito em português, o idioma original. Inglês e espanhol são oferecidos por arquivos de tradução (DT13).
 
-**Situação:** implementado (DT13). Todas as telas e mensagens do programa estão marcadas para tradução, e Instalar tradução e Restaurar traduções originais estão disponíveis. A tradução para espanhol está completa; a de inglês ainda não começou.
+**Situação:** implementado (DT13). Todas as telas e mensagens do programa estão marcadas para tradução, e Instalar tradução e Restaurar traduções originais estão disponíveis para tradutores. A tradução para espanhol está completa; a de inglês ainda não começou.
 
 #### Escolha do idioma
 
@@ -184,9 +184,15 @@ O Sound Mine é escrito em português, o idioma original. Inglês e espanhol sã
 - Quando o arquivo de tradução do idioma em uso muda, por exemplo por um tradutor que está testando a tradução ou por **Instalar tradução**, o Sound Mine passa a usar a tradução nova sem reiniciar.
 - As mensagens faladas a partir daí já usam a tradução nova. O menu principal é atualizado ao ser mostrado de novo. As demais telas que já estiverem abertas são atualizadas quando forem abertas de novo.
 
+#### Opções para tradutores
+
+- **Instalar tradução** e **Restaurar traduções originais** só aparecem nas configurações quando o `tradutor.exe` está na mesma pasta do `Sound Mine.exe`. Sem ele, a navegação passa de **Idioma** direto para o formato do arquivo.
+- A presença do `tradutor.exe` é conferida cada vez que as configurações são abertas.
+- Rodando pelo código-fonte, as duas opções aparecem sempre.
+
 #### Instalar tradução
 
-Permite instalar uma correção de tradução distribuída pelo responsável do projeto, sem atualizar o programa.
+Permite ao tradutor instalar a tradução em que está trabalhando e testá-la no programa.
 
 - Ao ativar **Instalar tradução**, abre o Explorador de Arquivos com o título "Instalar tradução", mostrando apenas arquivos de tradução do Sound Mine, com o tipo "Traduções do Sound Mine (*.lang)".
 - O idioma é identificado pelo conteúdo do arquivo, não pelo nome. Um arquivo renomeado é instalado no idioma certo.
@@ -239,7 +245,8 @@ O responsável do projeto pode publicar correções de tradução para uma vers�
 - A troca de idioma deverá valer ao salvar as configurações, sem reiniciar.
 - Todos os textos falados e exibidos ao usuário, inclusive os nomes dos campos lidos pelo leitor de tela, deverão seguir o idioma escolhido, exceto as frases sem tradução.
 - Cada menu deverá funcionar com as letras de atalho do idioma escolhido.
-- O programa deverá permitir instalar e restaurar traduções sem permissão de administrador.
+- O programa deverá permitir ao tradutor instalar e restaurar traduções sem permissão de administrador.
+- Sem o `tradutor.exe` na pasta do programa, as opções de instalar e restaurar traduções não deverão aparecer.
 - A tradução instalada ou alterada deverá valer sem reiniciar o programa.
 
 #### Critérios de não aceitabilidade

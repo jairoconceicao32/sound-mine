@@ -73,22 +73,20 @@ O Sound Mine é escrito em português e oferece traduções para inglês (Englis
 
 ### Correções de tradução
 
-Correções de tradução distribuídas pelo responsável do projeto podem ser instaladas sem atualizar o programa:
-
-1. Em **Configurações**, guia **Geral**, ative **Instalar tradução**.
-2. Escolha o arquivo de tradução (`.lang`).
-
-A correção fica em `%LOCALAPPDATA%\Sound Mine\lang` e não precisa de permissão de administrador. Para voltar às traduções que acompanham o programa, use **Restaurar traduções originais**, na mesma guia.
+As correções de tradução são baixadas e instaladas automaticamente, junto com a verificação de atualizações.
 
 ### Para tradutores
 
-As traduções ficam na pasta `lang`: `catalogo.txt` lista as frases originais, e `en.lang` e `es.lang` guardam as traduções. O editor de traduções, acessível pelo teclado e com o NVDA, é aberto com:
+No `tradutor.exe`, as traduções ficam na pasta `traducoes`, ao lado dele; no código-fonte, na pasta `lang`. O arquivo `catalogo.txt` lista as frases originais, e `en.lang` e `es.lang` guardam as traduções. O editor de traduções, acessível pelo teclado e com o NVDA, é aberto com:
 
 ```
 tradutor.exe
 ```
 
 Fornecido pelo responsável do programa a quem for contribuir com traduções pro software.
+
+Para testar uma tradução no Sound Mine, deixe o `tradutor.exe` na mesma pasta do `Sound Mine.exe`. Em **Configurações**, guia **Geral**, aparecem as opções **Instalar tradução**, para escolher o arquivo `.lang` da pasta `traducoes`, e **Restaurar traduções originais**.
+
 Para traduzir, peça o guia do tradutor ao responsável do projeto. Ele explica o editor e as regras de tradução.
 
 ## Registro de erros
