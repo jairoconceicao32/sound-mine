@@ -333,5 +333,18 @@ class SettingsScreenButtonTests(ScreenFlowCase):
         self.assertEqual(screen.focus_target().GetLabel(), "Restaurar traduções originais")
 
 
+class TranslatorOptionsTests(unittest.TestCase):
+    def test_program_needs_the_editor_in_its_folder(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self.assertFalse(translations.translator_available(True, folder))
+            (folder / "tradutor.exe").write_bytes(b"")
+            self.assertTrue(translations.translator_available(True, folder))
+
+    def test_source_code_always_has_the_options(self):
+        with tempfile.TemporaryDirectory() as name:
+            self.assertTrue(translations.translator_available(False, Path(name)))
+
+
 if __name__ == "__main__":
     unittest.main()

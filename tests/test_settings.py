@@ -377,6 +377,12 @@ class SettingsScreenFormTests(TemporaryFileTestCase):
                          ["Idioma", "Instalar tradução", "Restaurar traduções originais"])
         self.assertTrue(all(isinstance(field, ButtonField) for field in tab.fields[1:3]))
 
+    def test_translation_buttons_are_only_for_translators(self):
+        form = build_settings_form(self.manager, self.path, for_translator=False)
+        self.assertEqual([field.label for field in form.tabs[0].fields[:2]],
+                         ["Idioma", "Formato de áudio que o arquivo será salvo"])
+        self.assertFalse(any(isinstance(field, ButtonField) for field in form.tabs[0].fields))
+
     def go_to_memory(self) -> None:
         names = [tab.name for tab in self.form.tabs]
         for _ in range(names.index("Desempenho")):
