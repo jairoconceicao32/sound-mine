@@ -4,7 +4,7 @@ from src.models import audio_buffer
 from src.models.audio_track import AudioTrack, concat, distinct_bytes
 from src.models.effects import progress
 from src.models.effects.contract import CHANNELS
-from src.models.effects.engine import PEAK_LIMIT, SCAN_FRAMES, all_finite, peak
+from src.models.effects.engine import PEAK_LIMIT, SCAN_FRAMES, all_finite
 from src.models.effects.errors import INTERNAL_ERROR, EffectError
 from src.translator.language import N_
 
@@ -15,6 +15,7 @@ DOWN = "down"
 TRANSITION_SECONDS = 0.01
 CLIP_LIMIT = PEAK_LIMIT
 TOLERANCE = 1e-3
+CHECK_SHARE = 0.2
 MAX_MESSAGE = N_("O volume máximo permitido foi atingido.")
 MIN_MESSAGE = N_("O volume mínimo permitido foi atingido.")
 DISTORTION_MESSAGE = N_("O volume não pode ser aumentado sem causar distorção.")
@@ -69,8 +70,12 @@ def extend_levels(levels: "AudioTrack | np.ndarray", length: int) -> AudioTrack:
     return concat(levels, AudioTrack((_constant(_last(levels), length - len(levels)),), None))
 
 
+def _values(block: np.ndarray) -> np.ndarray:
+    return block[:1] if _is_constant(block) else block
+
+
 def _extreme(levels: AudioTrack, highest: bool) -> float:
-    values = [float(block.max() if highest else block.min()) for block in levels.blocks]
+    values = [float(block.max() if highest else block.min()) for block in map(_values, levels.blocks)]
     return max(values) if highest else min(values)
 
 
@@ -108,7 +113,7 @@ def new_levels(levels: "AudioTrack | np.ndarray", start: int, end: int, target: 
 
 
 def _all_finite(track: AudioTrack) -> bool:
-    return all(bool(np.isfinite(block).all()) for block in track.blocks)
+    return all(bool(np.isfinite(block).all()) for block in map(_values, track.blocks))
 
 
 def _valid_input(data: object, levels: object, rate: object, start: int, end: int, direction: str) -> bool:
@@ -136,6 +141,30 @@ def _levels_track(levels: object) -> object:
     return levels
 
 
+def _ratio(levels: AudioTrack, updated: AudioTrack, start: int, stop: int) -> np.ndarray:
+    return updated.scratch(start, stop) / levels.scratch(start, stop)
+
+
+def _raised_peak(data: AudioTrack, ratio: np.ndarray, start: int, stop: int) -> float:
+    if ratio.min() == ratio.max():
+        highest = max(max(piece.max(), -piece.min()) for piece in data.chunks(start, stop))
+        return float(highest * ratio[0])
+    block = data.scratch(start, stop)
+    block *= ratio[:, np.newaxis]
+    return float(max(block.max(), -block.min()))
+
+
+def _check_distortion(data: AudioTrack, levels: AudioTrack, updated: AudioTrack, start: int, end: int) -> None:
+    for offset in range(start, end, SCAN_FRAMES):
+        stop = min(offset + SCAN_FRAMES, end)
+        highest = _raised_peak(data, _ratio(levels, updated, offset, stop), offset, stop)
+        if not np.isfinite(highest):
+            raise EffectError(*INTERNAL_ERROR)
+        if highest > CLIP_LIMIT:
+            raise EffectError(DISTORTION_MESSAGE)
+        progress.report((stop - start) / (end - start))
+
+
 def adjust(data: "AudioTrack | np.ndarray", levels: "AudioTrack | np.ndarray", rate: int, start: int, end: int,
            direction: str) -> tuple[AudioTrack, AudioTrack]:
     data, levels = _track(data), _levels_track(levels)
@@ -143,17 +172,20 @@ def adjust(data: "AudioTrack | np.ndarray", levels: "AudioTrack | np.ndarray", r
         raise EffectError(*INTERNAL_ERROR)
     target = target_level(levels.slice(start, end), direction)
     updated = new_levels(levels, start, end, target, rate)
+    checked = 0.0
+    if direction == UP:
+        checked = CHECK_SHARE
+        with progress.stage(0.0, checked):
+            _check_distortion(data, levels, updated, start, end)
     blocks = []
-    for offset in range(start, end, SCAN_FRAMES):
-        stop = min(offset + SCAN_FRAMES, end)
-        block = data.read(offset, stop)
-        ratio = updated.scratch(offset, stop) / levels.scratch(offset, stop)
-        block *= ratio[:, np.newaxis]
-        blocks.append(block)
-        progress.report((stop - start) / (end - start))
+    with progress.stage(checked, 1.0):
+        for offset in range(start, end, SCAN_FRAMES):
+            stop = min(offset + SCAN_FRAMES, end)
+            block = data.read(offset, stop)
+            block *= _ratio(levels, updated, offset, stop)[:, np.newaxis]
+            blocks.append(block)
+            progress.report((stop - start) / (end - start))
     section = AudioTrack(blocks, data.channels)
     if not all_finite(section):
         raise EffectError(*INTERNAL_ERROR)
-    if direction == UP and peak(section) > CLIP_LIMIT:
-        raise EffectError(DISTORTION_MESSAGE)
     return data.replace(start, end, section), updated
