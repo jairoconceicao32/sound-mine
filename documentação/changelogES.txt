@@ -16,10 +16,20 @@ Mejoras
 - Reformulado el sistema de marcadores del reproductor, permitiendo editar partes específicas de un archivo de audio.
 - Las flechas derecha e izquierda avanzan y retroceden en intervalos de 100 ms.
 - Actualizados los manuales del programa para reflejar las nuevas implementaciones.
+- Aumentar y disminuir el volumen casi no ocupa memoria adicional y se completa más rápido, incluso en archivos grandes.
+- El Eco y el Súper eco se procesan más rápido. La Reverberación y la Súper reverberación también son más rápidas en archivos mono.
+- La música de fondo ahora se agrega en segundo plano, sin bloquear el programa en archivos grandes:
+  - Espacio: informa el progreso;
+  - Esc: cancela y mantiene el audio como está.
+- Cuando un efecto o una música de fondo no cabe en la memoria, el programa avisa antes de procesar el audio, en la mayoría de los casos.
+- Es posible aplicar más efectos en secuencia. Si falta memoria, el programa descarta los datos usados para reemplazar el efecto anterior.
+- La reproducción es más ligera mientras un archivo grande todavía se está cargando.
 
 Correcciones
 - Corregidos algunos títulos del programa que no eran anunciados por el lector de pantalla.
 - Corregido el problema que impedía aplicar el mismo efecto en más de una parte del audio.
+- Corregido el cálculo de memoria de la música de fondo y de los fades, que podía usar el disco sin necesidad.
+- Corregido el límite de tiempo para abrir archivos largos, que podían ser rechazados en computadoras más lentas.
 V 1.2.0
 
 Novedades
