@@ -339,6 +339,7 @@ O editor (RN02, RN02.1 a RN02.4 e RN03) foi desenvolvido primeiro como um protó
 - Posição do fundo: No início começa em 0, No cursor começa no cursor, e No final termina junto com o fim do áudio (ou começa em 0, se o fundo for mais longo).
 - O fundo nunca aumenta a duração: o que passa do fim do áudio é cortado. O volume do áudio original vale só no trecho em que o fundo toca.
 - A soma dos dois sons é limitada à faixa válida (-1 a 1), para não estourar.
+- A mistura roda em segundo plano, na mesma tela dos efeitos (`SaveTask` e `SaveScreen`): Espaço informa o andamento e Esc cancela. `AudioPlayer.prepare_edit` calcula fora da trava do player, para a interface continuar respondendo, e `apply_edit` troca o áudio no final. Ao cancelar, o programa volta ao formulário, com os volumes escolhidos. Remover e Adição de áudio continuam imediatos, com `edit`.
 - O resultado precisa caber no limite de memória (DT08), contando também a versão salva usada pelo Desfazer.
 - Com a edição de arquivos grandes desmarcada, o limite é conferido antes do cálculo dos efeitos e do fundo sonoro (`audio_buffer.expect`) e a cada bloco novo (`Allocation`). O que não cabe é recusado sem processar o áudio inteiro.
 - Quando falta memória para um efeito novo, o programa descarta a cópia guardada para substituir o efeito anterior, mas só se isso bastar para o efeito caber. A cópia nunca é descartada durante uma substituição, porque é a base do novo efeito.
