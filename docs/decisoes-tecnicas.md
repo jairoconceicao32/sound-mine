@@ -193,7 +193,7 @@ Erros em ações de menu são registrados no log (DT11) e anunciados ao usuário
 | Abrir, Adição de áudio e Fundo sonoro | Conteúdo diferente da extensão | O conteúdo do arquivo não corresponde à extensão. Ele pode ter sido renomeado com outra extensão. |
 | Abrir, Adição de áudio e Fundo sonoro | Sem faixa de áudio | O arquivo não contém áudio. |
 | Abrir, Adição de áudio e Fundo sonoro | Acima do limite de memória | O arquivo é grande demais para o limite de memória configurado. Aumente o valor de Memória em megabytes, em Configurações, guia Desempenho. |
-| Abrir, Adição de áudio e Fundo sonoro | Leitura passou de 60 s | A leitura do arquivo demorou demais e foi cancelada. O arquivo pode estar danificado. |
+| Abrir, Adição de áudio e Fundo sonoro | Leitura passou do limite de tempo (DT08) | A leitura do arquivo demorou demais e foi cancelada. O arquivo pode estar danificado. |
 | Abrir, Adição de áudio e Fundo sonoro | PyAV indisponível | A leitura de arquivos de áudio não está disponível. Instale as dependências com: python -m pip install -r requirements.txt |
 | Abrir arquivo | Nenhuma saída de som (DT10) | Nenhuma saída de som disponível. Conecte ou ative um dispositivo de som e tente novamente. |
 | Tocar arquivo | O som não inicia (P3, DT10) | O som não pôde ser iniciado. Verifique se o dispositivo de som está conectado e ativado. |
@@ -403,7 +403,8 @@ O player usa o **PyAV** (FFmpeg) para ler o arquivo e a **sounddevice** para toc
 - Limite de memória: a duração declarada, a taxa de amostragem de destino e os canais permitem estimar o tamanho descompactado antes de decodificar. O tamanho real é conferido antes de copiar cada bloco, caso a duração declarada seja falsa. O limite é o campo **Memória em megabytes** das configurações. Um valor positivo continua sendo um limite manual, até 4096 MB.
 - Em Automático (0), `src/models/memory_budget.py` consulta `GlobalMemoryStatusEx` do Windows, sem dependências adicionais. O orçamento é metade do menor valor entre a RAM disponível, a capacidade disponível de comprometimento de memória e o espaço de endereçamento disponível. Não há piso nem teto de 1024 MB: pouca memória reduz o orçamento, e máquinas com mais memória podem trabalhar acima do antigo limite. Apenas se a consulta falhar, o limite de reserva é 1024 MB (`DEFAULT_MEMORY_MB`).
 - A abertura captura um orçamento antes de decodificar. O editor também captura seu orçamento ao abrir, mantendo-o estável durante edições, efeitos e prévias: a memória consumida pelo próprio áudio não diminui esse orçamento. Arquivos adicionais consultam a disponibilidade atual antes de carregar e o resultado da edição continua sujeito ao orçamento do editor. Essa estimativa não reserva RAM nem limita as alocações temporárias das bibliotecas; outros programas podem consumir memória depois da consulta.
-- Limite de tempo: a decodificação é cancelada depois de 60 segundos (`DECODE_TIME_LIMIT_SECONDS`), para que um arquivo malformado não trave o programa.
+- Limite de tempo: a decodificação é cancelada depois de 1 segundo para cada 10 segundos de áudio, com mínimo de 60 segundos e máximo de 10 minutos (`decode_time_limit`), para que um arquivo malformado não trave o programa e um computador lento consiga abrir arquivos longos. Sem duração declarada, o limite é de 60 segundos.
+- Durante a abertura, a reprodução lê direto dos blocos já decodificados (`_Samples.read_into`), com o mesmo custo em qualquer posição e tamanho de arquivo.
 - Qualquer erro do FFmpeg vira a mensagem "O arquivo está corrompido ou não é um áudio válido.", sem fechar o programa.
 - A reprodução roda em uma thread de áudio que só copia amostras já carregadas, protegida por trava. Ela não lê arquivos nem chama a interface.
 
