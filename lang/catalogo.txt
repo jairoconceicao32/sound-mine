@@ -193,6 +193,12 @@ Remover a seleção
 # Letra de atalho da opção "Remover a seleção". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Remover a seleção
 Shift + letra: executa a opção somente no trecho selecionado.
+Adicionando o fundo sonoro
+Adicionando o fundo sonoro.
+Cancelando o fundo sonoro.
+Fundo sonoro em processamento. Aguarde o término ou pressione Esc para cancelar.
+Espaço: progresso   Esc: cancelar o fundo sonoro
+Fundo sonoro cancelado. O áudio foi mantido como está.
 
 [Efeitos]
 Ouvir prévia
