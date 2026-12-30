@@ -141,9 +141,9 @@ def _overlay_track(data: AudioTrack, other: AudioTrack, start: int, end: int,
     for offset in range(start, end, BLOCK_FRAMES):
         stop = min(offset + BLOCK_FRAMES, end)
         block = audio_buffer.empty((stop - offset, channels))
-        block[...] = data.read(offset, stop)
+        data.read_into(offset, block)
         block *= main_gain
-        block += other.read(offset - start, stop - start) * background_gain
+        block += other.scratch(offset - start, stop - start) * background_gain
         np.clip(block, -1.0, 1.0, out=block)
         blocks.append(block)
     return data.replace(start, end, AudioTrack(blocks, channels))
