@@ -1,5 +1,6 @@
 import time
 import unittest
+from unittest import mock
 
 import numpy as np
 import wx
@@ -178,6 +179,15 @@ class ReverbTests(unittest.TestCase):
         result = reverb.hall_reverb(data, RATE, parameters(2000, 80))
         self.assertLess(time.monotonic() - began, 20)
         self.assertEqual(len(result), RATE * 60 + response_length(RATE, 6000) - 1)
+
+    def test_mono_matches_equal_stereo_channels_with_one_transform_per_block(self):
+        mono = np.random.default_rng(5).uniform(-0.3, 0.3, (3 * RATE, 1)).astype(np.float32)
+        values = {reverb.DURATION: 500, reverb.MIX: 40}
+        expected = np.asarray(reverb.room_reverb(np.repeat(mono, 2, axis=1), RATE, values))
+        with mock.patch.object(reverb.np.fft, "rfft", wraps=np.fft.rfft) as transform:
+            result = reverb.room_reverb(mono, RATE, values)
+        np.testing.assert_array_equal(np.asarray(result), expected)
+        self.assertEqual(transform.call_count, reverb.CHANNELS + len(result.blocks))
 
     def test_catalog_entries(self):
         for effect_id, key in (("reverberacao", "R"), ("super_reverberacao", "X")):

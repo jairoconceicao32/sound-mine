@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 import numpy as np
 import wx
@@ -76,6 +77,15 @@ class EchoTests(unittest.TestCase):
         original = data.copy()
         echo.super_echo(data, SMALL_RATE, parameters())
         np.testing.assert_array_equal(data, original)
+
+    def test_result_does_not_depend_on_block_size(self):
+        data = np.random.default_rng(5).uniform(-0.3, 0.3, (3 * RATE, 2)).astype(np.float32)
+        values = {echo.DELAY: 300, echo.MIX: 50}
+        for process in (echo.echo, echo.super_echo):
+            expected = np.asarray(process(data, RATE, values))
+            for size in (77, len(data) + 1):
+                with self.subTest(process=process.__name__, size=size), mock.patch.object(echo, "BLOCK_FRAMES", size):
+                    np.testing.assert_array_equal(np.asarray(process(data, RATE, values)), expected)
 
     def test_catalog_entries(self):
         for effect_id, key in (("eco", "E"), ("super_eco", "S")):
