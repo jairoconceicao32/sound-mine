@@ -11,8 +11,8 @@ import av
 import numpy as np
 import soundfile as sf
 
-from src.models.audio_player import (CORRUPTED_MESSAGE, DECODE_TIME_LIMIT_SECONDS, AudioLoadError,
-                                     load_audio, memory_limit_bytes)
+from src.models.audio_player import (CORRUPTED_MESSAGE, DECODE_TIME_LIMIT_MAX_SECONDS, DECODE_TIME_LIMIT_SECONDS,
+                                     AudioLoadError, decode_time_limit, load_audio, memory_limit_bytes)
 from src.view.file_dialog import audio_wildcard
 
 DURATION_SECONDS = 1.0
@@ -198,6 +198,13 @@ class LargeFileTests(unittest.TestCase):
                 load_audio(self.path, self.SMALL_MEMORY_MB)
         self.assertEqual(str(context.exception), self.MEMORY_MESSAGE)
         resampler.assert_called_once()
+
+    def test_time_limit_follows_the_duration_between_minimum_and_maximum(self):
+        for minutes, expected in ((0, 60), (3, 60), (10, 60), (30, 180), (90, 540), (100, 600), (6000, 600)):
+            with self.subTest(minutes=minutes):
+                self.assertAlmostEqual(decode_time_limit(minutes * 60 * 48000, 48000), expected)
+        self.assertEqual(decode_time_limit(None, 48000), DECODE_TIME_LIMIT_SECONDS)
+        self.assertEqual(decode_time_limit(float("inf"), 48000), DECODE_TIME_LIMIT_MAX_SECONDS)
 
     def test_ct03_decoding_over_time_limit_is_cancelled(self):
         clock = chain([0.0], repeat(DECODE_TIME_LIMIT_SECONDS + 1.0))

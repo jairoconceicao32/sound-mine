@@ -105,13 +105,28 @@ class SamplesTests(unittest.TestCase):
         samples = _Samples(2, BLOCK)
         for start in range(0, 10, 3):
             samples.add(ramp(10)[start:start + 3])
-        partial = samples.view()
-        self.assertEqual(len(partial), 10)
-        np.testing.assert_array_equal(partial.read(0, 10), ramp(10))
+        self.assertEqual(len(samples), 10)
+        buffer = np.empty((10, 2), dtype=np.float32)
+        self.assertEqual(samples.read_into(0, buffer), 10)
+        np.testing.assert_array_equal(buffer, ramp(10))
         result = samples.result()
         self.assertEqual([len(block) for block in result.blocks], [4, 4, 2])
         self.assertEqual(result.blocks[-1].base.shape, (2, 2))
         np.testing.assert_array_equal(np.asarray(result), ramp(10))
+
+    def test_any_part_can_be_read_before_and_after_the_end(self):
+        samples = _Samples(2, BLOCK)
+        samples.add(ramp(10))
+        for finished in (False, True):
+            if finished:
+                samples.result()
+            for start in range(12):
+                for size in range(1, 12):
+                    with self.subTest(finished=finished, start=start, size=size):
+                        buffer = np.empty((size, 2), dtype=np.float32)
+                        count = samples.read_into(start, buffer)
+                        np.testing.assert_array_equal(buffer[:count], ramp(10)[start:start + size])
+                        self.assertEqual(count, len(ramp(10)[start:start + size]))
 
     def test_empty_decoder_gives_no_audio(self):
         self.assertIsNone(_Samples(2, BLOCK).result())
