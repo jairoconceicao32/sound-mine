@@ -2,6 +2,7 @@ import numpy as np
 
 from src.models import audio_buffer
 from src.models.audio_track import AudioTrack, concat, distinct_bytes
+from src.models.effects import progress
 from src.models.effects.contract import CHANNELS
 from src.models.effects.engine import PEAK_LIMIT, SCAN_FRAMES, all_finite, peak
 from src.models.effects.errors import INTERNAL_ERROR, EffectError
@@ -149,6 +150,7 @@ def adjust(data: "AudioTrack | np.ndarray", levels: "AudioTrack | np.ndarray", r
         ratio = updated.scratch(offset, stop) / levels.scratch(offset, stop)
         block *= ratio[:, np.newaxis]
         blocks.append(block)
+        progress.report((stop - start) / (end - start))
     section = AudioTrack(blocks, data.channels)
     if not all_finite(section):
         raise EffectError(*INTERNAL_ERROR)
