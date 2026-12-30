@@ -3,6 +3,7 @@ from unittest import mock
 
 import numpy as np
 
+from src.models.audio_buffer import Allocation, allocating
 from src.models.effects import progress, volume
 from src.models.effects.errors import EffectError
 from src.models.effects.volume import DOWN, UP
@@ -210,13 +211,45 @@ class ProgressTests(unittest.TestCase):
     def test_each_block_reports_growing_progress(self):
         reports = []
         with progress.reporting(reports.append):
-            apply(self.data, self.levels, UP)
+            apply(self.data, self.levels, DOWN)
         self.assertEqual(reports, [0.25, 0.5, 0.75, 1.0])
+
+    def test_increase_checks_first_and_progress_never_goes_back(self):
+        reports = []
+        with progress.reporting(reports.append):
+            apply(self.data, self.levels, UP)
+        np.testing.assert_allclose(reports, [0.05, 0.1, 0.15, 0.2, 0.4, 0.6, 0.8, 1.0])
+
+    def test_distortion_is_refused_before_using_memory(self):
+        self.data[-1] = 0.9
+        allocation = Allocation(0, 1 << 30, False)
+        with allocating(allocation), self.assertRaises(EffectError) as raised:
+            apply(self.data, self.levels, UP)
+        self.assertEqual(raised.exception.reason, volume.DISTORTION_MESSAGE)
+        self.assertEqual(allocation.used, 0)
+
+    def test_negative_peak_is_refused(self):
+        self.data[120] = -0.9
+        with self.assertRaises(EffectError) as raised:
+            apply(self.data, self.levels, UP)
+        self.assertEqual(raised.exception.reason, volume.DISTORTION_MESSAGE)
+
+    def test_peak_inside_transition_uses_the_reduced_gain(self):
+        self.data[100] = 0.9
+        candidate, _ = apply(self.data, self.levels, UP, 100, 200)
+        self.assertLessEqual(float(np.abs(np.asarray(candidate)).max()), volume.CLIP_LIMIT)
+
+    def test_invalid_samples_are_not_reported_as_distortion(self):
+        for value in (np.nan, np.inf, -np.inf):
+            with self.subTest(value=value), self.assertRaises(EffectError) as raised:
+                self.data[60] = value
+                apply(self.data, self.levels, UP)
+            self.assertNotEqual(raised.exception.reason, volume.DISTORTION_MESSAGE)
 
     def test_progress_of_selection_goes_from_its_start_to_its_end(self):
         reports = []
         with progress.reporting(reports.append):
-            apply(self.data, self.levels, UP, 100, 200)
+            apply(self.data, self.levels, DOWN, 100, 200)
         self.assertEqual(reports, [0.5, 1.0])
 
     def test_cancel_stops_at_next_block_and_keeps_audio(self):
@@ -228,7 +261,7 @@ class ProgressTests(unittest.TestCase):
             raise progress.Canceled()
 
         with progress.reporting(cancel), self.assertRaises(progress.Canceled):
-            apply(self.data, self.levels, UP)
+            apply(self.data, self.levels, DOWN)
         self.assertEqual(reports, [0.25])
         np.testing.assert_array_equal(self.data, original)
 
