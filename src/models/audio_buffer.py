@@ -108,11 +108,14 @@ class DiskArena:
 
 class Allocation:
     def __init__(self, held_bytes: int, limit_bytes: int, disk_allowed: bool,
-                 room: Callable[[], int | None] | None = None) -> None:
+                 room: Callable[[], int | None] | None = None, refusal: tuple[str, str] | None = None,
+                 reclaim: Callable[[int], int] | None = None) -> None:
         self.used = held_bytes
         self._limit = limit_bytes
         self._disk_allowed = disk_allowed
         self._room = room
+        self._refusal = None if disk_allowed else refusal
+        self._reclaim = reclaim
         self._arena = DiskArena()
 
     def _system_fits(self, size: int) -> bool:
@@ -121,8 +124,21 @@ class Allocation:
         room = self._room()
         return room is None or size <= room
 
+    def _make_room(self, size: int) -> None:
+        missing = self.used + size - self._limit
+        if self._refusal is None or missing <= 0:
+            return
+        freed = 0 if self._reclaim is None else self._reclaim(missing)
+        self.used -= freed
+        if freed < missing:
+            raise StorageError(*self._refusal)
+
+    def expect(self, shape: Shape) -> None:
+        self._make_room(_bytes(shape))
+
     def __call__(self, shape: Shape, zero: bool) -> np.ndarray:
         size = _bytes(shape)
+        self._make_room(size)
         if not self._disk_allowed or (self.used + size <= self._limit and self._system_fits(size)):
             self.used += size
             return np.zeros(shape, dtype=np.float32) if zero else np.empty(shape, dtype=np.float32)
@@ -145,6 +161,12 @@ def allocating(allocator: Allocator) -> Iterator[None]:
                 finish()
             except Exception:
                 logger.exception("Falha ao concluir a gravação das cópias temporárias do áudio.")
+
+
+def expect(shape: Shape) -> None:
+    check = getattr(_allocator.get(), "expect", None)
+    if check is not None:
+        check(tuple(shape))
 
 
 def empty(shape: Shape) -> np.ndarray:

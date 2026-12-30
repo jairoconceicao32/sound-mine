@@ -137,6 +137,7 @@ def overlay(data: np.ndarray, other: np.ndarray, start: int,
 def _overlay_track(data: AudioTrack, other: AudioTrack, start: int, end: int,
                    main_gain: float, background_gain: float) -> AudioTrack:
     channels = max(data.channels, other.channels)
+    audio_buffer.expect((end - start, channels))
     blocks = []
     for offset in range(start, end, BLOCK_FRAMES):
         stop = min(offset + BLOCK_FRAMES, end)

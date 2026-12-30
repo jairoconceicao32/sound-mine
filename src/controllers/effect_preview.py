@@ -48,7 +48,7 @@ def open_preview(manager, player, label: str, candidate: np.ndarray, start: int,
                  region: tuple[int, int] | None = None) -> bool:
     with log_operation(APPLY_EFFECT):
         try:
-            player.start_preview(candidate, start, end)
+            player.start_preview(candidate, start, end, replacing)
         except EditError as error:
             manager.announcer.error(user_message(error), APPLY_EFFECT, error)
             return False

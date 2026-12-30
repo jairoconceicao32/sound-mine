@@ -152,8 +152,8 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
         manager.announcer.error(user_message(error), APPLY_EFFECT, error)
 
     @contextlib.contextmanager
-    def stored():
-        with player.allocation():
+    def stored(replacing: bool = False):
+        with player.allocation(replacing):
             try:
                 yield
             except StorageError as error:
@@ -244,7 +244,7 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
         run(label, compute, show)
 
     def process(effect: EffectSpec, values: Mapping[str, int], base: np.ndarray, base_levels,
-                on_result: Callable[[object], None]) -> None:
+                on_result: Callable[[object], None], replacing: bool = False) -> None:
         with log_operation(APPLY_EFFECT):
             try:
                 start, end = selection(len(base))
@@ -254,7 +254,7 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
         rate = player.rate
 
         def compute():
-            with progress.stage(0.0, COMPUTE_SHARE), stored():
+            with progress.stage(0.0, COMPUTE_SHARE), stored(replacing):
                 candidate, effect_end = engine.apply(effect, base, rate, start, end, values)
                 levels = volume.extend_levels(base_levels, len(candidate))
             region = (0, len(candidate)) if (start, end) == (0, len(base)) else (start, end)
@@ -282,7 +282,7 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
                   for parameter in effect.parameters if parameter.source == SOURCE_SETTINGS}
         asked = [parameter for parameter in effect.parameters if parameter.source == SOURCE_ASKED]
         if not asked:
-            process(effect, values, base, base_levels, preview)
+            process(effect, values, base, base_levels, preview, replacing)
             return
 
         def confirm(answers: Mapping[str, int]) -> None:
@@ -290,7 +290,8 @@ def build_effects_menu(manager, player, effects: Iterable[EffectSpec] = EFFECTS,
                 manager.pop()
                 preview(result)
 
-            process(effect, {**values, **answers}, base, base_levels, leave_form_then_preview)
+            process(effect, {**values, **answers}, base, base_levels, leave_form_then_preview,
+                    replacing)
 
         form = build_effect_form(effect, asked, confirm, manager.pop)
         manager.push(SettingsScreen(manager.parent, manager, form))

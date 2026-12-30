@@ -515,13 +515,30 @@ class AudioPlayer:
         room = system_room_bytes()
         return room is not None and room < 0
 
-    def _allocation(self, held: int) -> Allocation:
-        return Allocation(held, self._memory_limit(), self._large_file_editing, system_room_bytes)
+    def _allocation(self, held: int, reclaim: Callable[[int], int] | None = None) -> Allocation:
+        refusal = (EDIT_MEMORY_MESSAGE, memory_hint(self._memory_mb, self._large_file_editing))
+        return Allocation(held, self._memory_limit(), self._large_file_editing, system_room_bytes, refusal, reclaim)
 
-    def allocation(self):
+    def _release_before_effect(self, missing: int, extra: AudioTrack | None = None) -> int:
+        kept = self._before_effect
+        if kept is None:
+            return 0
+        used = self._memory_in_use(extra)
+        self._before_effect = None
+        freed = used - self._memory_in_use(extra)
+        if freed < missing:
+            self._before_effect = kept
+            return 0
+        return freed
+
+    def _reclaim(self, missing: int) -> int:
+        with self._lock:
+            return self._release_before_effect(missing)
+
+    def allocation(self, replacing: bool = False):
         with self._lock:
             held = self._memory_in_use()
-        return audio_buffer.allocating(self._allocation(held))
+        return audio_buffer.allocating(self._allocation(held, None if replacing else self._reclaim))
 
     def _memory_limit(self) -> int:
         if self._memory_mb > 0:
@@ -533,17 +550,20 @@ class AudioPlayer:
         with self._lock:
             return self._preview is not None
 
-    def start_preview(self, candidate: "AudioTrack | np.ndarray", start: int, end: int) -> None:
+    def start_preview(self, candidate: "AudioTrack | np.ndarray", start: int, end: int,
+                      replacing: bool = False) -> None:
         self.wait_loaded()
+        candidate = AudioTrack.wrap(candidate)
         with self._lock:
             if self._preview is not None or not 0 <= start < end <= len(candidate):
                 raise EditError(*INTERNAL_ERROR)
-            if self._memory_in_use(candidate) > self._memory_limit():
+            missing = self._memory_in_use(candidate) - self._memory_limit()
+            if missing > 0 and (replacing or not self._release_before_effect(missing, candidate)):
                 raise EditError(EDIT_MEMORY_MESSAGE, memory_hint(self._memory_mb, self._large_file_editing))
             self._playing = False
             self._editor_frame = self._frame
             self._frame = 0
-            self._preview = AudioTrack.wrap(candidate).slice(start, end)
+            self._preview = candidate.slice(start, end)
 
     def stop_preview(self) -> None:
         with self._lock:

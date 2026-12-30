@@ -218,6 +218,7 @@ def apply(effect: EffectSpec, data: "AudioTrack | np.ndarray", rate: int, start:
     progress.report(0.0)
     offset, stop = _region(effect, end - start, rate, parameters)
     region_start, region_end = start + offset, start + stop
+    audio_buffer.expect((region_end - region_start, data.channels))
     chunk = data.slice(region_start, region_end) if effect.blocks else _chunk(data, region_start, region_end)
     try:
         with progress.stage(0.05, PROCESS_SHARE):
