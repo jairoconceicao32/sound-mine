@@ -1,9 +1,12 @@
 import unittest
+from unittest import mock
 
 import numpy as np
 
 from src.models import audio_edit
+from src.models.audio_buffer import Allocation, allocating
 from src.models.audio_edit import EditError
+from src.models.audio_track import AudioTrack
 from src.models.selection import INCOMPLETE, NOTHING_SELECTED, Selection
 
 
@@ -134,6 +137,35 @@ class OverlayTests(unittest.TestCase):
     def test_position_at_end_is_refused(self):
         with self.assertRaises(EditError):
             audio_edit.overlay(frames(5), frames(2), 5, 100, 30)
+
+
+class OverlayTrackTests(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(audio_edit, "BLOCK_FRAMES", 40)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.random = np.random.default_rng(7)
+
+    def samples(self, count, channels):
+        return self.random.uniform(-0.6, 0.6, (count, channels)).astype(np.float32)
+
+    def test_only_the_result_counts_as_memory(self):
+        data = AudioTrack.from_array(self.samples(200, 2), 30)
+        other = AudioTrack.from_array(self.samples(120, 2), 30)
+        allocation = Allocation(0, 1 << 30, False)
+        with allocating(allocation):
+            audio_edit.overlay(data, other, 50, 80, 30)
+        self.assertEqual(allocation.used, 120 * 2 * 4)
+
+    def test_track_matches_array_in_mono_and_stereo(self):
+        for channels in ((1, 1), (2, 2), (1, 2), (2, 1)):
+            with self.subTest(channels=channels):
+                data, other = self.samples(200, channels[0]), self.samples(170, channels[1])
+                expected, _ = audio_edit.overlay(data, other, 50, 80, 60)
+                result, cursor = audio_edit.overlay(
+                    AudioTrack.from_array(data, 30), AudioTrack.from_array(other, 30), 50, 80, 60)
+                np.testing.assert_array_equal(np.asarray(result), expected)
+                self.assertEqual(cursor, 50)
 
 
 if __name__ == "__main__":

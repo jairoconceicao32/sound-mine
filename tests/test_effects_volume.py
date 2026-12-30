@@ -1,8 +1,9 @@
 import unittest
+from unittest import mock
 
 import numpy as np
 
-from src.models.effects import volume
+from src.models.effects import progress, volume
 from src.models.effects.errors import EffectError
 from src.models.effects.volume import DOWN, UP
 
@@ -196,6 +197,40 @@ class InvalidInputTests(unittest.TestCase):
         for case in cases:
             with self.subTest(case=case[2:]), self.assertRaises(EffectError):
                 volume.adjust(*case)
+
+
+class ProgressTests(unittest.TestCase):
+    def setUp(self):
+        self.data = frames(200)
+        self.levels = volume.original_levels(200)
+        patcher = mock.patch.object(volume, "SCAN_FRAMES", 50)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_each_block_reports_growing_progress(self):
+        reports = []
+        with progress.reporting(reports.append):
+            apply(self.data, self.levels, UP)
+        self.assertEqual(reports, [0.25, 0.5, 0.75, 1.0])
+
+    def test_progress_of_selection_goes_from_its_start_to_its_end(self):
+        reports = []
+        with progress.reporting(reports.append):
+            apply(self.data, self.levels, UP, 100, 200)
+        self.assertEqual(reports, [0.5, 1.0])
+
+    def test_cancel_stops_at_next_block_and_keeps_audio(self):
+        original = self.data.copy()
+        reports = []
+
+        def cancel(fraction):
+            reports.append(fraction)
+            raise progress.Canceled()
+
+        with progress.reporting(cancel), self.assertRaises(progress.Canceled):
+            apply(self.data, self.levels, UP)
+        self.assertEqual(reports, [0.25])
+        np.testing.assert_array_equal(self.data, original)
 
 
 if __name__ == "__main__":

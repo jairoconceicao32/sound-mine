@@ -1,7 +1,10 @@
 import unittest
+from unittest import mock
 
 import numpy as np
 
+from src.models.audio_buffer import Allocation, allocating
+from src.models.audio_track import AudioTrack
 from src.models.effects import engine, fade
 from src.models.effects.catalog import EFFECTS, find_effect
 from src.models.effects.errors import EffectError
@@ -102,6 +105,27 @@ class CatalogTests(unittest.TestCase):
             with self.subTest(effect=effect.effect_id):
                 self.assertTrue(effect.uses_selection)
                 self.assertIsNone(effect.family)
+
+
+class BlockTests(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(fade, "BLOCK_FRAMES", 7 * RATE // 3)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_curve_crosses_blocks_and_only_the_result_counts_as_memory(self):
+        data = frames(10)
+        for effect, start, curve in ((fade.FADE_IN, 0, np.linspace(0, 1, 6 * RATE, dtype=np.float32)),
+                                     (fade.FADE_OUT, 4 * RATE, np.linspace(1, 0, 6 * RATE, dtype=np.float32))):
+            with self.subTest(effect=effect.effect_id):
+                expected = data.copy()
+                expected[start:start + len(curve)] *= curve[:, np.newaxis]
+                allocation = Allocation(0, 1 << 30, False)
+                with allocating(allocation):
+                    result = engine.run(effect, AudioTrack.from_array(data, 5 * RATE // 2), RATE, 0, len(data),
+                                        {fade.DURATION: 6})
+                np.testing.assert_array_equal(np.asarray(result), expected)
+                self.assertEqual(allocation.used, 6 * RATE * data.shape[1] * 4)
 
 
 if __name__ == "__main__":

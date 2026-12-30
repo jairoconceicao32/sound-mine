@@ -1,8 +1,11 @@
 import unittest
+from unittest import mock
 
 import numpy as np
 
-from src.models.effects import engine, inverter
+from src.models.audio_buffer import Allocation, allocating
+from src.models.audio_track import AudioTrack
+from src.models.effects import engine, inverter, progress
 from src.models.effects.catalog import EFFECTS, find_effect
 from src.models.effects.errors import EffectError
 
@@ -70,13 +73,41 @@ class SelectionTests(unittest.TestCase):
 
 
 class ProcessTests(unittest.TestCase):
-    def test_result_is_an_independent_contiguous_copy(self):
+    def setUp(self):
+        patcher = mock.patch.object(inverter, "BLOCK_FRAMES", 60)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_result_is_made_of_independent_blocks(self):
         data = ramp(200)
         result = inverter.inverter(data, RATE, {})
-        self.assertTrue(result.flags.c_contiguous)
-        self.assertTrue(result.flags.writeable)
-        self.assertFalse(np.may_share_memory(result, data))
-        self.assertEqual(result.dtype, np.float32)
+        self.assertEqual([len(block) for block in result.blocks], [60, 60, 60, 20])
+        for block in result.blocks:
+            self.assertFalse(np.may_share_memory(block, data))
+        np.testing.assert_array_equal(np.asarray(result), data[::-1])
+
+    def test_blocks_of_other_sizes_are_inverted(self):
+        data = ramp(500, 1)
+        track = AudioTrack.from_array(data, 70)
+        result = engine.run(inverter.INVERTER, track, RATE, 30, 410, {})
+        np.testing.assert_array_equal(np.asarray(result)[30:410], data[30:410][::-1])
+
+    def test_only_the_result_counts_as_memory(self):
+        allocation = Allocation(0, 1 << 30, False)
+        with allocating(allocation):
+            engine.run(inverter.INVERTER, AudioTrack.from_array(ramp(500), 70), RATE, 0, 500, {})
+        self.assertEqual(allocation.used, 500 * 2 * 4)
+
+    def test_cancel_stops_at_next_block(self):
+        reports = []
+
+        def cancel(fraction):
+            reports.append(fraction)
+            raise progress.Canceled()
+
+        with progress.reporting(cancel), self.assertRaises(progress.Canceled):
+            inverter.inverter(ramp(200), RATE, {})
+        self.assertEqual(reports, [0.3])
 
 
 class InvalidInputTests(unittest.TestCase):
