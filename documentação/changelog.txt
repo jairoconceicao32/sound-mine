@@ -29,7 +29,7 @@ Correções
 - Corrigidos alguns títulos do programa que não eram anunciados pelo leitor de telas.
 - Corrigido o problema que impedia a aplicação do mesmo efeito em mais de um trecho do áudio.
 - Corrigido o cálculo de memória do fundo sonoro e dos fades, que podia usar o disco sem necessidade.
-- Corrigido o limite de tempo para abrir arquivos longos, que podiam ser recusados em computadores mais lentos.
+- Corrigido o limite de tempo para abrir arquivos longos, que podiam ser recusados em computadores mais modestos.
 
 V 1.2.0
 
