@@ -45,6 +45,7 @@ def _echo(data: "AudioTrack | np.ndarray", rate: int, parameters: Mapping[str, i
     length = len(data)
     total = length + count * delay
     blocks = []
+    work = np.empty((min(BLOCK_FRAMES, length), data.channels), dtype=np.float32)
     for start in range(0, total, BLOCK_FRAMES):
         stop = min(start + BLOCK_FRAMES, total)
         block = audio_buffer.empty((stop - start, data.channels))
@@ -58,7 +59,10 @@ def _echo(data: "AudioTrack | np.ndarray", rate: int, parameters: Mapping[str, i
             offset = (index + 1) * delay
             first, last = max(start, offset), min(stop, offset + length)
             if first < last:
-                block[first - start:last - start] += data.scratch(first - offset, last - offset) * gain
+                repeated = work[:last - first]
+                data.read_into(first - offset, repeated)
+                repeated *= gain
+                block[first - start:last - start] += repeated
         blocks.append(block)
         progress.report(stop / total)
     return AudioTrack(blocks, data.channels)

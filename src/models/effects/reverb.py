@@ -133,8 +133,10 @@ def _reverb(data: "AudioTrack | np.ndarray", rate: int, parameters: Mapping[str,
         block = audio_buffer.empty((done, CHANNELS))
         own = min(done, length - start)
         for channel in range(CHANNELS):
-            column = segment[:, min(channel, segment.shape[1] - 1)]
-            full = np.fft.irfft(np.fft.rfft(column.astype(np.float64), size) * spectra[channel], size)
+            if channel < segment.shape[1]:
+                column = segment[:, channel]
+                transformed = np.fft.rfft(column.astype(np.float64), size)
+            full = np.fft.irfft(transformed * spectra[channel], size)
             full[:tail] += pending[channel]
             wet = (full[:done] * mix).astype(np.float32)
             np.add(column[:own], wet[:own], out=block[:own, channel])
