@@ -1,4 +1,5 @@
 from collections.abc import Callable, Iterable, Iterator
+from itertools import repeat
 
 import numpy as np
 
@@ -6,6 +7,7 @@ from src.models import audio_buffer
 
 BLOCK_FRAMES = 1 << 18
 COPY_SHARE = 0.7
+NO_GAIN = 1.0
 CHANNELS = 2
 
 
@@ -31,17 +33,26 @@ def _channels_of(data: np.ndarray) -> int | None:
     raise TrackError("áudio inválido")
 
 
+def _scaled(block: np.ndarray, gain: float) -> np.ndarray:
+    return block if gain == NO_GAIN else block * np.float32(gain)
+
+
 class AudioTrack:
-    def __init__(self, blocks: Iterable[np.ndarray] = (), channels: int | None = CHANNELS) -> None:
+    def __init__(self, blocks: Iterable[np.ndarray] = (), channels: int | None = CHANNELS,
+                 gains: Iterable[float] | None = None) -> None:
         frame = _frame_shape(channels)
         kept = []
-        for block in blocks:
+        kept_gains = []
+        parts = zip(blocks, repeat(NO_GAIN)) if gains is None else zip(blocks, gains, strict=True)
+        for block, gain in parts:
             if block.dtype != np.float32 or block.shape[1:] != frame:
                 raise TrackError("bloco de áudio inválido")
             if len(block):
                 kept.append(_frozen(block))
+                kept_gains.append(gain)
         self.channels = channels
         self.blocks: tuple[np.ndarray, ...] = tuple(kept)
+        self.gains: tuple[float, ...] = tuple(kept_gains)
         self._starts = np.zeros(len(kept) + 1, dtype=np.int64)
         if kept:
             np.cumsum([len(block) for block in kept], out=self._starts[1:])
@@ -91,27 +102,34 @@ class AudioTrack:
         if not 0 <= start <= end <= len(self):
             raise TrackError("trecho fora do áudio")
 
-    def _pieces(self, start: int, end: int) -> Iterator[np.ndarray]:
+    @classmethod
+    def from_parts(cls, parts: Iterable[tuple[np.ndarray, float]], channels: int | None) -> "AudioTrack":
+        parts = tuple(parts)
+        return cls((block for block, _ in parts), channels, (gain for _, gain in parts))
+
+    def parts(self, start: int, end: int) -> Iterator[tuple[np.ndarray, float]]:
+        self._check(start, end)
         if start == end:
             return
         index = int(np.searchsorted(self._starts, start, side="right")) - 1
         while index < len(self.blocks) and self._starts[index] < end:
             block_start = int(self._starts[index])
             block = self.blocks[index]
-            yield block[max(start - block_start, 0):min(end - block_start, len(block))]
+            yield block[max(start - block_start, 0):min(end - block_start, len(block))], self.gains[index]
             index += 1
 
     def slice(self, start: int, end: int) -> "AudioTrack":
-        self._check(start, end)
-        return AudioTrack(self._pieces(start, end), self.channels)
+        return AudioTrack.from_parts(self.parts(start, end), self.channels)
+
+    def scaled(self, gain: float) -> "AudioTrack":
+        combined = (before * gain for before in self.gains)
+        return AudioTrack(self.blocks, self.channels,
+                          (NO_GAIN if np.float32(value) == NO_GAIN else value for value in combined))
 
     def read(self, start: int, end: int) -> np.ndarray:
         self._check(start, end)
         result = audio_buffer.empty((end - start, *_frame_shape(self.channels)))
-        offset = 0
-        for piece in self._pieces(start, end):
-            result[offset:offset + len(piece)] = piece
-            offset += len(piece)
+        self.read_into(start, result)
         return result
 
     def scratch(self, start: int, end: int) -> np.ndarray:
@@ -125,22 +143,26 @@ class AudioTrack:
         if start >= end:
             return 0
         offset = 0
-        for piece in self._pieces(start, end):
-            out[offset:offset + len(piece)] = piece
+        for piece, gain in self.parts(start, end):
+            target = out[offset:offset + len(piece)]
+            target[...] = piece
+            if gain != NO_GAIN:
+                target *= np.float32(gain)
             offset += len(piece)
         return offset
 
     def chunks(self, start: int = 0, end: int | None = None) -> Iterator[np.ndarray]:
         end = len(self) if end is None else end
-        self._check(start, end)
-        yield from self._pieces(start, end)
+        for piece, gain in self.parts(start, end):
+            yield _scaled(piece, gain)
 
     def with_channels(self, channels: int) -> "AudioTrack":
         if channels == self.channels:
             return self
         if self.channels != 1 or channels is None:
             raise TrackError("só áudio mono pode ganhar canais")
-        return AudioTrack((np.broadcast_to(block, (len(block), channels)) for block in self.blocks), channels)
+        return AudioTrack((np.broadcast_to(block, (len(block), channels)) for block in self.blocks), channels,
+                          self.gains)
 
     def remove(self, start: int, end: int) -> "AudioTrack":
         self._check(start, end)
@@ -169,13 +191,17 @@ def owner_of(block: np.ndarray) -> np.ndarray:
     return _owner(block)
 
 
+def _joined(tracks: Iterable[AudioTrack], channels: int | None) -> AudioTrack:
+    return AudioTrack.from_parts((part for track in tracks for part in zip(track.blocks, track.gains)), channels)
+
+
 def concat(*tracks: AudioTrack) -> AudioTrack:
     if tracks and all(track.channels is None for track in tracks):
-        return AudioTrack((block for track in tracks for block in track.blocks), None)
+        return _joined(tracks, None)
     if any(track.channels is None for track in tracks):
         raise TrackError("áudio e níveis não podem ser juntados")
     channels = max((track.channels for track in tracks), default=CHANNELS)
-    return AudioTrack((block for track in tracks for block in track.with_channels(channels).blocks), channels)
+    return _joined([track.with_channels(channels) for track in tracks], channels)
 
 
 def distinct_bytes(*items: "AudioTrack | np.ndarray | None") -> int:
@@ -234,4 +260,4 @@ def spilled(track: AudioTrack, kept: AudioTrack | None = None,
             report(COPY_SHARE * offset / total)
     flush(AudioTrack(replaced.values(), track.channels),
           None if report is None else lambda fraction: report(COPY_SHARE + (1 - COPY_SHARE) * fraction))
-    return AudioTrack((replaced.get(id(block), block) for block in track.blocks), track.channels)
+    return AudioTrack((replaced.get(id(block), block) for block in track.blocks), track.channels, track.gains)

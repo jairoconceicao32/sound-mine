@@ -6,7 +6,7 @@ import numpy as np
 
 from src.models import audio_buffer
 from src.models.audio_buffer import StorageError
-from src.models.audio_track import AudioTrack, owner_of
+from src.models.audio_track import NO_GAIN, AudioTrack, owner_of
 from src.models.effects import progress
 from src.models.effects.contract import CHANNELS, SOURCE_FIXED, EffectSpec
 from src.models.effects.errors import INTERNAL_ERROR, EffectError
@@ -60,7 +60,7 @@ def validate_parameters(effect: EffectSpec, values: Mapping[str, object]) -> Map
 
 def _blocks(data: "AudioTrack | np.ndarray"):
     if isinstance(data, AudioTrack):
-        return data.blocks
+        return data.chunks()
     return (data[start:start + SCAN_FRAMES] for start in range(0, len(data), SCAN_FRAMES))
 
 
@@ -166,7 +166,7 @@ def _writable_blocks(result: "AudioTrack | np.ndarray", data: AudioTrack, chunk:
     shared = data.owners()
     seen: set[int] = set()
     blocks = []
-    for block in result.blocks:
+    for block, gain in zip(result.blocks, result.gains):
         address = block.__array_interface__["data"][0]
         writable = None
         if address not in seen and id(owner_of(block)) not in shared:
@@ -179,6 +179,8 @@ def _writable_blocks(result: "AudioTrack | np.ndarray", data: AudioTrack, chunk:
             writable = audio_buffer.copy(block)
         else:
             seen.add(address)
+        if gain != NO_GAIN:
+            writable *= np.float32(gain)
         blocks.append(writable)
     return blocks
 
