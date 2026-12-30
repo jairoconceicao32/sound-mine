@@ -4,6 +4,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +15,7 @@ from src.models.audio_edit import INTERNAL_ERROR, EditError
 from src.models.audio_output import OutputStatus
 from src.models.audio_save import Progress, save_audio
 from src.models.audio_track import BLOCK_FRAMES, AudioTrack, distinct_bytes, flush, on_disk, spilled
+from src.models.effects import progress
 from src.models.effects.regions import EffectRegion, Regions, follow
 from src.models.effects.volume import extend_levels, is_original, level_bytes, original_levels
 from src.models.errors import MEMORY_HINT, SoundMineError, memory_hint
@@ -29,6 +31,8 @@ VOLUME_MAX = 100
 VOLUME_STEP = 10
 BYTES_PER_SAMPLE = 4
 FLUSH_SHARE = 0.3
+EDIT_SHARE = 0.9
+EDIT_FLUSH_SHARE = 0.95
 DECODE_TIME_LIMIT_SECONDS = 60
 ACCEPTED_FORMATS = {
     ".wav": "wav",
@@ -55,6 +59,13 @@ REPEATED_SAVED = "repeated_saved"
 
 class AudioLoadError(SoundMineError):
     pass
+
+
+@dataclass(frozen=True, eq=False)
+class PreparedEdit:
+    source: AudioTrack
+    data: AudioTrack
+    cursor: int
 
 
 class PlaybackError(SoundMineError):
@@ -617,15 +628,46 @@ class AudioPlayer:
                                          lambda track: levels_operation(track, self._frame, self._selection))
             except StorageError as error:
                 raise EditError(error.reason, error.hint) from None
-            levels = _levels_track(levels, len(data))
-            data, _ = self._fitted(AudioTrack.wrap(data), levels, self._data)
-            self._data = data
-            self._levels = levels
-            self._regions = regions
-            self._frame = cursor
-            self._selection = Selection()
-            self._last_region = None
-            self._before_effect = None
+            self._replace_audio(AudioTrack.wrap(data), _levels_track(levels, len(data)), regions, cursor)
+
+    def _replace_audio(self, data: AudioTrack, levels: AudioTrack, regions: Regions, cursor: int) -> None:
+        self._data, _ = self._fitted(data, levels, self._data)
+        self._levels = levels
+        self._regions = regions
+        self._frame = cursor
+        self._selection = Selection()
+        self._last_region = None
+        self._before_effect = None
+
+    def prepare_edit(self, operation: Callable[[AudioTrack, int, Selection], tuple[AudioTrack, int]],
+                     report: Callable[[float], None] | None = None) -> PreparedEdit:
+        self.wait_loaded()
+        with self._lock:
+            if self._preview is not None:
+                raise EditError(*INTERNAL_ERROR)
+            self._playing = False
+            source, frame, selection = self._data, self._frame, self._selection
+            levels, saved = self._levels, self._saved
+            allocation = self._allocation(self._saved_bytes())
+        try:
+            with progress.reporting(_part(report, 0.0, EDIT_SHARE)), audio_buffer.allocating(allocation):
+                data, cursor = operation(source, frame, selection)
+        except StorageError as error:
+            raise EditError(error.reason, error.hint) from None
+        data = AudioTrack.wrap(data)
+        levels = _levels_track(levels, len(data))
+        flush(data, _part(report, EDIT_SHARE, EDIT_FLUSH_SHARE))
+        data, _, _ = self._fit(data, levels, source, saved, _part(report, EDIT_FLUSH_SHARE, 1.0))
+        if report is not None:
+            report(1.0)
+        return PreparedEdit(source, data, cursor)
+
+    def apply_edit(self, prepared: PreparedEdit) -> None:
+        with self._lock:
+            if self._preview is not None or self._data is not prepared.source:
+                raise EditError(*INTERNAL_ERROR)
+            self._playing = False
+            self._replace_audio(prepared.data, self._levels, self._regions, prepared.cursor)
 
     def apply_effect(self, candidate: "AudioTrack | np.ndarray", levels: "AudioTrack | np.ndarray | None" = None,
                      family: str | None = None, effect_id: str | None = None,

@@ -2,6 +2,7 @@ import numpy as np
 
 from src.models import audio_buffer
 from src.models.audio_track import AudioTrack, concat
+from src.models.effects import progress
 from src.models.errors import SoundMineError
 from src.models.selection import INCOMPLETE, NOTHING_SELECTED, Selection
 from src.translator.language import N_
@@ -147,6 +148,7 @@ def _overlay_track(data: AudioTrack, other: AudioTrack, start: int, end: int,
         block += other.scratch(offset - start, stop - start) * background_gain
         np.clip(block, -1.0, 1.0, out=block)
         blocks.append(block)
+        progress.report((stop - start) / (end - start))
     return data.replace(start, end, AudioTrack(blocks, channels))
 
 

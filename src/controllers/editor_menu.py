@@ -7,11 +7,11 @@ import wx
 from src.controllers.background_form import build_background_form
 from src.controllers.confirmation import Confirmation, yes_no
 from src.controllers.editor_exit import CANCELED_MESSAGE, EditorExit
-from src.controllers.effects_menu import build_effects_menu
+from src.controllers.effects_menu import build_effects_menu, processing_progress_text
 from src.controllers.menu_model import LetterMode, Menu, MenuItem
 from src.models.app_log import operation as log_operation
 from src.models import audio_edit
-from src.models.audio_edit import AT_CURSOR, AT_END, AT_START, EditError
+from src.models.audio_edit import AT_CURSOR, AT_END, AT_START, INTERNAL_ERROR, EditError
 from src.models.audio_player import CORRUPTED_MESSAGE, AudioLoadError
 from src.models.audio_save import SAVE_FAILED_HINT, SAVE_FAILED_MESSAGE, AudioSaveError, SaveCanceled
 from src.models.effects.volume import original_levels
@@ -40,6 +40,15 @@ ADD_LOADING_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar o carregamento")
 ADD_LOADING_CANCELED_MESSAGE = N_("Carregamento cancelado. O áudio não foi alterado.")
 ADD_LOADING_TEXTS = TaskTexts(ADD_LOADING_TITLE, LOADING_TEXT, ADD_LOADING_CANCELING_TEXT,
                               ADD_LOADING_CLOSE_REFUSED_TEXT, ADD_LOADING_KEYS_TEXT, (), loading_progress_text)
+
+BACKGROUND_TITLE = N_("Adicionando o fundo sonoro")
+BACKGROUND_WORKING_TEXT = N_("Adicionando o fundo sonoro.")
+BACKGROUND_CANCELING_TEXT = N_("Cancelando o fundo sonoro.")
+BACKGROUND_CLOSE_REFUSED_TEXT = N_("Fundo sonoro em processamento. Aguarde o término ou pressione Esc para cancelar.")
+BACKGROUND_KEYS_TEXT = N_("Espaço: progresso   Esc: cancelar o fundo sonoro")
+BACKGROUND_CANCELED_MESSAGE = N_("Fundo sonoro cancelado. O áudio foi mantido como está.")
+BACKGROUND_TEXTS = TaskTexts(BACKGROUND_TITLE, BACKGROUND_WORKING_TEXT, BACKGROUND_CANCELING_TEXT,
+                             BACKGROUND_CLOSE_REFUSED_TEXT, BACKGROUND_KEYS_TEXT, (), processing_progress_text)
 
 
 def _editor_menu(title: str, items: list[MenuItem], intro: str | None = None) -> Menu:
@@ -180,13 +189,48 @@ def build_editor_menu(manager, player) -> Menu:
     def add_background(where: str, text: str) -> None:
         choose_and_load(ADD_BACKGROUND, lambda other: show_background_form(other, where, text))
 
+    def mix_in_background(mix, message: str) -> None:
+        def work(report: Callable[[float], None]) -> object:
+            with log_operation(ADD_BACKGROUND):
+                return player.prepare_edit(mix, report)
+
+        def finished(prepared: object, error: BaseException | None) -> None:
+            screen = screen_ref()
+            if screen is None or not screen:
+                return
+            if error is None:
+                try:
+                    player.apply_edit(prepared)
+                except EditError as caught:
+                    error = caught
+            screen.finish(error is None)
+            manager.pop_through(screen)
+            if isinstance(error, SaveCanceled):
+                manager.speaker.speak(_(BACKGROUND_CANCELED_MESSAGE))
+                return
+            if error is None:
+                done(message)
+            else:
+                if not isinstance(error, EditError):
+                    logger.error("Falha inesperada ao adicionar o fundo sonoro.", exc_info=error)
+                    error = EditError(*INTERNAL_ERROR)
+                with log_operation(ADD_BACKGROUND):
+                    fail(user_message(error), ADD_BACKGROUND, error)
+            manager.pop()
+
+        task = SaveTask(work, finished, wx.CallAfter)
+        screen = SaveScreen(manager.parent, manager, task, "", BACKGROUND_TEXTS)
+        screen_ref = weakref.ref(screen)
+        manager.push(screen)
+        task.start()
+
     def show_background_form(other, where: str, text: str) -> None:
         def apply_volumes(main_volume: int, background_volume: int) -> None:
-            apply(lambda data, cursor, selection: audio_edit.overlay(
-                      data, other, audio_edit.background_start(data, other, where, cursor),
-                      main_volume, background_volume),
-                  formatted("Fundo sonoro adicionado {posição}.", posição=_(text)), ADD_BACKGROUND)
-            manager.pop()
+            def mix(data, cursor, selection):
+                return audio_edit.overlay(data, other, audio_edit.background_start(data, other, where, cursor),
+                                          main_volume, background_volume)
+
+            mix_in_background(mix, formatted("Fundo sonoro adicionado {posição}.", posição=_(text)))
 
         form = build_background_form(formatted("Fundo sonoro {posição}", posição=_(text)),
                                      apply_volumes, manager.pop)
