@@ -34,6 +34,8 @@ FLUSH_SHARE = 0.3
 EDIT_SHARE = 0.9
 EDIT_FLUSH_SHARE = 0.95
 DECODE_TIME_LIMIT_SECONDS = 60
+DECODE_TIME_LIMIT_MAX_SECONDS = 600
+DECODE_TIME_SHARE = 0.1
 ACCEPTED_FORMATS = {
     ".wav": "wav",
     ".mp3": "mp3",
@@ -77,7 +79,7 @@ class LoadCanceled(Exception):
 
 
 def load_audio(path: Path, memory_mb: int = 0, rate: int | None = None,
-               time_limit: float = DECODE_TIME_LIMIT_SECONDS,
+               time_limit: float | None = None,
                large_file_editing: bool = True) -> tuple[AudioTrack, int]:
     return AudioLoading(path, memory_mb, rate, time_limit, large_file_editing).run()
 
@@ -128,14 +130,18 @@ def _reading_errors(extension: str, hint: str):
         raise AudioLoadError(CORRUPTED_MESSAGE) from None
 
 
+def decode_time_limit(frames: float | None, rate: int) -> float:
+    expected = 0.0 if frames is None else frames / rate * DECODE_TIME_SHARE
+    return min(max(expected, DECODE_TIME_LIMIT_SECONDS), DECODE_TIME_LIMIT_MAX_SECONDS)
+
+
 class AudioLoading:
     def __init__(self, path: Path, memory_mb: int = 0, rate: int | None = None,
-                 time_limit: float = DECODE_TIME_LIMIT_SECONDS, large_file_editing: bool = True) -> None:
+                 time_limit: float | None = None, large_file_editing: bool = True) -> None:
         self._extension = _checked_extension(path)
         self._memory_hint = memory_hint(memory_mb, large_file_editing)
         self._av = _audio_library()
         self._limit = memory_limit_bytes(memory_mb, large_file_editing)
-        self._time_limit = time_limit
         self._cancel = threading.Event()
         self._done = threading.Event()
         self._listeners_lock = threading.Lock()
@@ -154,6 +160,7 @@ class AudioLoading:
                 container.close()
                 raise
         self._container = container
+        self._time_limit = decode_time_limit(self.estimated_frames, self.rate) if time_limit is None else time_limit
 
     @property
     def done(self) -> bool:
@@ -171,12 +178,12 @@ class AudioLoading:
         frames = 0 if samples is None else samples.frames
         return min(frames / self.estimated_frames, 1.0)
 
-    def available(self) -> np.ndarray:
+    def available(self) -> "AudioTrack | _Samples":
         result = self._result
         if result is not None:
             return result[0]
         samples = self._samples
-        return EMPTY_AUDIO if samples is None else samples.view()
+        return EMPTY_AUDIO if samples is None else samples
 
     def run(self) -> tuple[np.ndarray, int]:
         try:
@@ -242,7 +249,7 @@ class AudioLoading:
 class _Samples:
     def __init__(self, channels: int = CHANNELS, block_frames: int = BLOCK_FRAMES) -> None:
         self.frames = 0
-        self._channels = channels
+        self.channels = channels
         self._block_frames = block_frames
         self._lock = threading.Lock()
         self._blocks: list[np.ndarray] = []
@@ -260,21 +267,35 @@ class _Samples:
                 self.frames += count
                 if self._filled == self._block_frames:
                     self._blocks.append(self._current)
-                    self._current = np.empty((self._block_frames, self._channels), dtype=np.float32)
+                    self._current = np.empty((self._block_frames, self.channels), dtype=np.float32)
                     self._filled = 0
 
-    def view(self) -> AudioTrack:
+    def __len__(self) -> int:
+        return self.frames
+
+    def read_into(self, start: int, out: np.ndarray) -> int:
         with self._lock:
-            return AudioTrack((*self._blocks, self._current[:self._filled]), self._channels)
+            end = min(self.frames, start + len(out))
+            if start >= end:
+                return 0
+            first, last = start // self._block_frames, (end - 1) // self._block_frames
+            pieces = [self._blocks[index] if index < len(self._blocks) else self._current
+                      for index in range(first, last + 1)]
+        offset = start - first * self._block_frames
+        done = 0
+        for piece in pieces:
+            count = min(self._block_frames - offset, end - start - done)
+            out[done:done + count] = piece[offset:offset + count]
+            done += count
+            offset = 0
+        return done
 
     def result(self) -> AudioTrack | None:
         with self._lock:
             if self.frames == 0:
                 return None
-            last = np.array(self._current[:self._filled])
-            self._current = np.empty((0, self._channels), dtype=np.float32)
-            self._filled = 0
-            return AudioTrack((*self._blocks, last), self._channels)
+            self._current = np.array(self._current[:self._filled])
+            return AudioTrack((*self._blocks, self._current), self.channels)
 
 
 def _frame_samples(frame) -> np.ndarray:
@@ -447,7 +468,7 @@ class AudioPlayer:
         with self._lock:
             return self._selection
 
-    def _audio(self) -> "AudioTrack | np.ndarray":
+    def _audio(self) -> "AudioTrack | _Samples | np.ndarray":
         if self._preview is not None:
             return self._preview
         loading = self._loading
@@ -899,17 +920,18 @@ class AudioPlayer:
             if not self._playing:
                 outdata.fill(0)
                 return
+            complete = self._complete()
             audio = self._audio()
-            if isinstance(audio, AudioTrack):
+            if isinstance(audio, np.ndarray):
+                chunk = audio[self._frame:self._frame + frames]
+            else:
                 buffer = self._play_buffer(frames, audio.channels)
                 count = audio.read_into(self._frame, buffer)
                 chunk = buffer[:count]
-            else:
-                chunk = audio[self._frame:self._frame + frames]
-            if len(chunk) < frames and not self._complete():
+            if len(chunk) < frames and not complete:
                 chunk = chunk[:0]
             self._frame += len(chunk)
-            if self._frame >= len(audio) and self._complete():
+            if self._frame >= len(audio) and complete:
                 self._playing = False
             gain = self.volume / VOLUME_MAX
             outdata[:len(chunk)] = chunk * gain
