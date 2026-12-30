@@ -4,7 +4,9 @@ from unittest import mock
 import numpy as np
 
 from src.models.audio_buffer import Allocation, allocating
-from src.models.effects import progress, volume
+from src.models.audio_track import AudioTrack, distinct_bytes
+from src.models.effects import engine, progress, volume
+from src.models.effects.catalog import EFFECTS
 from src.models.effects.errors import EffectError
 from src.models.effects.volume import DOWN, UP
 
@@ -214,11 +216,11 @@ class ProgressTests(unittest.TestCase):
             apply(self.data, self.levels, DOWN)
         self.assertEqual(reports, [0.25, 0.5, 0.75, 1.0])
 
-    def test_increase_checks_first_and_progress_never_goes_back(self):
+    def test_increase_reports_the_same_progress(self):
         reports = []
         with progress.reporting(reports.append):
             apply(self.data, self.levels, UP)
-        np.testing.assert_allclose(reports, [0.05, 0.1, 0.15, 0.2, 0.4, 0.6, 0.8, 1.0])
+        self.assertEqual(reports, [0.25, 0.5, 0.75, 1.0])
 
     def test_distortion_is_refused_before_using_memory(self):
         self.data[-1] = 0.9
@@ -264,6 +266,42 @@ class ProgressTests(unittest.TestCase):
             apply(self.data, self.levels, DOWN)
         self.assertEqual(reports, [0.25])
         np.testing.assert_array_equal(self.data, original)
+
+
+class SharedAudioTests(unittest.TestCase):
+    def setUp(self):
+        self.data = AudioTrack.from_array(frames(4000, 0.3), 700)
+        self.levels = volume.original_levels(4000)
+
+    def test_whole_audio_uses_no_new_memory(self):
+        for direction in (UP, DOWN):
+            with self.subTest(direction=direction):
+                candidate, _ = apply(self.data, self.levels, direction)
+                self.assertEqual(distinct_bytes(self.data, candidate), distinct_bytes(self.data))
+
+    def test_selection_only_stores_its_transitions(self):
+        candidate, _ = apply(self.data, self.levels, UP, 1000, 3000)
+        self.assertEqual(distinct_bytes(self.data, candidate) - distinct_bytes(self.data), 2 * TRANSITION * 2 * 4)
+
+    def test_raising_and_lowering_gives_back_the_exact_audio(self):
+        data, levels = apply(self.data, self.levels, UP)
+        data, levels = apply(data, levels, DOWN)
+        np.testing.assert_array_equal(np.asarray(data), np.asarray(self.data))
+
+    def test_next_effect_uses_the_changed_volume_and_keeps_both_audios(self):
+        original = np.asarray(self.data)
+        changed, _ = apply(self.data, self.levels, UP, 1000, 3000)
+        heard = np.asarray(changed)
+        for effect in EFFECTS:
+            values = {parameter.name: parameter.default or 6 for parameter in effect.parameters}
+            if "duracao" in values and effect.effect_id.startswith("fade"):
+                values["duracao"] = 1
+            with self.subTest(effect=effect.effect_id):
+                result = engine.run(effect, changed, RATE, 500, 3500, values)
+                expected = engine.run(effect, AudioTrack.from_array(heard, 700), RATE, 500, 3500, values)
+                np.testing.assert_array_equal(np.asarray(result), np.asarray(expected))
+                np.testing.assert_array_equal(np.asarray(changed), heard)
+                np.testing.assert_array_equal(np.asarray(self.data), original)
 
 
 if __name__ == "__main__":

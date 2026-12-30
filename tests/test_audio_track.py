@@ -5,7 +5,7 @@ import weakref
 import numpy as np
 
 from src.models.audio_player import _Samples
-from src.models.audio_track import AudioTrack, TrackError, concat, distinct_bytes
+from src.models.audio_track import AudioTrack, TrackError, concat, distinct_bytes, on_disk, spilled
 
 BLOCK = 4
 
@@ -115,6 +115,46 @@ class SamplesTests(unittest.TestCase):
 
     def test_empty_decoder_gives_no_audio(self):
         self.assertIsNone(_Samples(2, BLOCK).result())
+
+
+class GainTests(unittest.TestCase):
+    def setUp(self):
+        self.data = np.random.default_rng(3).uniform(-0.5, 0.5, (100, 2)).astype(np.float32)
+        plain = AudioTrack.from_array(self.data, 30)
+        self.track = plain.replace(20, 70, plain.slice(20, 70).scaled(1.25))
+        self.expected = self.data.copy()
+        self.expected[20:70] *= np.float32(1.25)
+
+    def test_every_way_of_reading_applies_the_gain(self):
+        buffer = np.empty((60, 2), dtype=np.float32)
+        self.assertEqual(self.track.read_into(10, buffer), 60)
+        np.testing.assert_array_equal(buffer, self.expected[10:70])
+        np.testing.assert_array_equal(self.track.read(10, 90), self.expected[10:90])
+        np.testing.assert_array_equal(self.track.scratch(10, 90), self.expected[10:90])
+        np.testing.assert_array_equal(self.track[10:90], self.expected[10:90])
+        np.testing.assert_array_equal(np.concatenate(list(self.track.chunks(10, 90))), self.expected[10:90])
+        np.testing.assert_array_equal(np.asarray(self.track), self.expected)
+
+    def test_edits_keep_the_gain(self):
+        np.testing.assert_array_equal(np.asarray(self.track.remove(30, 50)), np.delete(self.expected, slice(30, 50), 0))
+        other = AudioTrack.from_array(self.data[:10])
+        np.testing.assert_array_equal(np.asarray(self.track.insert(40, other)),
+                                      np.insert(self.expected, 40, self.data[:10], 0))
+
+    def test_mono_track_with_gain_becomes_stereo(self):
+        mono = AudioTrack.from_array(self.data[:, :1], 30).scaled(0.5)
+        np.testing.assert_array_equal(np.asarray(mono.with_channels(2)),
+                                      np.repeat(self.data[:, :1] * np.float32(0.5), 2, axis=1))
+
+    def test_copy_moved_to_disk_keeps_the_gain(self):
+        moved = spilled(self.track)
+        self.assertTrue(on_disk(moved))
+        np.testing.assert_array_equal(np.asarray(moved), self.expected)
+
+    def test_original_samples_are_not_changed(self):
+        plain = AudioTrack.from_array(self.data, 30)
+        plain.scaled(2.0).read(0, 100)
+        np.testing.assert_array_equal(np.asarray(plain), self.data)
 
 
 if __name__ == "__main__":
