@@ -32,6 +32,14 @@ def fake_load(path, memory_mb, rate):
     return tone(rate * 10), rate
 
 
+def setUpModule() -> None:
+    folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    unittest.addModuleCleanup(folder.cleanup)
+    patcher = mock.patch.object(tempfile, "tempdir", folder.name)
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
+
 def temp_files() -> set[str]:
     return set(os.listdir(tempfile.gettempdir()))
 
