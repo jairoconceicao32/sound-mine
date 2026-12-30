@@ -1,3 +1,4 @@
+import dataclasses
 import gc
 import os
 import tempfile
@@ -246,7 +247,7 @@ class SystemRoomTests(unittest.TestCase):
             self.assertTrue(on_disk(audio_buffer.empty((1000, 2))))
 
 
-class PlayerDiskTests(unittest.TestCase):
+class PlayerDiskCase(unittest.TestCase):
     def setUp(self) -> None:
         arena = mock.patch.object(audio_buffer, "ARENA_BYTES", MEGABYTE)
         arena.start()
@@ -274,6 +275,8 @@ class PlayerDiskTests(unittest.TestCase):
         player.wait_loaded()
         return player
 
+
+class PlayerDiskTests(PlayerDiskCase):
     def test_automatic_memory_depends_on_large_file_editing(self):
         with mock.patch.object(memory_budget, "available_memory_bytes", return_value=8 * 1024 ** 3):
             unchecked = AudioPlayer(Path("musica.wav"), 0, self.outputs, False)
@@ -458,6 +461,74 @@ class PlayerDiskTests(unittest.TestCase):
             self.insert(player, 10)
         self.assertEqual(caught.exception.reason, DISK_FULL[0])
         self.assertFalse(player.has_changes)
+
+
+class EarlyRefusalTests(PlayerDiskCase):
+    FRAMES = 3 * MEGABYTE // 2 // 8
+
+    def opened(self, frames: int) -> AudioPlayer:
+        self.patch_loading(lambda path, memory_mb, rate: (tone(frames), rate))
+        return self.player(False)
+
+    def result_of(self, player: AudioPlayer, replacing: bool = False) -> AudioTrack:
+        base = player.before_effect("eco")[0] if replacing else player.data
+        with player.allocation(replacing):
+            audio_buffer.expect(base.shape)
+            return AudioTrack.wrap(audio_buffer.copy(np.asarray(base.scratch(0, len(base)))))
+
+    def with_kept_copy(self) -> AudioPlayer:
+        player = self.opened(self.FRAMES)
+        player.apply_effect(self.result_of(player))
+        player.apply_effect(self.result_of(player), player.levels, "eco", "eco")
+        self.assertIsNotNone(player._before_effect)
+        return player
+
+    def test_effect_that_does_not_fit_is_refused_before_processing(self):
+        player = self.opened(3 * MEGABYTE // 8)
+        process = mock.Mock()
+        effect = dataclasses.replace(FADE_OUT, process=process, region=None)
+        with player.allocation(), self.assertRaises(StorageError) as caught:
+            engine.apply(effect, player.data, RATE, 0, len(player.data), {"duracao": 1})
+        process.assert_not_called()
+        self.assertEqual(caught.exception.reason, audio_player.EDIT_MEMORY_MESSAGE)
+
+    def test_background_that_does_not_fit_keeps_the_audio(self):
+        player = self.opened(3 * MEGABYTE // 8)
+        with mock.patch.object(audio_buffer, "empty") as empty, self.assertRaises(EditError) as caught:
+            player.edit(lambda data, cursor, marked: audio_edit.overlay(data, data, 0, 100, 50))
+        empty.assert_not_called()
+        self.assertEqual(caught.exception.reason, audio_player.EDIT_MEMORY_MESSAGE)
+        self.assertFalse(player.has_changes)
+
+    def test_copy_for_substitution_is_released_when_memory_is_short(self):
+        player = self.with_kept_copy()
+        candidate = self.result_of(player)
+        self.assertIsNone(player._before_effect)
+        player.start_preview(candidate, 0, len(candidate))
+        player.stop_preview()
+        self.assertEqual(player.effect_conflict("eco", "super_eco", 0, len(player.data)),
+                         (audio_player.SUBSTITUTION_NO_DATA, "eco"))
+
+    def test_copy_is_kept_when_memory_is_enough(self):
+        player = self.with_kept_copy()
+        with player.allocation():
+            audio_buffer.expect((1000, 2))
+        self.assertIsNotNone(player._before_effect)
+
+    def test_copy_is_kept_when_releasing_it_is_not_enough(self):
+        player = self.with_kept_copy()
+        with player.allocation(), self.assertRaises(StorageError):
+            audio_buffer.expect((self.FRAMES * 3, 2))
+        self.assertIsNotNone(player._before_effect)
+
+    def test_copy_is_never_released_during_substitution(self):
+        player = self.with_kept_copy()
+        with self.assertRaises(StorageError):
+            self.result_of(player, replacing=True)
+        self.assertIsNotNone(player._before_effect)
+        with self.assertRaises(EditError):
+            player.start_preview(tone(self.FRAMES), 0, self.FRAMES, replacing=True)
+        self.assertIsNotNone(player._before_effect)
 
 
 if __name__ == "__main__":
