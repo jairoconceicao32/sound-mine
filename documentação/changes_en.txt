@@ -12,6 +12,25 @@ New Features
   - Pressing M twice in a row: clears the selection.
 - The options to install and restore translations in the settings are now available only to those who intend to translate the program.
 
+Improvements
+- Redesigned the player's marking system, making it possible to edit specific sections of an audio file.
+- The right and left arrow keys move forward and backward in 100 ms steps.
+- Updated the program manuals to reflect the new features.
+- Increasing and decreasing the volume now uses almost no additional memory and finishes faster, even on large files.
+- Echo and Super echo are processed faster. Reverb and Super reverb are also faster on mono files.
+- Background music is now added in the background, without freezing the program on large files:
+  - Space: announces the progress;
+  - Esc: cancels and leaves the audio unchanged.
+- When an effect or background music does not fit in memory, the program warns you before processing the audio, in most cases.
+- More effects can be applied in sequence. If memory runs out, the program discards the data used to replace the previous effect.
+- Playback is lighter while a large file is still loading.
+
+Fixes
+- Fixed some program titles that were not announced by the screen reader.
+- Fixed the issue that prevented the same effect from being applied to more than one section of the audio.
+- Fixed the memory calculation for background music and fades, which could use the disk unnecessarily.
+- Fixed the time limit for opening long files, which could be rejected on more modest computers.
+
 V 1.2.0
 
 New Features
