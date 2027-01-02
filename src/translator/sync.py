@@ -25,6 +25,8 @@ SOURCE_FOLDER = PROJECT_ROOT / "src"
 MARKERS = ("_", "N_", "formatted")
 FILE_SECTIONS = {
     "src/controllers/main_menu.py": "Menu principal",
+    "src/controllers/changes_menu.py": "Mudanças recentes",
+    "src/models/changelog.py": "Mudanças recentes",
     "src/controllers/updates.py": "Atualizações",
     "src/view/notes_screen.py": "Atualizações",
     "src/controllers/settings.py": "Configurações",
@@ -39,6 +41,7 @@ FILE_SECTIONS = {
     "src/models/save_feedback.py": "Menu de edição",
     "src/view/file_dialog.py": "Menu de edição",
     "src/view/menu_screen.py": "Ajuda e confirmações",
+    "src/view/list_screen.py": "Ajuda e confirmações",
     "src/view/confirm_screen.py": "Ajuda e confirmações",
     "src/controllers/confirmation.py": "Ajuda e confirmações",
     "src/controllers/background_form.py": "Fundo sonoro",

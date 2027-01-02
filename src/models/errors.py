@@ -19,6 +19,7 @@ RESTORE_TRANSLATIONS = N_("restaurar as traduções originais")
 CHECK_UPDATES = N_("verificar atualizações")
 UPDATE_PROGRAM = N_("atualizar o programa")
 CREATE_SHORTCUT = N_("criar o atalho")
+READ_CHANGES = N_("ler as mudanças do programa")
 
 
 class SoundMineError(Exception):

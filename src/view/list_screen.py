@@ -5,6 +5,7 @@ import wx
 from src.controllers.list_model import ListModel
 from src.models.app_log import operation as log_operation
 from src.models.errors import RUN_OPTION, unexpected_option_message
+from src.translator.language import _
 from src.view.keys import Command, KeyCommand
 from src.view.menu_view import MenuView
 from src.view.screen import Screen
@@ -73,12 +74,12 @@ class ListScreen(Screen):
         return [
             self._model.intro,
             "",
-            "Setas para cima e para baixo: navegam pela lista.",
-            "Home e End: vão para o primeiro e para o último item.",
-            "Letra: vai para o próximo item que começa com essa letra, sem abrir.",
-            "Enter: abre o item selecionado.",
-            "Esc: volta à tela anterior.",
-            "F1: exibe esta ajuda.",
+            _("Setas para cima e para baixo: navegam pela lista."),
+            _("Home e End: vão para o primeiro e para o último item."),
+            _("Letra: vai para o próximo item que começa com essa letra, sem abrir."),
+            _("Enter: abre o item selecionado."),
+            _("Esc: volta à tela anterior."),
+            _("F1: exibe esta ajuda."),
         ]
 
     def _go(self, index: int) -> None:

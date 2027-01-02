@@ -22,6 +22,8 @@ letra Sair
 Verificar atualizações
 # Letra de atalho da opção "Verificar atualizações". Use uma única letra, diferente das outras opções do mesmo menu.
 letra Verificar atualizações
+# Letra de atalho da opção "Mudanças recentes". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Mudanças recentes
 
 [Configurações]
 Padrão do sistema
@@ -98,6 +100,10 @@ Letra: seleciona a opção correspondente.
 Enter: executa a opção selecionada.
 Esc: volta à tela anterior; no menu principal, fecha o programa.
 Ajuda - {tela}
+Setas para cima e para baixo: navegam pela lista.
+Home e End: vão para o primeiro e para o último item.
+Letra: vai para o próximo item que começa com essa letra, sem abrir.
+Enter: abre o item selecionado.
 
 [Menu de edição]
 Sair do editor
@@ -396,6 +402,7 @@ atualizar o programa
 Feche outros programas para liberar memória e abra o arquivo novamente.
 Marque a opção Permitir edição de arquivos grandes, em Configurações, guia Desempenho.
 criar o atalho
+ler as mudanças do programa
 
 [Atualizações]
 Atualização do Sound Mine
@@ -442,6 +449,23 @@ Preparando: {porcentagem} por cento.
 Espaço: progresso   Esc: cancelar o download
 Espaço: progresso   Esc: cancelar
 Tradução atualizada.
+
+[Mudanças recentes]
+Mudanças recentes
+Histórico de mudanças
+Esc ou o botão Fechar: volta à tela anterior.
+Mudanças recentes. Use as setas para cima e para baixo para navegar entre as opções. Enter ativa uma opção.
+Última versão
+# Letra de atalho da opção "Última versão". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Última versão
+# Letra de atalho da opção "Histórico de mudanças". Use uma única letra, diferente das outras opções do mesmo menu.
+letra Histórico de mudanças
+Histórico de mudanças. Use as setas para cima e para baixo para escolher a versão. Enter abre as mudanças da versão.
+Versão {versão}
+Mudanças da versão {versão}
+O arquivo com as mudanças do programa não foi encontrado na pasta do Sound Mine.
+Não foi possível ler o arquivo com as mudanças do programa.
+O arquivo com as mudanças do programa não é válido.
 
 [Novas frases]
 Carregando o arquivo.

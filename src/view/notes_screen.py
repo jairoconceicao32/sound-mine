@@ -10,9 +10,9 @@ CLOSE_LABEL = N_("Fechar")
 NOTES_HELP = (
     N_("Setas, Home, End, Page Up e Page Down: leem o texto das novidades."),
     N_("Tab: alterna entre o texto e o botão Fechar."),
-    N_("Esc ou o botão Fechar: volta para a atualização."),
-    N_("F1: exibe esta ajuda."),
 )
+UPDATE_CLOSE_HELP = N_("Esc ou o botão Fechar: volta para a atualização.")
+HELP_KEY_HELP = N_("F1: exibe esta ajuda.")
 _TEXT_KEYS = {
     Command.UP,
     Command.DOWN,
@@ -31,10 +31,11 @@ _TEXT_KEYS = {
 
 class NotesScreen(Screen):
     def __init__(self, parent: wx.Window, manager, title: str, notes: str,
-                 on_close: Callable[[], None]) -> None:
+                 on_close: Callable[[], None], close_help: str = UPDATE_CLOSE_HELP) -> None:
         super().__init__(parent, manager)
         self._title = title
         self._on_close = on_close
+        self._close_help = close_help
         self._closed = False
         label = wx.StaticText(self, label=title)
         self._text = wx.TextCtrl(self, value=notes, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
@@ -85,7 +86,7 @@ class NotesScreen(Screen):
         return True
 
     def help_lines(self) -> list[str]:
-        return [f"{self._title}:", *(_(line) for line in NOTES_HELP)]
+        return [f"{self._title}:", *(_(line) for line in (*NOTES_HELP, self._close_help, HELP_KEY_HELP))]
 
     def _finish(self) -> None:
         if self._closed:

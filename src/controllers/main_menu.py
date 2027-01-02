@@ -1,5 +1,6 @@
 from collections.abc import Callable
 
+from src.controllers.changes_menu import open_changes_menu
 from src.controllers.editor_menu import open_editor
 from src.controllers.menu_model import Menu, MenuItem
 from src.controllers.settings import build_settings_form
@@ -30,6 +31,7 @@ def build_main_menu(manager, check_updates: Callable[[], None] | None = None) ->
     items = [
         MenuItem("A", N_("Abrir arquivo"), open_file),
         MenuItem("C", N_("Configurações"), open_settings),
+        MenuItem("M", N_("Mudanças recentes"), lambda: open_changes_menu(manager)),
     ]
     if check_updates is not None:
         items.append(MenuItem("V", N_("Verificar atualizações"), check_updates))
